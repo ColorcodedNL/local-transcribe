@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Uitzonderingen op de hardened runtime, alleen voor het hoofdprogramma (Contents/MacOS/LocalTranscribe):
+  daarin draait de hele app, ook Python en alle pakketten.
+
+  allow-unsigned-executable-memory: numba (llvmlite) maakt tijdens het draaien machinecode, en mlx_whisper
+  gebruikt numba voor de woordtijden (timing.py). Gemeten 8 december 2026 op de gebouwde bundel: zonder
+  deze uitzondering stopt macOS het proces bij de eerste numba-functie en al bij `import mlx_whisper`.
+  allow-jit alleen is niet genoeg (zelfde resultaat). torch, mlx, pyannote, pyobjc en ctypes hebben
+  geen uitzondering nodig.
+
+  Bewust niet: disable-library-validation. Elke bibliotheek in de bundel is met hetzelfde certificaat
+  getekend, dus de app laadt alleen eigen code en die van macOS.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+</dict>
+</plist>
