@@ -16,7 +16,7 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | Component | Version | Source | Notes |
 | --- | --- | --- | --- |
 | CPython | 3.12.16 | uv-managed Python, copied by `scripts/build_python.sh` | |
-| OpenSSL | 3.5.9 | linked into CPython | TLS to the Iconik API, Hugging Face and GitHub (updates) |
+| OpenSSL | 3.5.10 | linked into CPython | TLS to the Iconik API, Hugging Face and GitHub (updates) |
 | Expat | 2.11.0 | linked into CPython | |
 | FFmpeg (ffmpeg, ffprobe) | 9.0.3 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib`. Runs as a separate process per file |
 | zlib | 1.3.2 | bundled in the torchcodec wheel | |
@@ -183,6 +183,7 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-12-09 | 30 advisories for filelock 4.2.10 (CVE-2026-144333 to -144405) | Python packages | Fixed in 0.9.1 | Mostly need another local account with write access to a shared lock directory, or are Windows/Linux only; lock directories are in the user's home. Upgraded to filelock 4.4.1, which has no known vulnerabilities |
 | 2026-12-09 | CVE-2026-107677 | FFmpeg 9.0.3, DASH demuxer | Not affected | Infinite loop on a crafted .mpd manifest. The DASH demuxer needs libxml2, which is not built in (`--disable-autodetect`) |
 | 2026-12-09 | OpenSSL advisory of 24 Nov 2026 (CVE-2026-84786, -84785, -107494, -121482), all Low | OpenSSL 3.5.9 | Not affected | DANE, QUIC and CMS CRL checking are not used by CPython's TLS client. Fixed in 3.5.10 with the rest |
+| 2026-12-09 | OpenSSL 3.5.10 | OpenSSL 3.5.10 | Fixed in 0.9.1 | uv's CPython 3.12.16 build now ships 3.5.10; closes the advisories of 10, 17 and 24 Nov 2026 |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file
