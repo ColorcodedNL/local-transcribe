@@ -306,6 +306,17 @@ def our_receiver_running():
         return False
 
 
+def fresh_line():
+    """Een regeleinde als het log midden in een regel staat, anders niets. De voortgangsbalk van Whisper schrijft
+    met een carriage return en zonder regeleinde; de regel van een tweede start plakte daar anders achteraan."""
+    try:
+        with open(LOGDIR / "serve.log", "rb") as log:
+            log.seek(-1, os.SEEK_END)
+            return "" if log.read(1) == b"\n" else "\n"
+    except OSError:   # leeg of niet te lezen
+        return ""
+
+
 def run_as_messenger():
     """Er draait al een exemplaar (bijvoorbeeld vanaf een andere kopie van de app).
 
@@ -316,7 +327,7 @@ def run_as_messenger():
     import AppKit
     from PyObjCTools import AppHelper
 
-    print(f"[{datetime.now():%H:%M:%S}] tweede start: doorgegeven aan de app die al draait")
+    print(f"{fresh_line()}[{datetime.now():%H:%M:%S}] tweede start: doorgegeven aan de app die al draait")
     handled = {"link": False}
 
     def forward(urls):
