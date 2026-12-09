@@ -17,6 +17,43 @@ for f in "docs/Handleiding Local Transcribe.pdf" "docs/Guide Local Transcribe.pd
 done
 codesign --verify --deep --strict "$APP" || { echo "Handtekening van de app klopt niet"; exit 1; }
 
+# Notarisatie: Apple controleert de app en geeft een bewijs af, zodat Gatekeeper hem zonder waarschuwing opent.
+# Kan alleen als build_bundle.sh met een Developer ID heeft getekend. De inlog bij Apple staat in de
+# sleutelhanger onder een profielnaam (één keer: xcrun notarytool store-credentials "local-transcribe"
+# --apple-id <adres> --team-id <team>), dus er staat geen adres of wachtwoord in de repo.
+# NOTARY_PROFILE kiest een ander profiel, NOTARIZE=0 slaat het over (de dmg geeft dan een waarschuwing).
+PROFILE="${NOTARY_PROFILE:-local-transcribe}"
+IDENTITY="$(codesign -dv --verbose=2 "$APP" 2>&1 | sed -n 's/^Authority=\(Developer ID Application: .*\)/\1/p' | head -1)"
+NOTARIZE="${NOTARIZE:-1}"
+if [ -z "$IDENTITY" ]; then
+  echo "De app is ad hoc getekend: geen notarisatie, de dmg geeft een waarschuwing van Gatekeeper"
+  NOTARIZE=0
+fi
+
+notarize() {   # $1: een zip of dmg. Wacht op Apple en stopt als het antwoord niet Accepted is.
+  local result id
+  result="$(xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait 2>&1)" || { echo "$result"; echo "Aanbieden bij Apple mislukt"; exit 1; }
+  id="$(echo "$result" | sed -n 's/^ *id: //p' | head -1)"
+  if ! echo "$result" | grep -q "status: Accepted"; then
+    echo "$result" | tail -5
+    echo "Apple keurde $1 af. Het verslag:"
+    xcrun notarytool log "$id" --keychain-profile "$PROFILE" || true
+    exit 1
+  fi
+  echo "Apple keurde goed: $(basename "$1") ($id)"
+}
+
+if [ "$NOTARIZE" = 1 ]; then
+  # Eerst de app zelf, en het bewijs erin vastmaken: dan opent hij ook zonder internet zonder waarschuwing,
+  # nadat iemand hem uit de dmg naar Programma's heeft gesleept.
+  ZIP="build/notarize.zip"
+  rm -f "$ZIP"
+  ditto -c -k --keepParent "$APP" "$ZIP"
+  notarize "$ZIP"
+  rm -f "$ZIP"
+  xcrun stapler staple "$APP"
+fi
+
 rm -rf "$STAGE"
 mkdir -p "$STAGE" dist
 cp -Rc "$APP" "$STAGE/"
@@ -26,6 +63,14 @@ cp "docs/Handleiding Local Transcribe.pdf" "docs/Guide Local Transcribe.pdf" "$S
 rm -f "$OUT"
 hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT"
 rm -rf "$STAGE"
+
+if [ "$NOTARIZE" = 1 ]; then
+  # Dan de dmg: tekenen, aanbieden en het bewijs eraan vastmaken. De laatste regel is de vraag aan Gatekeeper zelf.
+  codesign --force --timestamp -s "$IDENTITY" "$OUT"
+  notarize "$OUT"
+  xcrun stapler staple "$OUT"
+  spctl --assess --type open --context context:primary-signature -v "$OUT" || { echo "Gatekeeper keurt de dmg af"; exit 1; }
+fi
 
 hdiutil verify "$OUT" >/dev/null && echo "dmg gecontroleerd"
 echo "Klaar: $OUT"
