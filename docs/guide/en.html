@@ -259,15 +259,10 @@
 <p><b>Several Iconik environments.</b> <b>+</b> under Integrations adds another one, each with its own Client ID, login, name and storage. A second link to an environment that is already linked is refused. Several environments have not been tested with real, separate environments yet.</p>
 
 <h2>Service account (without logging in through the browser)</h2>
-<p>When the app must connect without the organisation's login (single sign-on), a service account can do that. An Iconik admin creates an application of the kind <b>Service account</b> under <b>Settings › Applications › Add a new application</b>, linked to one Iconik user. In the app, choose <b>Or connect with a service account…</b> under Settings › Integrations and paste the App ID and the token. The app keeps them in the keychain and first checks that Iconik accepts them.</p>
-<p><b>Do not use this when:</b></p>
-<ul>
-<li>your Iconik admin or IT did not allow it;</li>
-<li>it is your own token or an admin's. Use a separate user with only read access to the assets, write access to transcriptions and, for the buttons, Custom Actions;</li>
-<li>you must be able to see per person who did what. In Iconik everything is in the name of that one user;</li>
-<li>the Mac is used by people who may not have those rights.</li>
-</ul>
-<p>The token does not expire by itself. Iconik counts an active token as a power user for the user it belongs to, so preferably link it to a user who is a power user already. Use one token per Mac, so you can revoke one without stopping the other Macs. The queue and the buttons work with several Macs as usual: a claim belongs to the name of the Mac, not to the user. See also Iconik's <a href="https://help.iconik.backlight.co/hc/en-us/articles/29888435355159-Billing-Breakdown">Billing Breakdown</a>.</p>
+<p><b>Logging in through the browser with your own account is really preferred.</b> Only use a service account when that is not possible, for example when your organisation's single sign-on gets in the way.</p>
+<p>With a service account the app connects without logging in through the browser. An Iconik admin creates an application of the kind <b>Service account</b> under <b>Settings › Applications › Add a new application</b> and picks a user at <b>Acts as user</b>. Then, in the list of applications, they make a token for it with <b>Create new</b>; the <b>ID</b> in the same row is the App ID. In the app, choose <b>Or connect with a service account…</b> under Settings › Integrations and paste the App ID and the token. The app keeps them in the keychain and first checks that Iconik accepts them.</p>
+<p>Everything the app does happens as that user, with all of that user's rights; the browser login may only read and write assets. So preferably choose a user without admin rights, with read access to the assets, write access to transcriptions and, for the buttons, Custom Actions.</p>
+<p>The token does not expire by itself. Iconik bills an active token as a power user, also when the user is not one (see <a href="https://help.iconik.backlight.co/hc/en-us/articles/29888435355159-Billing-Breakdown">Billing Breakdown</a>). Preferably use one token per Mac, so you can revoke one without stopping the other Macs, and revoke it when the Mac leaves or the token may have leaked. The queue and the buttons work with several Macs as usual: a claim belongs to the name of the Mac, not to the user.</p>
 
 <h2>Refine with Iconik</h2>
 <ul>

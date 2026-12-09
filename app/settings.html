@@ -91,7 +91,6 @@ button.fold span { color: var(--muted); width: 10px; display: inline-block; }
 .sheet .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; }
 .sheet .check input { margin-top: 3px; }
 .sheet input[type=text] { width: 100%; }
-.svcnot { margin: 4px 0 8px 18px; padding: 0; } .svcnot li { margin: 2px 0; }
 .note { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; color: var(--muted); }
 button.link { all: unset; color: var(--accent-text); cursor: pointer; }
 .wedit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; }
@@ -195,13 +194,9 @@ const TEXT = {
     iconikLogin: "Log in bij Iconik", logout: "Log uit", loginFailed: "Inloggen lukte niet. Probeer het opnieuw.",
     accService: u => u ? `Verbonden als service account: ${u}` : "Verbonden met een service account",
     svcRemove: "Verbreek", svcOpen: "Of verbind met een service account…", svcTitle: "Service account",
-    svcIntro: "Met de App-ID en het token van een applicatie van de soort Service account in Iconik (Settings › Applications › Add a new application) verbindt deze Mac zonder in te loggen via de browser. Alles wat de app in Iconik doet, staat dan op naam van de gebruiker van dat token.",
-    svcNot: "Gebruik dit niet als:",
-    svcNotList: ["je Iconik-beheerder of IT er geen toestemming voor gaf: je slaat hiermee de gewone inlog (single sign-on) over;",
-                 "het je eigen token is of dat van een beheerder: gebruik een aparte gebruiker met alleen de rechten die de app nodig heeft;",
-                 "je per persoon moet kunnen terugzien wie iets deed: in Iconik staat alles op naam van één gebruiker;",
-                 "de Mac gebruikt wordt door mensen die die rechten niet mogen hebben: iedereen achter deze Mac werkt met het token."],
-    svcKnow: "Goed om te weten: het token verloopt niet vanzelf. Iconik rekent een actief token als power user voor de gebruiker eraan. Neem liefst één token per Mac, en trek het in Iconik in als de Mac weggaat of het token uitgelekt kan zijn.",
+    svcPrefer: "Inloggen via de browser met je eigen account heeft echt de voorkeur. Gebruik een service account alleen als dat niet kan.",
+    svcIntro: "Met een Service account uit Iconik verbindt deze Mac zonder in te loggen via de browser, en dus zonder single sign-on. Een beheerder maakt die aan onder Settings › Applications › Add a new application. Alles wat de app doet, gebeurt als de gebruiker die je daar kiest, met al diens rechten. De browser-inlog mag alleen assets lezen en schrijven. Kies daarom liefst een gebruiker zonder beheerdersrechten.",
+    svcKnow: "Het token verloopt niet vanzelf. Iconik rekent een actief token in de billing als power user, ook als de gebruiker dat niet is. Neem liefst één token per Mac, en trek het in Iconik in als de Mac weggaat of het token uitgelekt kan zijn.",
     svcAppId: "App-ID", svcToken: "Token", svcConnect: "Verbind", svcCancel: "Annuleer",
     svcNeedsUser: "De gebruiker van het token heeft leesrecht op de assets nodig en schrijfrecht op transcripties; voor de knoppen ook op Custom Actions.",
     buttons: "Knoppen in Iconik", btnPresent: "De knoppen Local Transcribe en Refine transcript staan in Iconik.",
@@ -300,13 +295,9 @@ const TEXT = {
     iconikLogin: "Log in to Iconik", logout: "Log out", loginFailed: "Logging in did not work. Try again.",
     accService: u => u ? `Connected as service account: ${u}` : "Connected with a service account",
     svcRemove: "Disconnect", svcOpen: "Or connect with a service account…", svcTitle: "Service account",
-    svcIntro: "With the App ID and token of an application of the kind Service account in Iconik (Settings › Applications › Add a new application) this Mac connects without logging in through the browser. Everything the app does in Iconik is then in the name of the user of that token.",
-    svcNot: "Do not use this when:",
-    svcNotList: ["your Iconik admin or IT did not allow it: this skips the normal login (single sign-on);",
-                 "it is your own token or an admin's: use a separate user with only the rights the app needs;",
-                 "you must be able to see per person who did what: in Iconik everything is in the name of one user;",
-                 "the Mac is used by people who may not have those rights: everyone at this Mac works with the token."],
-    svcKnow: "Good to know: the token does not expire by itself. Iconik counts an active token as a power user for the user it belongs to. Preferably use one token per Mac, and revoke it in Iconik when the Mac leaves or the token may have leaked.",
+    svcPrefer: "Logging in through the browser with your own account is really preferred. Only use a service account when that is not possible.",
+    svcIntro: "With a Service account from Iconik this Mac connects without logging in through the browser, so without single sign-on. An admin creates it under Settings › Applications › Add a new application. Everything the app does happens as the user you choose there, with all of that user's rights. The browser login may only read and write assets. So preferably choose a user without admin rights.",
+    svcKnow: "The token does not expire by itself. Iconik bills an active token as a power user, also when the user is not one. Preferably use one token per Mac, and revoke it in Iconik when the Mac leaves or the token may have leaked.",
     svcAppId: "App ID", svcToken: "Token", svcConnect: "Connect", svcCancel: "Cancel",
     svcNeedsUser: "The user of the token needs read access to the assets and write access to transcriptions; for the buttons also to Custom Actions.",
     buttons: "Buttons in Iconik", btnPresent: "The Local Transcribe and Refine transcript buttons are in Iconik.",
@@ -567,9 +558,8 @@ function drawIntegrations() {
 // zodat tekenen (elke seconde) ze niet wist; het token gaat alleen naar de app zelf en staat daarna in de sleutelhanger.
 function drawService() {
   const f = ui.svc;
-  const not = `<ul class="svcnot">${T.svcNotList.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
   const rows = [
-    `<div class="row"><div class="lbl help" style="margin:0">${esc(T.svcIntro)}<p><b>${esc(T.svcNot)}</b></p>${not}<p>${esc(T.svcKnow)}</p></div></div>`,
+    `<div class="row"><div class="lbl help" style="margin:0"><p id="svcPrefer"><b>${esc(T.svcPrefer)}</b></p><p>${esc(T.svcIntro)}</p><p>${esc(T.svcKnow)}</p></div></div>`,
     row(esc(T.svcAppId), "", `<input type="text" id="svcApp" value="${esc(f.app)}" autocomplete="off" spellcheck="false" aria-label="${esc(T.svcAppId)}">`),
     row(esc(T.svcToken), "", `<input type="password" id="svcToken" value="${esc(f.token)}" autocomplete="off" aria-label="${esc(T.svcToken)}">`),
     row(f.error ? `<span class="err" id="svcErr">${esc(f.error)}</span>` : "", "",

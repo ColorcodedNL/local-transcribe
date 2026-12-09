@@ -259,15 +259,10 @@
 <p><b>Meerdere Iconik-omgevingen.</b> Met <b>+</b> onder Integraties voeg je er nog een toe, elk met een eigen Client ID, inlog, naam en opslag. Een tweede koppeling naar een omgeving die al gekoppeld is, wordt geweigerd. Meerdere omgevingen zijn nog niet getest met echte, aparte omgevingen.</p>
 
 <h2>Service account (zonder inloggen via de browser)</h2>
-<p>Moet de app verbinden zonder de inlog van de organisatie (single sign-on), dan kan dat met een service account. Een Iconik-beheerder maakt onder <b>Settings › Applications › Add a new application</b> een applicatie van de soort <b>Service account</b>, gekoppeld aan één Iconik-gebruiker. In de app kies je onder Instellingen › Integraties <b>Of verbind met een service account…</b> en plak je de App-ID en het token. De app bewaart ze in de sleutelhanger en controleert eerst of Iconik ze aanneemt.</p>
-<p><b>Gebruik dit niet als:</b></p>
-<ul>
-<li>je Iconik-beheerder of IT er geen toestemming voor gaf;</li>
-<li>het je eigen token is of dat van een beheerder. Gebruik een aparte gebruiker met alleen leesrecht op de assets, schrijfrecht op transcripties en, voor de knoppen, Custom Actions;</li>
-<li>je per persoon moet kunnen terugzien wie iets deed. In Iconik staat alles op naam van die ene gebruiker;</li>
-<li>de Mac gebruikt wordt door mensen die die rechten niet mogen hebben.</li>
-</ul>
-<p>Het token verloopt niet vanzelf. Iconik rekent een actief token als power user voor de gebruiker eraan; koppel het daarom bij voorkeur aan een gebruiker die al power user is. Neem één token per Mac, dan trek je er één in zonder de andere Macs stil te zetten. De wachtrij en de knoppen werken met meerdere Macs gewoon: een claim hoort bij de naam van de Mac, niet bij de gebruiker. Zie ook <a href="https://help.iconik.backlight.co/hc/en-us/articles/29888435355159-Billing-Breakdown">Billing Breakdown</a> van Iconik.</p>
+<p><b>Inloggen via de browser met je eigen account heeft echt de voorkeur.</b> Gebruik een service account alleen als dat niet kan, bijvoorbeeld als de single sign-on van je organisatie in de weg zit.</p>
+<p>Met een service account verbindt de app zonder in te loggen via de browser. Een Iconik-beheerder maakt onder <b>Settings › Applications › Add a new application</b> een applicatie van de soort <b>Service account</b> en kiest bij <b>Acts as user</b> een gebruiker. Daarna maakt hij in de lijst met applicaties bij die applicatie een token met <b>Create new</b>; de <b>ID</b> in dezelfde rij is de App-ID. In de app kies je onder Instellingen › Integraties <b>Of verbind met een service account…</b> en plak je de App-ID en het token. De app bewaart ze in de sleutelhanger en controleert eerst of Iconik ze aanneemt.</p>
+<p>Alles wat de app doet, gebeurt als die gebruiker, met al diens rechten; de browser-inlog mag alleen assets lezen en schrijven. Kies daarom liefst een gebruiker zonder beheerdersrechten, met leesrecht op de assets, schrijfrecht op transcripties en, voor de knoppen, Custom Actions.</p>
+<p>Het token verloopt niet vanzelf. Iconik rekent een actief token in de billing als power user, ook als de gebruiker dat niet is (zie <a href="https://help.iconik.backlight.co/hc/en-us/articles/29888435355159-Billing-Breakdown">Billing Breakdown</a>). Neem liefst één token per Mac, dan trek je er één in zonder de andere Macs stil te zetten, en trek het in als de Mac weggaat of het token uitgelekt kan zijn. De wachtrij en de knoppen werken met meerdere Macs gewoon: een claim hoort bij de naam van de Mac, niet bij de gebruiker.</p>
 
 <h2>Refine met Iconik</h2>
 <ul>

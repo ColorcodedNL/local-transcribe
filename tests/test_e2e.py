@@ -254,8 +254,7 @@ with sync_playwright() as p:
         # 3b. Service account: eerst de waarschuwing, een verkeerd token wordt geweigerd, een goed token verbindt
         page.locator("#svcOpen").click()
         page.locator("#svcApp").wait_for(timeout=5000)
-        check("service account: eerst de waarschuwing wanneer niet", page.get_by_text("Gebruik dit niet als:").count() == 1
-              and page.locator(".svcnot li").count() == 4)
+        check("service account: eerst dat de browser-inlog de voorkeur heeft", "voorkeur" in page.locator("#svcPrefer").inner_text())
         check("service account: het token is een wachtwoordveld", page.locator("#svcToken").get_attribute("type") == "password")
         page.locator("#svcApp").fill(SERVICE_APP)
         page.locator("#svcToken").fill("fout-token")
