@@ -44,7 +44,7 @@ A full job uses about 9 GB of memory at its peak, whatever the length. 16 GB is 
 ## Installation
 
 1. Download the latest `.dmg` from [Releases](../../releases) and drag **Local Transcribe** to Applications.
-2. The app is not signed with an Apple Developer ID yet, so macOS blocks the first launch. Open **System Settings, Privacy & Security** and click **Open Anyway**.
+2. Open the app. It is signed with a Developer ID and notarized by Apple, so macOS only asks once whether to open an app downloaded from the internet: click **Open**. (Versions before 0.9.1 were not signed and needed **Open Anyway** under System Settings, Privacy & Security.)
 3. Drop a file on the window. That is all for local files; for Iconik, see [Iconik](#iconik).
 
 Coming from **Local Transcribe for Iconik**: the new app asks once whether the old one may go to the Trash. Settings, the Iconik login, transcripts and corrections stay where they are. After installing a new `.dmg`, macOS asks for your keychain password when the app starts: choose **Always Allow**. With **Allow** it asks twice.
