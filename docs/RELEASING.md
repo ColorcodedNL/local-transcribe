@@ -11,7 +11,7 @@ Changes in the files listed in `CODE_FILES` in `tools/make_manifest.py` (all in 
 3. Commit.
 4. `bash scripts/build_update.sh` runs all tests first, then makes `dist/code-<version>-shell<N>.zip` and `.sig`. It refuses to build when a test fails, and refuses to sign with a key that does not match `PUBLIC_KEY` in `app/app_shell.py`.
 5. Write `dist/notes-<version>.md`.
-6. Build the dmg as well, so new users get the latest from the release page: `bash scripts/build_bundle.sh && bash scripts/build_dmg.sh`. Start the app once from `build/` before publishing. The dmg comes out as `dist/Local Transcribe.dmg`; copy it to `dist/Local-Transcribe-<version>.dmg`. (Up to the rename of step 6g it was `Local Transcribe for Iconik.dmg`; the internal name in Application Support, Logs and the keychain stays `Local Transcribe for Iconik`.)
+6. Build the dmg as well, so new users get the latest from the release page: `bash scripts/build_bundle.sh && bash scripts/build_dmg.sh`. `build_bundle.sh` signs with Developer ID; `build_dmg.sh` notarizes the app and the dmg (see Signing and notarization below) and ends with `source=Notarized Developer ID`. Start the app once from `build/` before publishing. The dmg comes out as `dist/Local Transcribe.dmg`; copy it to `dist/Local-Transcribe-<version>.dmg`. (Up to the rename of step 6g it was `Local Transcribe for Iconik.dmg`; the internal name in Application Support, Logs and the keychain stays `Local Transcribe for Iconik`.)
 7. `python3 scripts/build_sbom.py` writes `dist/sbom-<version>.cdx.json` (CycloneDX) from the built bundle. Update `docs/SBOM.md` when packages, ffmpeg or the bundled Python changed.
 8. `gh release create v<version> --title "<version>" dist/Local-Transcribe-<version>.dmg dist/code-<version>-shell<N>.zip dist/code-<version>-shell<N>.zip.sig dist/sbom-<version>.cdx.json --notes-file dist/notes-<version>.md`. Keep `--title`: without it GitHub shows the last commit message as the release name.
 
@@ -29,6 +29,24 @@ Apps with a lower shell version only see a link to the release page, not an Inst
 Shell 5 checks an installed code update again at every start: `app_shell.load_code` verifies the signed zip that `updater.py` keeps next to the unpacked files (`package.zip`, `package.sig`), and the app then runs the code from memory, not from the folder. A code update installed by an older version has no kept zip; a shell 5 app ignores it and offers the update again.
 
 `build_bundle.sh` checks the finished bundle for paths of the machine it is built on and stops when it finds one; `build_ffmpeg.sh` builds with a neutral prefix for the same reason.
+
+## Signing and notarization
+
+The app is signed with a Developer ID Application certificate and notarized by Apple, so Gatekeeper opens it without a warning. Nothing about the account is in the repository: the certificate is found in the keychain, and the Apple ID login is a notarytool keychain profile.
+
+Once per Mac:
+
+1. A Developer ID Application certificate (profile G2 Sub-CA) in the login keychain, made from a certificate signing request in Keychain Access. Without Xcode, also import Apple's intermediate certificate `https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer`. Check with `security find-identity -v -p codesigning`.
+2. An app-specific password for the Apple ID of the developer account, stored as a profile: `xcrun notarytool store-credentials "local-transcribe" --apple-id <address> --team-id <team>`. Check with `xcrun notarytool history --keychain-profile "local-transcribe"`.
+
+What the scripts do:
+
+- `build_bundle.sh` signs every Mach-O file in the bundle on its own (found by its first bytes) with the hardened runtime and a secure timestamp, then the bundle with `scripts/entitlements.plist`. The first time, macOS asks whether `codesign` may use the key: choose Always Allow. `SIGN_IDENTITY` picks a certificate when there are several; `SIGN_IDENTITY=-` forces ad hoc. Without a certificate it signs ad hoc, which runs but cannot be notarized.
+- The only entitlement is `allow-unsigned-executable-memory`: numba, used by mlx_whisper for word timings, makes machine code at run time. Measured on 8 December 2026; `allow-jit` alone is not enough. Library validation stays on: every library carries the same team.
+- `build_dmg.sh` submits the app to Apple, staples the ticket to it (so it opens without a warning even offline), builds the dmg from it, signs, submits and staples the dmg, and asks Gatekeeper with `spctl`. Each submission waits for Apple, usually a few minutes. On a rejection it prints Apple's log. `NOTARIZE=0` skips notarization; `NOTARY_PROFILE` picks another profile.
+- Code updates go to Application Support, never into the bundle, so they do not break the signature. Their own Ed25519 check (`app_shell.py`) is what protects them.
+
+Moving from ad hoc to Developer ID changes the app's identity for the keychain: the first start of a Developer ID build may ask once for access to the stored Iconik login. After that the identity stays the same across versions.
 
 ## Checks before every release
 

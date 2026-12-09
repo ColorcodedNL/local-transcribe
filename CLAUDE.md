@@ -39,7 +39,8 @@ In short: a Mac app in Python (pywebview window, MLX Whisper large-v3, pyannote 
 - Subtitles only exist when someone makes them: + Subtitles in Refine, or the setting "Make subtitles with every transcription" in Settings › Files (off by default, local files only). Both go through `refine._make`. An automatic layer carries `auto` and is only replaced by the next automatic round while nobody touched it in Refine; any save in Refine drops `auto`. A file the app did not write, or that changed afterwards, is only replaced when someone picked that path in the save panel; the automatic path never replaces it.
 - No own machine names, paths or account names in the app, tests, messages or screenshots: use generic terms such as "opslag (ISG)".
 - Tests never touch the real keychain, config or support folder. Code that tests replace by name stays reachable under that name (for example `resources.memory`, `transcribe.mount_reachable`), also after it moves.
-- No special builds for the developer's Mac: test builds are ad hoc signed like releases, so they behave like what users get.
+- No special builds for the developer's Mac: test builds are signed like releases (Developer ID, hardened runtime, `scripts/entitlements.plist`), so they behave like what users get. Only notarization is release-only (`build_dmg.sh`). Without a Developer ID certificate in the keychain `build_bundle.sh` falls back to ad hoc. A new entitlement only after measuring that the app needs it; library validation stays on.
+- Code updates go to Application Support, never into the bundle: the signed and notarized `.app` must not change after it is installed.
 - Measure on real material before building on an assumption.
 
 ## Tests

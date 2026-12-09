@@ -106,6 +106,8 @@ fi
 # - Bytecode onthoudt het pad van elk bronbestand: oude bytecode uit build/python weg, en de nieuwe krijgt
 #   het pad dat klopt als de app in Programma's staat (compileall -s en -p).
 find "$RES/python/bin" -mindepth 1 ! -name python ! -name python3 ! -name python3.12 -delete
+# Losse debugbestanden van pyobjc (.dSYM): de app gebruikt ze niet, en ze zijn niet te ondertekenen.
+find "$RES" -type d -name "*.dSYM" -prune -exec rm -rf {} +
 install_name_tool -id @rpath/libpython3.12.dylib "$PYLIB/libpython3.12.dylib"
 sed -i '' "s|$HOME|/Users/build|g" "$PYLIB"/python3.12/_sysconfigdata*.py
 find "$RES" -type d -name __pycache__ -prune -exec rm -rf {} +
@@ -128,8 +130,39 @@ if [ -n "$LEAKS" ] && [ "${ALLOW_LOCAL_PATHS:-}" != 1 ]; then
 fi
 
 touch "$OUT"
-# Ad hoc, net als de release: testbuilds gedragen zich zo hetzelfde als wat gebruikers krijgen.
-codesign --force --deep -s - "$OUT"
+# Ondertekenen, voor een testbuild hetzelfde als voor de release: zo gedraagt hij zich als wat gebruikers krijgen.
+# Met een Developer ID Application-certificaat in de sleutelhanger: daarmee, met de hardened runtime en een
+# tijdstempel van Apple. Dat is wat notarisatie eist (build_dmg.sh biedt de dmg daarna aan). Het certificaat
+# wordt in de sleutelhanger gezocht, dus er staat geen naam of Team ID in de repo. SIGN_IDENTITY kiest er een
+# als er meer zijn; SIGN_IDENTITY=- dwingt ad hoc af.
+# Zonder certificaat (een andere Mac): ad hoc. Zo'n build draait, maar is niet te notariseren.
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -1)}"
+if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
+  # Elk Mach-O-bestand apart (bibliotheken van pakketten, ffmpeg, de Python zelf), herkend aan de eerste
+  # bytes en niet aan de naam. --deep vindt wat onder Resources staat niet en Apple raadt het af.
+  # Daarna de bundel: die tekent het hoofdprogramma, met de uitzonderingen uit entitlements.plist.
+  MACHOS="$HERE/build/machos.txt"
+  "$TOOLPY" -B - "$OUT" > "$MACHOS" <<'PY'
+import os, sys
+MAGIC = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"}
+for root, _, files in os.walk(sys.argv[1]):
+    for name in sorted(files):
+        path = os.path.join(root, name)
+        if os.path.islink(path) or "/Contents/MacOS/" in path:
+            continue
+        with open(path, "rb") as handle:
+            if handle.read(4) in MAGIC:
+                print(path)
+PY
+  echo "Ondertekenen met $(echo "$IDENTITY" | sed 's/ (.*//'): $(wc -l < "$MACHOS" | tr -d ' ') bibliotheken en programma's"
+  tr '\n' '\0' < "$MACHOS" | xargs -0 -n 50 codesign --force --options runtime --timestamp -s "$IDENTITY" 2>"$HERE/build/codesign.log" \
+    || { grep -v "replacing existing signature" "$HERE/build/codesign.log"; echo "Ondertekenen mislukt"; exit 1; }
+  codesign --force --options runtime --timestamp --entitlements "$HERE/scripts/entitlements.plist" -s "$IDENTITY" "$OUT"
+  codesign --verify --deep --strict "$OUT" || { echo "Handtekening van de app klopt niet"; exit 1; }
+else
+  echo "Geen Developer ID Application-certificaat in de sleutelhanger: ad hoc ondertekend (niet te notariseren)"
+  codesign --force --deep -s - "$OUT"
+fi
 echo "Gebouwd: $OUT (versie $VERSION)"
 if pgrep -qf "$OUT/Contents/MacOS/"; then
   echo "Let op: deze app draait nog met de oude code. Sluit hem (Cmd+Q) en open hem opnieuw."
