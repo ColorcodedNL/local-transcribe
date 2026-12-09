@@ -200,5 +200,74 @@ try:
 except settings.InstanceError:
     check("twee Iconiks: zonder te zeggen welke is een fout", True)
 
+# --- service account: App-ID en token per exemplaar, in hetzelfde item, nooit verversen ---
+a = fresh_config()
+b = settings.add_integration("iconik")
+APP = "11111111-2222-3333-4444-555555555555"
+transcribe.save_token(" " + APP.upper() + " ", " GEHEIM-TOKEN \n", a)
+item = json.loads(store[(SERVICE, f"{a}:login")])
+check("service account: in het item van de inlog, schoongemaakt", item == {"kind": "token", "app_id": APP, "auth_token": "GEHEIM-TOKEN"}, item)
+check("service account: telt als ingelogd, B niet", transcribe.has_login(a) and not transcribe.has_login(b))
+check("service account: soort is token", transcribe.login_kind(a) == "token" and transcribe.login_kind(b) is None)
+check("service account: nooit in config.json", "GEHEIM-TOKEN" not in transcribe.CONFIG_PATH.read_text())
+for wrong_app, wrong_token, name in (("geen-id", "T", "App-ID"), (APP, "", "leeg token"), (APP, "met spatie", "token met spatie")):
+    try:
+        transcribe.save_token(wrong_app, wrong_token, b)
+        check(f"service account: {name} geweigerd", False)
+    except transcribe.Problem:
+        check(f"service account: {name} geweigerd", not transcribe.has_login(b))
+
+calls = []
+
+
+class Answer:
+    def __init__(self, status):
+        self.status_code, self.ok, self.content, self.text = status, status < 400, b"{}", "{}"
+
+    def json(self):
+        return {}
+
+
+def answer(status):
+    def request(method, url, timeout=None, **kwargs):
+        calls.append((url, dict(client.session.headers)))
+        return Answer(status)
+    return request
+
+
+transcribe.token_request = lambda *a, **k: check("service account: nooit verversen", False)
+client = transcribe.make_client(a)
+client.session.request = answer(200)
+client.get("users/v1/users/current/")
+url, headers = calls[-1]
+check("service account: App-ID en Auth-Token in de kopregels", headers.get("App-ID") == APP and headers.get("Auth-Token") == "GEHEIM-TOKEN"
+      and "Authorization" not in headers, headers)
+check("service account: naar het adres van het exemplaar", url == "https://app.iconik.io/API/users/v1/users/current/", url)
+calls.clear()
+client.session.request = answer(401)
+try:
+    client.get("users/v1/users/current/")
+    check("service account: geweigerd token geeft een fout", False)
+except transcribe.Problem as error:
+    check("service account: geweigerd token geeft een fout met HTTP 401", "HTTP 401" in str(error), error)
+check("service account: bij 401 één poging, niets ververst", len(calls) == 1, calls)
+check("service account: blijft bewaard na een weigering", transcribe.login_kind(a) == "token")
+
+# Van service account terug naar de browser-inlog op dezelfde verbinding: geen oude kopregels die blijven hangen.
+transcribe.save_login(login("BROWSER"), a)
+client.session.request = answer(200)
+client.get("x")
+headers = calls[-1][1]
+check("wisselen naar browser-inlog: alleen nog Bearer", headers.get("Authorization") == "Bearer BROWSER"
+      and "App-ID" not in headers and "Auth-Token" not in headers, headers)
+check("wisselen naar browser-inlog: soort is browser", transcribe.login_kind(a) == "browser")
+transcribe.save_token(APP, "WEER", a)
+client.get("x")
+headers = calls[-1][1]
+check("en weer terug: geen Bearer meer", "Authorization" not in headers and headers.get("Auth-Token") == "WEER", headers)
+transcribe.clear_login(a)
+check("service account: uitloggen haalt het token weg", not transcribe.has_login(a) and (SERVICE, f"{a}:login") not in store)
+transcribe.token_request = real_token_request
+
 print("ALLES OK" if not fails else f"{fails} FOUT")
 sys.exit(1 if fails else 0)

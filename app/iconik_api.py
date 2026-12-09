@@ -11,6 +11,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
+import re
 import requests
 
 from base import (  # noqa: F401
@@ -24,6 +25,7 @@ from system import ask_folder, find_moved_mount, mount_reachable  # noqa: F401  
 DEFAULT_HOST = "https://app.iconik.io"
 REDIRECT_URI = "http://localhost:8765/oauth/callback"
 OAUTH_SCOPE = "assets:read assets:write collections:read user_impersonation"
+APP_ID = re.compile(r"[0-9a-f-]{36}")
 BULK_LIMIT = 500
 PAGE_SIZE = 100
 
@@ -165,6 +167,34 @@ def has_login(instance=None):
     return found
 
 
+# Een service account: een App-ID met een token uit Iconik (Settings › Applications), zonder de inlog via de browser
+# (en dus zonder de single sign-on van de organisatie). Het staat in hetzelfde item als de gewone inlog, met
+# "kind": "token"; daardoor werken has_login, uitloggen en het geheugen er vanzelf mee. Het verloopt niet en wordt
+# nooit ververst. Wat Iconik doet, staat op naam van de gebruiker van dat token.
+TOKEN_KIND = "token"
+
+
+def is_token(login):
+    return isinstance(login, dict) and login.get("kind") == TOKEN_KIND
+
+
+def save_token(app_id, token, instance=None):
+    """Bewaart een App-ID met token als inlog van een exemplaar. Controleert alleen de vorm; of Iconik het aanneemt,
+    blijkt bij de eerste vraag (serve controleert dat met users/current voor het bewaard blijft)."""
+    app_id, token = (app_id or "").strip().lower(), (token or "").strip()
+    if not APP_ID.fullmatch(app_id):
+        fail(L("Dat lijkt geen geldige App-ID.", "That does not look like a valid App ID."), local=True)
+    if not token or len(token) > 4096 or any(c.isspace() for c in token):
+        fail(L("Dat lijkt geen geldig token.", "That does not look like a valid token."), local=True)
+    save_login({"kind": TOKEN_KIND, "app_id": app_id, "auth_token": token}, instance)
+
+
+def login_kind(instance=None):
+    """Hoe dit exemplaar is ingelogd: "token" (service account), "browser" of None."""
+    login = load_login(instance)
+    return None if not login else TOKEN_KIND if is_token(login) else "browser"
+
+
 def token_request(fields, instance=None):
     """Vraagt bij de Iconik van een exemplaar een token op en bewaart het meteen. Geeft de inlog terug."""
     instance = _instance(instance)
@@ -216,12 +246,14 @@ class Iconik:
 
     Zonder app_id: met de inlog van de gebruiker bij dit exemplaar (wordt vanzelf ververst).
     Met app_id en token: met een persoonlijk token, zoals in ~/.iconik-env.
+    Is de bewaarde inlog een service account (save_token), dan ook met App-ID en token, maar per exemplaar.
     """
 
     def __init__(self, app_id=None, token=None, instance=None):
         self.session = requests.Session()
         self.uses_login = app_id is None
         self.instance = _instance(instance)
+        self.service = False   # True zodra _authorize een service account vond
         if not self.uses_login:
             self.session.headers.update({"App-ID": app_id, "Auth-Token": token})
 
@@ -233,6 +265,16 @@ class Iconik:
             login = load_login(self.instance)
             if not login:
                 fail(L("Niet ingelogd bij Iconik.", "Not logged in to Iconik."), local=True)
+            if is_token(login):
+                # Een service account: vaste kopregels, niets te verversen. Weigert Iconik het token, dan zegt
+                # _call dat; het blijft bewaard, want alleen iemand in Iconik kan het weer geldig maken.
+                self.session.headers.pop("Authorization", None)
+                self.session.headers.update({"App-ID": login["app_id"], "Auth-Token": login["auth_token"]})
+                self.service = True
+                return
+            self.service = False
+            for name in ("App-ID", "Auth-Token"):
+                self.session.headers.pop(name, None)
             # Is het geweigerde token intussen al door een ander vervangen, dan niet opnieuw verversen.
             stale = rejected is not None and login["access_token"] == rejected
             if stale or login["expires_at"] - time.time() < 120:
@@ -263,7 +305,7 @@ class Iconik:
             self._authorize()
         url = f"{api_host(self.instance)}/API/{path}"
         response = self.session.request(method, url, timeout=60, **kwargs)
-        if response.status_code == 401 and self.uses_login:
+        if response.status_code == 401 and self.uses_login and not self.service:
             used = self.session.headers.get("Authorization", "").removeprefix("Bearer ")
             self._authorize(rejected=used)
             response = self.session.request(method, url, timeout=60, **kwargs)
