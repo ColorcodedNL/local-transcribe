@@ -34,6 +34,15 @@ def check(name, cond, detail=""):
     print(("OK   " if cond else "FOUT ") + name + (f"  [{detail}]" if detail and not cond else ""))
 
 
+# --- de vraag om de ISG-map gaat in de app via het eigen open-venster, niet via osascript ---
+asked = []
+before = (serve.folder_hook, transcribe.iconik_api.ask_folder)
+serve.use_folder_panel(lambda prompt, start=None: asked.append((prompt, start)) or "/gekozen")
+check("ISG-map in de app: via het eigen open-venster", transcribe.iconik_api.ask_folder("ISG x", "/start") == "/gekozen"
+      and asked == [("ISG x", "/start")], asked)
+serve.folder_hook = before[0]
+transcribe.iconik_api.ask_folder = before[1]
+
 # --- mount_reachable, met een nagemaakte /Volumes ---
 volumes = Path(tempfile.mkdtemp())
 (volumes / "Opslag" / "Projecten").mkdir(parents=True)        # lege achtergebleven map, niet gekoppeld

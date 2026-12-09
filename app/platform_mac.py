@@ -123,6 +123,8 @@ def ask_folder(prompt, start=None):
     except OSError:
         return None   # geen osascript (de tests op Linux)
     chosen = result.stdout.strip()
+    if result.returncode != 0 and "-128" not in result.stderr:   # -128: de gebruiker annuleerde
+        print(f"Map kiezen via osascript lukte niet ({result.returncode}): {result.stderr.strip()[:200]}")
     return chosen.rstrip("/") if result.returncode == 0 and chosen else None
 
 

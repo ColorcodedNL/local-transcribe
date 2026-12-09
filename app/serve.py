@@ -2102,6 +2102,15 @@ choose_files_hook = None  # de app zet hier het venster om bestanden te kiezen (
 folder_hook = None        # idem: een map kiezen (prompt, begin), het open-venster van de app zelf; None bij annuleren
 
 
+def use_folder_panel(hook):
+    """In de app: elke mapvraag via het eigen open-venster, ook de vraag om de ISG-map tijdens een opdracht
+    (iconik_api.find_media_file). Die ging via system.ask_folder, en dat gaf in de gesigneerde app geen venster maar meteen
+    "geen map gekozen" (gezien 9 december, ISG uit)."""
+    global folder_hook
+    folder_hook = hook
+    transcribe.iconik_api.ask_folder = ask_folder
+
+
 def ask_folder(prompt, start=None):
     """Een map laten kiezen. In de app met zijn eigen open-venster (meteen, met de vraag erin); zonder app (de terminal,
     tests) via system.ask_folder. Dat laatste deed er in de app seconden over (gezien 26 november)."""

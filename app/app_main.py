@@ -955,7 +955,7 @@ def main():
     serve.save_hook = choose_save_path  # ondertitels bewaren uit Refine
     serve.open_hook = choose_subtitle_file  # ondertitels inladen in Refine
     serve.choose_files_hook = choose_media_files  # Kies bestanden… in de opdrachtenlijst
-    serve.folder_hook = choose_folder  # Map volgen…, Kies een andere plek…, In één map…
+    serve.use_folder_panel(choose_folder)  # Map volgen…, Kies een andere plek…, In één map…, de ISG-map
     from PyObjCTools import AppHelper
     serve.quit_hook = lambda: AppHelper.callAfter(AppKit.NSApp.terminate_, None)   # "Na deze opdracht"
 
