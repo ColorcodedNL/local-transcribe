@@ -69,7 +69,7 @@ EXPECTED = {
     "/local/place/forget": (P, True, True, "window"),
     "/integrations/remove": (P, True, True, "window"), "/integrations/add": (P, True, True, "window"), "/clear": (P, True, True, "window"),
     "/premiere/backfill": (P, True, True, "window"),
-    "/logout": (P, True, True, "window"),
+    "/logout": (P, True, True, "window"), "/login/token": (P, True, True, "window"),
     "/login": (W, True, False, "window"), "/oauth/callback": (W, False, False, "link"),
     "/transcribe": (W, False, False, "link"),
     "/refine": (W, True, False, "window"), "/refine/originals": (W, True, False, "window"),

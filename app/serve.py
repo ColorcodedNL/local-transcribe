@@ -631,7 +631,8 @@ def change_mount(storage_id, remove=False, instance=None):
 
 
 def iconik_account(instance=None):
-    """Hoe deze Mac met een Iconik verbonden is: ("geen" | "uitgelogd" | "gebruiker" | "token", client-ID). Start op
+    """Hoe deze Mac met een Iconik verbonden is: ("geen" | "uitgelogd" | "gebruiker" | "service" | "token", client-ID).
+    "service" is een service account (App-ID met token, bewaard per koppeling), "token" het token uit ~/.iconik-env. Start op
     de achtergrond de controle op de knoppen in Iconik en het ophalen van de naam van de gebruiker."""
     instance = instance or first_iconik()
     actions, who = bits(instance)["actions"], bits(instance)["who"]
@@ -639,6 +640,7 @@ def iconik_account(instance=None):
     connection = client(instance) if instance else client()
     account = ("geen" if connection is None and not client_id else
                "uitgelogd" if connection is None else
+               "service" if connection.uses_login and transcribe.login_kind(instance) == "token" else
                "gebruiker" if connection.uses_login else "token")
     if connection is None:
         actions.clear()
@@ -1328,7 +1330,7 @@ def _iconik_extra(instance=None):
             "name": iconik_name(instance) if instance else "Iconik",
             "auto_name": iconik_name(instance, own=False) if instance else "Iconik",
             "same_as": same, "same_as_name": iconik_name(same) if same else "",
-            "buttons_removable": buttons_removable(instance) and account in ("gebruiker", "token"),
+            "buttons_removable": buttons_removable(instance) and account in ("gebruiker", "service", "token"),
             "account": account, "user": bits(instance)["who"].get("name", ""),
             "has_client_id": bool(client_id), "actions": bits(instance)["actions"].get("state", "onbekend"),
             "mounts": mount_list(setting.get("iconik.mounts", instance), instance) if instance else [],
@@ -2234,6 +2236,54 @@ def _login(h, r):
 @route("/oauth/callback", session=False, kind="link")
 def _oauth_callback(h, r):
     return h.finish_login(r.first("code"), r.first("state"), r.first("error"))
+
+
+@route("/login/token", protected=True, errors="json")
+def _login_token(h, r):
+    """Verbinden met een service account: App-ID en token uit Iconik, in plaats van inloggen via de browser. Het token
+    blijft alleen staan als Iconik het aanneemt (users/current) en de omgeving hier nog niet gekoppeld is; anders komt
+    de inlog van daarvoor terug."""
+    instance = iconik_instance(r)
+    data = json_body(r, limit=8192) or {}
+    if not instance:
+        return h.reply_json({"ok": False, "error": transcribe.L("Kies eerst een Iconik.", "Choose an Iconik first.")})
+    before = transcribe.load_login(instance)
+    try:
+        transcribe.save_token(data.get("app_id"), data.get("token"), instance)
+    except transcribe.Problem as error:
+        return h.reply_json({"ok": False, "error": str(error)})
+
+    def undo():
+        if before:
+            transcribe.save_login(before, instance)
+        else:
+            transcribe.clear_login(instance)
+
+    try:
+        client(instance).get("users/v1/users/current/")
+    except Exception as error:
+        undo()
+        print(f"service account geweigerd: {error}")
+        text = str(error)
+        refused = "HTTP 401" in text or "HTTP 403" in text
+        return h.reply_json({"ok": False, "error": transcribe.L(
+            "Iconik nam deze App-ID met dit token niet aan. Kijk of ze bij elkaar horen en bij dit Iconik-adres."
+            if refused else "Iconik was niet te bereiken. Er is niets veranderd.",
+            "Iconik did not accept this App ID with this token. Check that they belong together and to this Iconik address."
+            if refused else "Iconik could not be reached. Nothing was changed.")})
+    bits(instance)["who"].clear()
+    bits(instance)["actions"].clear()
+    double = refuse_double(instance) if len(iconiks()) > 1 else None
+    if double:
+        other, removed = double
+        if not removed:
+            undo()
+        return h.reply_json({"ok": False, "double": {"same": other, "removed": removed}})
+    print("Verbonden met Iconik via een service account.")
+    waiting, pending_ids[:] = list(pending_ids), []
+    if waiting:
+        queue_request(waiting)
+    return _ok(h)
 
 
 # --- de knop in Iconik: /transcribe/<sleutel>?asset_ids=...&collection_ids=...

@@ -254,7 +254,7 @@ const TEXT = {
     speech: "Spraak", speakers: "Sprekers", spLocal: "pyannote community-1, meegeleverd met de app", spHub: "pyannote community-1, via Hugging Face",
     spOff: "geen model gevonden, sprekerherkenning staat uit",
     credit: "Sprekerherkenning gebruikt pyannote speaker-diarization-community-1 van pyannoteAI, licentie CC-BY-4.0. Spraakherkenning gebruikt Whisper large-v3 van OpenAI via MLX.",
-    who: {geen: "Niet verbonden", uitgelogd: "Niet ingelogd", gebruiker: "Ingelogd bij Iconik", token: "Persoonlijk token"}, down: "Ontvanger reageert niet",
+    who: {geen: "Niet verbonden", uitgelogd: "Niet ingelogd", gebruiker: "Ingelogd bij Iconik", service: "Service account", token: "Persoonlijk token"}, down: "Ontvanger reageert niet",
     notes: {}, refinedTag: "Gecorrigeerd", draftTag: "Concept", subtitlesTag: "Ondertitels", subtitlesOpen: "Ondertitels openen in Refine",
     originals: (n, mb) => n ? `Originelen van ${n} ${n === 1 ? "gecorrigeerd transcript" : "gecorrigeerde transcripten"} staan op deze Mac (${mb} MB). Daarmee zet je in Refine een origineel terug in Iconik.` : "Geen originelen van gecorrigeerde transcripten op deze Mac.",
     clearOriginals: "Leegmaken", clearSure: "Zeker? Daarna kan geen origineel meer terug. Klik nogmaals",
@@ -338,7 +338,7 @@ const TEXT = {
     speech: "Speech", speakers: "Speakers", spLocal: "pyannote community-1, bundled with the app", spHub: "pyannote community-1, via Hugging Face",
     spOff: "no model found, speaker detection is off",
     credit: "Speaker detection uses pyannote speaker-diarization-community-1 by pyannoteAI, licensed CC-BY-4.0. Speech recognition uses Whisper large-v3 by OpenAI via MLX.",
-    who: {geen: "Not connected", uitgelogd: "Not logged in", gebruiker: "Logged in to Iconik", token: "Personal token"}, down: "Receiver is not responding",
+    who: {geen: "Not connected", uitgelogd: "Not logged in", gebruiker: "Logged in to Iconik", service: "Service account", token: "Personal token"}, down: "Receiver is not responding",
     refinedTag: "Refined", draftTag: "Draft", subtitlesTag: "Subtitles", subtitlesOpen: "Open the subtitles in Refine",
     originals: (n, mb) => n ? `Originals of ${n} corrected ${n === 1 ? "transcript are" : "transcripts are"} kept on this Mac (${mb} MB). With them you can put an original back in Iconik from Refine.` : "No originals of corrected transcripts on this Mac.",
     clearOriginals: "Clear", clearSure: "Sure? No original can be put back afterwards. Click again",
@@ -606,7 +606,7 @@ function autoReason(a) {
 }
 // Wat er naast de lijst speelt: de verbinding rechtsboven, de balken bovenaan en de statusstrook.
 function status(s) {
-  const isOn = a => a === "gebruiker" || a === "token";
+  const isOn = a => a === "gebruiker" || a === "service" || a === "token";
   const several = (s.iconiks || []).length > 1;
   const online = isOn(s.account);
   $("status").hidden = s.account === "geen";

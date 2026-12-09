@@ -96,6 +96,7 @@ ICON_PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 CLIENT_IDS = {"11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"}
 DOMAIN = "dddddddd-1111-2222-3333-444444444444"   # system_domain_id van de nep-omgeving, zoals Iconik hem bij de gebruiker geeft
 iconik = {"codes": {}, "tokens": set(), "pkce_ok": 0, "authorize": 0, "bad": []}
+SERVICE_APP, SERVICE_TOKEN = "abcdef01-2345-6789-abcd-ef0123456789", "dienst-token-123"
 
 
 class FakeIconik(BaseHTTPRequestHandler):
@@ -114,6 +115,8 @@ class FakeIconik(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def authorized(self):
+        if self.headers.get("App-ID") or self.headers.get("Auth-Token"):   # een service account
+            return (self.headers.get("App-ID"), self.headers.get("Auth-Token")) == (SERVICE_APP, SERVICE_TOKEN)
         return self.headers.get("Authorization", "").removeprefix("Bearer ") in iconik["tokens"]
 
     def do_GET(self):
@@ -247,6 +250,36 @@ with sync_playwright() as p:
         page.locator("#logout").click()
         page.locator("#login").wait_for(timeout=5000)
         check("uitloggen: inlog weg uit de sleutelhanger", not logged_in())
+
+        # 3b. Service account: eerst de waarschuwing, een verkeerd token wordt geweigerd, een goed token verbindt
+        page.locator("#svcOpen").click()
+        page.locator("#svcApp").wait_for(timeout=5000)
+        check("service account: eerst de waarschuwing wanneer niet", page.get_by_text("Gebruik dit niet als:").count() == 1
+              and page.locator(".svcnot li").count() == 4)
+        check("service account: het token is een wachtwoordveld", page.locator("#svcToken").get_attribute("type") == "password")
+        page.locator("#svcApp").fill(SERVICE_APP)
+        page.locator("#svcToken").fill("fout-token")
+        page.locator("#svcConnect").click()
+        page.locator("#svcErr").wait_for(timeout=5000)
+        check("service account: verkeerd token geweigerd, niets bewaard", not logged_in()
+              and "niet aan" in page.locator("#svcErr").inner_text())
+        page.wait_for_timeout(1200)   # het venster tekent opnieuw: wat er staat blijft staan
+        check("service account: velden blijven staan na opnieuw tekenen", page.locator("#svcApp").input_value() == SERVICE_APP)
+        page.locator("#svcToken").fill(SERVICE_TOKEN)
+        page.locator("#svcConnect").click()
+        page.get_by_text("Verbonden als service account: Test Gebruiker (test@example.com)").first.wait_for(timeout=10000)
+        check("service account: verbonden, als token bewaard", transcribe.login_kind() == "token"
+              and transcribe.load_login().get("auth_token") == SERVICE_TOKEN)
+        check("service account: geen client-ID-veld en geen browser-inlog", page.locator("#f-iconik-client_id").count() == 0
+              and page.locator("#login").count() == 0)
+        check("service account: nooit in config.json", SERVICE_TOKEN not in transcribe.CONFIG_PATH.read_text())
+        page.goto(BASE + "/")
+        page.get_by_text("Service account", exact=True).wait_for(timeout=5000)
+        check("service account: het opdrachtenvenster toont de verbinding", page.locator("#dot.on").count() == 1)
+        page.goto(BASE + "/settings-window?tab=integrations")
+        page.locator("#logout").click()
+        page.locator("#login").wait_for(timeout=5000)
+        check("service account: verbreken haalt het token weg", not logged_in())
 
         # 4. Andere client-ID: eerst een ongeldige, dan een geldige (in hoofdletters)
         cid = page.locator("#f-iconik-client_id")
