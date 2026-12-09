@@ -586,23 +586,29 @@ def current_domain(connection, instance=None):
     return domain or ""
 
 
-storage_names = {}        # storage-ID -> naam in Iconik, voor de instellingen
+storage_names = {}        # storage-ID -> naam in Iconik, voor de instellingen en de statusstrook ("" zolang onbekend)
+storage_tried = {}        # storage-ID -> wanneer de naam voor het laatst niet op te halen was
+NAME_RETRY = 120          # seconden; zonder verbinding of voor het inloggen blijft de naam anders tot de herstart weg
 
 
 def fetch_storage_name(storage_id, instance=None):
     try:
-        storage_names[storage_id] = client(instance).get(f"files/v1/storages/{storage_id}/").get("name") or ""
+        name = client(instance).get(f"files/v1/storages/{storage_id}/").get("name") or ""
     except Exception:
-        storage_names[storage_id] = ""  # geen recht of geen verbinding: dan zonder naam
+        name = ""  # geen recht of geen verbinding: dan zonder naam, en later nog eens
+    storage_names[storage_id] = name
+    if not name:
+        storage_tried[storage_id] = time.time()
 
 
 def mount_list(mounts, instance=None):
     rows = []
     for storage_id, path in mounts.items():
-        if storage_id not in storage_names:
-            storage_names[storage_id] = ""
+        if not storage_names.get(storage_id) and time.time() - storage_tried.get(storage_id, 0) > NAME_RETRY:
+            storage_names.setdefault(storage_id, "")
+            storage_tried[storage_id] = time.time()   # niet twee keer tegelijk ophalen
             threading.Thread(target=fetch_storage_name, args=(storage_id, instance), daemon=True).start()
-        rows.append({"id": storage_id, "name": storage_names[storage_id], "path": path})
+        rows.append({"id": storage_id, "name": storage_names.get(storage_id, ""), "path": path})
     return rows
 
 

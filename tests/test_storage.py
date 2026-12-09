@@ -163,5 +163,33 @@ check("strook: een mount point weghalen laat opnieuw kijken", serve.storage_view
 check("/state geeft de strook mee", "storage" in serve.app_state())
 transcribe.mount_reachable = real_reach
 
+# --- de naam van een opslag: lukt het ophalen niet (nog niet ingelogd, geen verbinding), dan later nog eens ---
+class Naamgever:
+    def __init__(self, name):
+        self.name = name
+
+    def get(self, path):
+        if self.name is None:
+            raise OSError("geen verbinding")
+        return {"name": self.name}
+
+real_client, real_thread = serve.client, serve.threading.Thread
+started = []
+serve.threading.Thread = lambda target, args, daemon: types.SimpleNamespace(start=lambda: (started.append(args), target(*args)))
+serve.storage_names.clear(), serve.storage_tried.clear()
+serve.client = lambda instance=None: Naamgever(None)
+rows = serve.mount_list({"c": "/Volumes/C"})
+check("naam: mislukt ophalen geeft de rij zonder naam", rows == [{"id": "c", "name": "", "path": "/Volumes/C"}], rows)
+serve.client = lambda instance=None: Naamgever("Archief C")
+serve.mount_list({"c": "/Volumes/C"})
+check("naam: niet meteen opnieuw proberen", len(started) == 1, started)
+serve.storage_tried["c"] -= serve.NAME_RETRY + 1
+rows = serve.mount_list({"c": "/Volumes/C"})
+check("naam: na een tijd wel, en dan staat hij er", serve.mount_list({"c": "/Volumes/C"})[0]["name"] == "Archief C"
+      and len(started) == 2, (rows, started))
+serve.mount_list({"c": "/Volumes/C"})
+check("naam: een bekende naam wordt niet opnieuw opgehaald", len(started) == 2, started)
+serve.client, serve.threading.Thread = real_client, real_thread
+
 print("\nAlles goed." if not fails else f"\n{fails} fout(en).")
 sys.exit(1 if fails else 0)
