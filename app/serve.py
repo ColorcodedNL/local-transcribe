@@ -2422,6 +2422,13 @@ def _refine_save(h, r, item):
     return h.reply_json(result)
 
 
+@refine_route("/refine/restore", methods=("POST",), limit=65536)
+def _refine_restore(h, r, item):   # Origineel terugzetten; de route was sinds 0.6.0 weg
+    result = refine.restore_original(item)
+    export_transcript(item)   # Premiere krijgt het origineel weer
+    return h.reply_json(result)
+
+
 @refine_route("/refine/subtitles/preview", methods=("POST",), limit=4096)
 def _subtitles_preview(h, r, item):
     return h.reply_json(refine.preview_subtitles(item, r.body()))

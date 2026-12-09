@@ -6,6 +6,7 @@ Een nieuwe route komt hier bij, zodat bescherming een bewuste keuze is.
 Draaien: uv run --no-project --with pynacl --with requests --with numpy python -B tests/test_routes.py
 """
 import http.client
+import re
 import sys
 import tempfile
 import threading
@@ -77,7 +78,7 @@ EXPECTED = {
     **{f"/words/{a}": (P, True, True, "window") for a in ("save", "delete", "import", "export", "folder")},
     "/refine/view": (W, True, False, "window"), "/refine/chunk": (W, True, False, "window"),
     "/refine/waves": (W, True, False, "window"), "/refine/draft": (P, True, True, "window"),
-    "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"),
+    "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"), "/refine/restore": (P, True, True, "window"),
     **{f"/refine/subtitles/{a}": (P, True, True, "window")
        for a in ("preview", "make", "import", "draft", "write", "write-as", "fit", "discard")},
 }
@@ -177,6 +178,12 @@ c.putheader("Host", f"evil.example:{PORT}")
 c.putheader("Cookie", f"{serve.SESSION_COOKIE}={serve.SESSION}")
 c.endheaders()
 check("een andere Host wordt geweigerd, ook met een geldige sessie", c.getresponse().status == 403)
+
+# Elke vaste route die een venster aanroept bestaat ook (een pad dat op / eindigt is een sjabloon) (Origineel terugzetten riep sinds 0.6.0 een route aan die weg was).
+called = {(f, m.group(1)) for f in ("ui.html", "refine.html", "settings.html")
+          for m in re.finditer(r"""(?:post|fetch|get)\(\s*[`"'](/[A-Za-z][^"'`?$]*)""", (Path(__file__).parent.parent / "app" / f).read_text())}
+missing = sorted(f"{f} {p}" for f, p in called if not p.endswith("/") and p not in serve.ROUTES and not any(p.startswith(x) for x in serve.PREFIXES))
+check("elke route die een venster aanroept bestaat", len(called) > 20 and not missing, missing)
 
 server.shutdown()
 print("\nALLES OK" if not fails else f"\n{fails} FOUT")

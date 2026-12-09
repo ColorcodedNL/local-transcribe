@@ -176,6 +176,8 @@ check("de pijplijn roept de export aan na een klare opdracht",
       "auto_subtitles(job)\n            export_transcript(job.item)" in Path("app/serve.py").read_text())
 check("opslaan in Refine roept de export aan", "save_to_iconik(item, transcribe.APP_VERSION)\n    export_transcript(item)"
       in Path("app/serve.py").read_text())
+check("origineel terugzetten in Refine roept de export aan", "restore_original(item)\n    export_transcript(item)"
+      in Path("app/serve.py").read_text())
 
 iconik_item = "iconik-a1b2c3:asset-1"
 items.save_transcript(model.from_dict(doc(media=str(tmp / "film" / "weg.mov"))), iconik_item)
