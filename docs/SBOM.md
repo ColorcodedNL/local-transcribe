@@ -45,7 +45,7 @@ colorlog==6.12.0
 contourpy==1.4.0
 cycler==0.12.1
 einops==0.8.2
-filelock==4.2.10
+filelock==4.4.1
 fonttools==4.66.1
 fsspec==2026.9.0
 googleapis-common-protos==1.75.5
@@ -180,6 +180,9 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-12-01 | FFmpeg 9.0.3 | FFmpeg 9.0.3 | Fixed in 0.7.1 | CVE-2026-107678 (stack exhaustion in the MOV demuxer) is fixed in 9.0.3. Whether 9.0.3 also fixes CVE-2026-107677 is not confirmed yet |
 | 2026-12-01 | libexpat 2.11.0 | Expat 2.11.0 | Fixed in 0.7.1 | Came with the rebuilt CPython 3.12.16 from uv; newer than 2.10.0 |
 | 2026-12-01 | OpenSSL 3.5.10 | OpenSSL 3.5.9 | Low, fix released | 3.5.10 was tagged on 1 Dec 2026. All fixes are Low and do not touch CPython's TLS client (see 2026-11-26). OpenSSL comes with uv's CPython build; taken when that build ships 3.5.10 |
+| 2026-12-09 | 30 advisories for filelock 4.2.10 (CVE-2026-144333 to -144405) | Python packages | Fixed in 0.9.1 | Mostly need another local account with write access to a shared lock directory, or are Windows/Linux only; lock directories are in the user's home. Upgraded to filelock 4.4.1, which has no known vulnerabilities |
+| 2026-12-09 | CVE-2026-107677 | FFmpeg 9.0.3, DASH demuxer | Not affected | Infinite loop on a crafted .mpd manifest. The DASH demuxer needs libxml2, which is not built in (`--disable-autodetect`) |
+| 2026-12-09 | OpenSSL advisory of 24 Nov 2026 (CVE-2026-84786, -84785, -107494, -121482), all Low | OpenSSL 3.5.9 | Not affected | DANE, QUIC and CMS CRL checking are not used by CPython's TLS client. Fixed in 3.5.10 with the rest |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file
