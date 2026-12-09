@@ -61,7 +61,13 @@ ln -s /Applications "$STAGE/Applications"
 cp "docs/Handleiding Local Transcribe.pdf" "docs/Guide Local Transcribe.pdf" "$STAGE/"
 
 rm -f "$OUT"
-hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT"
+# diskutil image create vervangt hdiutil create (deprecated sinds macOS 27); het volume wordt APFS, dat macOS 13 leest.
+# Op een oudere Mac zonder die opdracht blijft het hdiutil.
+if diskutil image create from --help >/dev/null 2>&1; then
+  diskutil image create from --format UDZO --volumeName "$NAME" "$STAGE" "$OUT"
+else
+  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT"
+fi
 rm -rf "$STAGE"
 
 if [ "$NOTARIZE" = 1 ]; then
