@@ -1,13 +1,13 @@
 # Local Transcribe
 
 > [!IMPORTANT]
-> **New in 0.9: find and replace, and a correction list.** Fix a word Whisper keeps getting wrong everywhere at once, and once only.
+> **New in 0.11: AV1 in Refine, P2 cards and Avid MediaFiles, and What's New.**
 >
-> - **Find and replace in Refine:** Cmd+F, Option+Cmd+F, Replace all as one undo step. Words keep their timing, and the subtitles follow.
-> - **Correction list** (Settings › Words): wrong → right, applied to every new transcription. Add from Refine with one click after Replace all or with a right-click on a word. Share it between Macs through a folder they all see.
-> - **Editing like an NLE:** ← → step a frame, ↑ ↓ jump a block, + − zoom, \\ fits the whole recording.
+> - **AV1 video** (for example downloads from YouTube) now plays in Refine.
+> - **P2 cards and Avid MediaFiles (OP-Atom):** the picture file and its separate audio files are transcribed as one recording. Experimental: tested with files made for the purpose, not yet with a real card or Avid folder. Willing to share a test clip? The address is under About in the app.
+> - **What's New:** after an update the app shows once what changed. About links to all release notes.
 >
-> Apps on 0.7.1 or newer install 0.9 with one click. Apps on 0.7.0 or older take the `.dmg` from the [latest release](../../releases/latest). New in 0.8: transcripts for Adobe Premiere.
+> 0.11 is a full release: every app takes the `.dmg` from the [latest release](../../releases/latest), a code update cannot carry the new FFmpeg. Earlier: find and replace with a correction list (0.9), a service account for Iconik (0.10).
 
 ![The job list: a dropped folder as a group, a watch folder and finished jobs](docs/images/app-jobs.png)
 
