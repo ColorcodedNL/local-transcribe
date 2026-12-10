@@ -711,7 +711,10 @@ async function tick() {
   try { s = await (await fetch("/state")).json(); } catch { $("who").textContent = T.down; $("dot").className = "dot off"; return; }
   if (s.lang !== lang || !started) { started = true; setLanguage(s.lang); }
   summary(s.jobs); status(s);
-  if (s.news && !newsShown && $("sheet").hidden) { newsShown = true; showNews(true); }
+  // ?news=1: Wat is er nieuw… uit het menu terwijl het venster op een andere pagina stond (app_main.show_news).
+  const asked = new URLSearchParams(location.search).has("news");
+  if (asked) history.replaceState(null, "", "/");
+  if ((s.news || asked) && !newsShown && $("sheet").hidden) { newsShown = true; showNews(!!s.news); }
   $("summary").hidden = !s.jobs.length;
   const list = $("list"), seen = new Set();
   if (!s.jobs.length) {

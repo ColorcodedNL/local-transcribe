@@ -276,8 +276,14 @@ def refine_page(url):
     return page
 
 
+NEWS_LINK = "iconiktranscribe://whatsnew"   # de regel Wat is er nieuw… in het venster Over
+
+
 def send_link(url):
     """Geeft een link uit Iconik aan de ontvanger. Geeft de pagina terug die het venster moet tonen."""
+    if url.startswith(NEWS_LINK):
+        show_news()
+        return None
     if url.startswith("iconiktranscribe://refine"):
         return refine_page(url)
     query = url.split("?", 1)[1] if "?" in url else ""
@@ -632,13 +638,52 @@ def about_versions(code, bundle):
     return {"ApplicationVersion": code, "Version": "" if not bundle or bundle == code else f"bundle {bundle}"}
 
 
+# Het venster Wat is er nieuw in het hoofdvenster. Op de opdrachtenpagina direct; elders (Refine) eerst een concept
+# dat nog wacht bewaren, zoals de knop terug in Refine doet, en dan naar de opdrachtenpagina, die hem opent.
+NEWS_SCRIPT = ("typeof showNews === 'function' ? showNews(false) : (async () => {"
+               " if (typeof saveTimer !== 'undefined' && saveTimer) await saveDraft();"
+               " location.href = '/?news=1'; })()")
+
+
+def show_news():
+    """Wat is er nieuw… uit het menu of het venster Over. Mag vanaf elke draad."""
+    if window is None:
+        return
+    if threading.current_thread() is threading.main_thread():
+        threading.Thread(target=show_news, daemon=True).start()
+        return
+    show()
+    window.evaluate_js(NEWS_SCRIPT)
+
+
+def about_credits():
+    """De regel onder de versie in het venster Over: Release notes (de releasepagina op GitHub) en Wat is er nieuw…
+    (een link naar de app zelf, die send_link opvangt)."""
+    import AppKit
+    L = transcribe.L
+    style = AppKit.NSMutableParagraphStyle.alloc().init()
+    style.setAlignment_(AppKit.NSTextAlignmentCenter)
+    base_style = {AppKit.NSFontAttributeName: AppKit.NSFont.systemFontOfSize_(11),
+                  AppKit.NSParagraphStyleAttributeName: style,
+                  AppKit.NSForegroundColorAttributeName: AppKit.NSColor.secondaryLabelColor()}
+    text = AppKit.NSMutableAttributedString.alloc().init()
+    parts = ((L("Release notes", "Release notes"), serve.RELEASES_PAGE), (" · ", None),
+             (L("Wat is er nieuw…", "What's New…"), NEWS_LINK))
+    for words, link in parts:
+        attributes = dict(base_style)
+        if link:
+            attributes[AppKit.NSLinkAttributeName] = AppKit.NSURL.URLWithString_(link)
+        text.appendAttributedString_(AppKit.NSAttributedString.alloc().initWithString_attributes_(words, attributes))
+    return text
+
+
 _about = []  # het doel van het menu-item, zodat Python het niet opruimt
 
 
 def fix_app_menu():
     """Op de hoofddraad. macOS haalt de versie in About uit Info.plist, en een code-update raakt de bundel
     nooit: na een update stond er dan de versie van de bundel. Het item krijgt een eigen doel.
-    Onder About komt Instellingen… met Cmd+komma, zoals in elke Mac-app."""
+    Onder About komt Wat is er nieuw…, dan Instellingen… met Cmd+komma, zoals in elke Mac-app."""
     import objc
     import AppKit
 
@@ -647,11 +692,20 @@ def fix_app_menu():
         def showAbout_(self, sender):
             bundle = AppKit.NSBundle.mainBundle().infoDictionary().get("CFBundleShortVersionString")
             AppKit.NSApp.activateIgnoringOtherApps_(True)
-            AppKit.NSApp.orderFrontStandardAboutPanelWithOptions_(about_versions(transcribe.APP_VERSION, bundle and str(bundle)))
+            options = about_versions(transcribe.APP_VERSION, bundle and str(bundle))
+            try:
+                options["Credits"] = about_credits()
+            except Exception as error:   # zonder de regel blijft Over gewoon werken
+                print(f"About: regel met release notes niet gemaakt ({error})")
+            AppKit.NSApp.orderFrontStandardAboutPanelWithOptions_(options)
 
         @objc.typedSelector(b"v@:@")
         def openSettings_(self, sender):
             open_settings()
+
+        @objc.typedSelector(b"v@:@")
+        def showNews_(self, sender):
+            show_news()
 
     try:
         menu = AppKit.NSApp.mainMenu()
@@ -666,8 +720,12 @@ def fix_app_menu():
                 settings_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
                     transcribe.L("Instellingen…", "Settings…"), "openSettings:", ",")
                 settings_item.setTarget_(target)
-                app_menu.insertItem_atIndex_(AppKit.NSMenuItem.separatorItem(), place)
-                app_menu.insertItem_atIndex_(settings_item, place + 1)
+                news_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                    transcribe.L("Wat is er nieuw…", "What's New…"), "showNews:", "")
+                news_item.setTarget_(target)
+                app_menu.insertItem_atIndex_(news_item, place)
+                app_menu.insertItem_atIndex_(AppKit.NSMenuItem.separatorItem(), place + 1)
+                app_menu.insertItem_atIndex_(settings_item, place + 2)
                 return
         print("About: menu-item niet gevonden")
     except Exception as error:

@@ -276,6 +276,11 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
         check("Escape sluit hem", news.count() == 0)
+        page.goto(BASE + "/?news=1")   # Wat is er nieuw… uit het menu terwijl het venster in Refine stond
+        news.wait_for(timeout=5000)
+        check("/?news=1 opent hem ook, en het adres wordt weer /", news.count() == 1 and page.url == BASE + "/", page.url)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
         serve.system.open_url = real_open_url
 
         # 3. Uitloggen
