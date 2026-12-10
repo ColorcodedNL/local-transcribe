@@ -107,6 +107,12 @@ check("P2: een audiobestand hoort bij het beeldbestand",
       audio.belongs_to(card / "AUDIO" / "0001AB01.MXF") == str(p2_video))
 check("P2: het beeldbestand hoort bij niets anders", audio.belongs_to(p2_video) is None)
 check("P2: clip zonder audiobestanden blijft gewoon", audio.atom_clip(card / "VIDEO" / "0002CD.MXF") is None)
+try:
+    audio.load_audio_tracks(card / "VIDEO" / "0002CD.MXF")
+    check("P2: beeld zonder audiobestanden zegt waar de audio hoort", False)
+except transcribe.Problem as error:
+    check("P2: beeld zonder audiobestanden zegt waar de audio hoort",
+          getattr(error, "skip", False) and "CONTENTS/AUDIO" in str(error), error)
 tracks = audio.list_tracks(p2_video)
 check("P2: twee sporen, elk uit een eigen bestand", tracks == [(0, 0, 1), (1, 0, 1)], tracks)
 args, ref = audio.inputs(p2_video, seek=2.0)

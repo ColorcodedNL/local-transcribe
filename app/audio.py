@@ -543,6 +543,12 @@ def load_audio_tracks(path, track_number=None):
              skip=True)
     tracks = list_tracks(path)
     if not tracks:
+        info = _mxf_info(path) if _is_mxf(path) else None
+        if info and info["atom"] and "video" in info["kinds"]:
+            fail(L("Dit MXF-bestand bevat alleen beeld en de losse audiobestanden van deze clip zijn niet gevonden. "
+                   "Bij P2 staan ze in CONTENTS/AUDIO, bij Avid in dezelfde map als het beeld.",
+                   "This MXF file holds only picture, and the separate audio files of this clip were not found. "
+                   "On P2 they are in CONTENTS/AUDIO, for Avid in the same folder as the picture."), skip=True)
         fail(L("Dit bestand heeft geen audio.", "This file has no audio."), skip=True)
     if track_number is not None:
         if not 1 <= track_number <= len(tracks):
