@@ -180,6 +180,11 @@ check("Avid: dezelfde UMID maakt één opname met het beeld als opname",
       clip is not None and clip["main"] == str(v1) and [Path(f).name for f in clip["audio"]]
       == [a1.name, a2.name], clip)
 check("Avid: een bestand van een andere clip hoort er niet bij", audio.atom_clip(other) is None)
+found = [p.name for p in local_files.media_in(tmp / "Avid MediaFiles")]
+check("Avid: een map neerzetten laat de audiobestanden van een clip met beeld weg", found == [v1.name, other.name],
+      found)
+short = audio.read_track(v1, audio.list_tracks(v1)[1], seconds=2)
+check("Avid: met een maximale duur geldt die voor alle invoer", abs(len(short) / 16000 - 2) < 0.1, len(short))
 tracks = audio.list_tracks(v1)
 check("Avid: twee sporen", len(tracks) == 2, tracks)
 samples, _ = audio.load_audio_tracks(v1)

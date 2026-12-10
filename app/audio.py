@@ -324,9 +324,9 @@ def read_track(path, track=None, seconds=None):
     """Leest een spoor (of, zonder spoor, de gewone mix) als mono 16 kHz."""
     command = ["ffmpeg", "-nostdin", "-v", "error"]
     source, ref = inputs(path)
-    if seconds:
-        command += ["-t", str(seconds)]
     command += [*source, "-vn"]
+    if seconds:
+        command += ["-t", str(seconds)]   # na de invoer: bij OP-Atom zijn het er meer, en dit geldt dan voor allemaal
     if track is not None:
         audio_index, channel, channels = track
         command += ["-map", ref(audio_index)]

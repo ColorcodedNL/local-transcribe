@@ -36,6 +36,7 @@ import threading
 import time
 from pathlib import Path
 
+import audio as sound   # (media_in heeft een parameter audio)
 import base
 import items
 import settings
@@ -124,6 +125,13 @@ def media_in(folder, subfolders=True, audio=True, limit=100000):
             p2_videos[contents] = stems
         return stem[:-2].upper() in p2_videos[contents]
 
+    def avid_audio(entry, directory):
+        """Een audiobestand in Avid MediaFiles dat bij een beeldbestand hoort (OP-Atom, zelfde clip-ID): geen eigen
+        job. Alleen in mappen onder "Avid MediaFiles", want hiervoor moet elk MXF-bestand even open (onthouden)."""
+        if not entry.name.lower().endswith(".mxf") or "avid mediafiles" not in str(directory).lower():
+            return False
+        return sound.belongs_to(entry.path) is not None
+
     def walk(directory):
         try:
             entries = sorted(os.scandir(directory), key=lambda e: e.name.lower())
@@ -137,7 +145,7 @@ def media_in(folder, subfolders=True, audio=True, limit=100000):
                     if subfolders and "." not in entry.name[1:]:
                         walk(entry.path)
                 elif (entry.is_file() and is_media(entry.name) and (audio or not is_audio(entry.name))
-                      and not p2_audio(entry, directory)):
+                      and not p2_audio(entry, directory) and not avid_audio(entry, directory)):
                     found.append(Path(entry.path))
             except OSError:
                 continue
