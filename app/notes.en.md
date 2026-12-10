@@ -8,7 +8,7 @@ AV1 video now plays in Refine, P2 cards and Avid MediaFiles are transcribed as o
 
 ## New
 - AV1 video (for example downloads from YouTube) now plays in Refine.
-- P2 cards and Avid MediaFiles (OP-Atom): the picture file and its separate audio files are transcribed as one recording. The transcript goes next to the picture file.
+- P2 cards and Avid MediaFiles (OP-Atom): the picture file and its separate audio files are transcribed as one recording. The transcript goes next to the picture file. Experimental: tested with files made for the purpose, not yet with a real P2 card or Avid folder. Willing to share a test clip? The address is under **Local Transcribe › About Local Transcribe**.
 - After an update the app shows once what is new. **Local Transcribe › What's New…** shows it again, and the About window links to all release notes.
 
 # 0.10.0

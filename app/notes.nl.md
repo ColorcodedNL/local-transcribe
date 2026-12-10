@@ -8,7 +8,7 @@ AV1-video speelt nu af in Refine, P2-kaarten en Avid MediaFiles worden als één
 
 ## Nieuw
 - AV1-video (bijvoorbeeld downloads van YouTube) speelt nu af in Refine.
-- P2-kaarten en Avid MediaFiles (OP-Atom): het beeldbestand en de losse audiobestanden worden als één opname getranscribeerd. Het transcript komt naast het beeldbestand.
+- P2-kaarten en Avid MediaFiles (OP-Atom): het beeldbestand en de losse audiobestanden worden als één opname getranscribeerd. Het transcript komt naast het beeldbestand. Experimenteel: getest met daarvoor gemaakte bestanden, nog niet met een echte P2-kaart of Avid-map. Wil je een testclip delen? Het adres staat onder **Local Transcribe › Over Local Transcribe**.
 - Na een update toont de app één keer wat er nieuw is. **Local Transcribe › Wat is er nieuw…** toont het opnieuw, en het venster Over linkt naar alle release notes.
 
 # 0.10.0

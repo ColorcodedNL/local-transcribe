@@ -277,6 +277,9 @@ def refine_page(url):
 
 
 NEWS_LINK = "iconiktranscribe://whatsnew"   # de regel Wat is er nieuw… in het venster Over
+# Het contactadres in het venster Over. Pas hier samengesteld, zodat het niet letterlijk in de publieke repo staat
+# (adressen-scrapers op GitHub zoeken naar naam@domein).
+CONTACT = "@".join(("localtranscribe", ".".join(("colorcoded", "nl"))))
 
 
 def send_link(url):
@@ -658,7 +661,7 @@ def show_news():
 
 def about_credits():
     """De regel onder de versie in het venster Over: Release notes (de releasepagina op GitHub) en Wat is er nieuw…
-    (een link naar de app zelf, die send_link opvangt)."""
+    (een link naar de app zelf, die send_link opvangt), en daaronder het contactadres."""
     import AppKit
     L = transcribe.L
     style = AppKit.NSMutableParagraphStyle.alloc().init()
@@ -668,7 +671,8 @@ def about_credits():
                   AppKit.NSForegroundColorAttributeName: AppKit.NSColor.secondaryLabelColor()}
     text = AppKit.NSMutableAttributedString.alloc().init()
     parts = ((L("Release notes", "Release notes"), serve.RELEASES_PAGE), (" · ", None),
-             (L("Wat is er nieuw…", "What's New…"), NEWS_LINK))
+             (L("Wat is er nieuw…", "What's New…"), NEWS_LINK), ("\n", None),
+             (CONTACT, "mailto:" + CONTACT))
     for words, link in parts:
         attributes = dict(base_style)
         if link:
