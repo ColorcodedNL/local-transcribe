@@ -4,7 +4,8 @@ notes.nl.md en notes.en.md staan in app/ en reizen mee in de code-update en de d
 ook zonder internet. Elke versie is een kopje "# 0.11.0", nieuwste bovenaan; daaronder gewone tekst, "## Kopje"
 en regels die met "- " beginnen. Wat boven het eerste versiekopje staat is uitleg voor wie de notes schrijft.
 
-Het Engelse stuk van een versie is ook de tekst van de release op GitHub (scripts/build_update.sh):
+Het Engelse stuk van een versie is ook de tekst van de release op GitHub (scripts/build_update.sh). Wat tussen
+<!-- github --> en <!-- /github --> staat (zoals "neem de dmg hieronder") komt alleen op GitHub, niet in de app:
 
     python3 app/notes.py en 0.11.0        het stuk van 0.11.0 zoals het in notes.en.md staat
 
@@ -21,6 +22,17 @@ FILES = {"nl": "notes.nl.md", "en": "notes.en.md"}
 SEEN_NAME = "seen-version"
 VERSION_LINE = re.compile(r"^# (\d+\.\d+\.\d+)\s*$")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
+GITHUB_ONLY = re.compile(r"<!-- github -->(.*?)<!-- /github -->", re.S)
+
+
+def for_app(markdown):
+    """Zonder wat alleen voor GitHub is."""
+    return GITHUB_ONLY.sub("", markdown)
+
+
+def for_github(markdown):
+    """Met wat alleen voor GitHub is, zonder de markeringen."""
+    return GITHUB_ONLY.sub(lambda m: m.group(1), markdown)
 
 
 def version_tuple(text):
@@ -115,7 +127,7 @@ def news(language, current, since=None):
         text = ""
     now = version_tuple(current)
     after = version_tuple(since) if since and VERSION.match(since) else None
-    shown = [{"version": version, "html": to_html(body)} for version, body in sections(text)
+    shown = [{"version": version, "html": to_html(for_app(body))} for version, body in sections(text)
              if version_tuple(version) <= now and (version_tuple(version) > after if after else version == current)]
     shown.sort(key=lambda s: version_tuple(s["version"]), reverse=True)
     return {"version": current, "since": since if after else None, "sections": shown}
@@ -173,4 +185,4 @@ if __name__ == "__main__":
     body = section(Path(__file__).with_name(FILES[sys.argv[1]]).read_text(encoding="utf-8"), sys.argv[2])
     if body is None:
         sys.exit(f"Geen stuk voor {sys.argv[2]} in {FILES[sys.argv[1]]}")
-    print(body)
+    print(for_github(body).strip())

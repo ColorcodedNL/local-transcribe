@@ -44,7 +44,7 @@ SAMPLE = """Uitleg voor wie schrijft, wordt overgeslagen.
 # 0.12.0
 
 Inleiding op
-twee regels.
+twee regels.<!-- github --> Neem de dmg hieronder.<!-- /github -->
 
 ## Nieuw
 - **Vet** en `code` <script>alert(1)</script>
@@ -60,9 +60,12 @@ twee regels.
 check("stukken per versie, uitleg erboven weg", [v for v, _ in notes.sections(SAMPLE)] == ["0.12.0", "0.11.0", "0.9.0"])
 check("section geeft één stuk, None als het er niet is",
       notes.section(SAMPLE, "0.11.0") == "- Ouder punt" and notes.section(SAMPLE, "0.10.0") is None)
-html = notes.to_html(notes.section(SAMPLE, "0.12.0"))
+html = notes.to_html(notes.for_app(notes.section(SAMPLE, "0.12.0")))
 check("html: alinea, kopje, lijst", html.startswith("<p>Inleiding op twee regels.</p><h3>Nieuw</h3><ul><li>"), html)
 check("html: escapet alles, ook binnen vet", "<script>" not in html and "&lt;script&gt;" in html, html)
+check("html: wat alleen voor GitHub is staat niet in de app", "dmg" not in html and "github" not in html, html)
+check("GitHub: de zin staat erin, zonder markeringen",
+      notes.for_github(notes.section(SAMPLE, "0.12.0")).startswith("Inleiding op\ntwee regels. Neem de dmg hieronder.\n"))
 check("html: vet en code", "<b>Vet</b>" in html and "<code>code</code>" in html, html)
 check("html: vervolgregel hoort bij het punt", "</script>alert" not in html and "met een vervolgregel</li>" in html, html)
 check("html: een link wordt gewone tekst (geen klik die het venster wegstuurt)", "<a" not in html and "link wordt tekst" in html, html)
@@ -102,8 +105,9 @@ check("onleesbaar bestand telt als geen bestand", notes.Seen(other).read() is No
 
 # --- het stuk voor GitHub
 out = subprocess.run([sys.executable, "-B", "app/notes.py", "en", APP_VERSION], capture_output=True, text=True)
-check("notes.py en <versie> geeft het Engelse stuk", out.returncode == 0
-      and out.stdout.strip() == notes.section(texts["en"], APP_VERSION), out.stderr)
+check("notes.py en <versie> geeft het Engelse stuk voor GitHub, zonder markeringen", out.returncode == 0
+      and out.stdout.strip() == notes.for_github(notes.section(texts["en"], APP_VERSION)).strip()
+      and "<!--" not in out.stdout and ".dmg" in out.stdout, out.stderr)
 out = subprocess.run([sys.executable, "-B", "app/notes.py", "en", "0.0.1"], capture_output=True, text=True)
 check("notes.py met een versie zonder stuk faalt", out.returncode != 0)
 
