@@ -98,9 +98,31 @@ def is_audio(path):
 def media_in(folder, subfolders=True, audio=True, limit=100000):
     """De video- en audiobestanden in een map (en de submappen), als paden. Verborgen bestanden en mappen,
     macOS-pakketten (.app, .fcpbundle, ...) en de ._-bestanden van een netwerkvolume tellen niet. Zonder `audio`
-    alleen video. Een map die niet te lezen is, slaat hij over."""
+    alleen video. Een map die niet te lezen is, slaat hij over. De audiobestanden van een P2-kaart horen bij hun
+    beeldbestand en tellen niet apart (zie audio.atom_clip)."""
     found = []
     folder = Path(folder)
+    p2_videos = {}
+
+    def p2_audio(entry, directory):
+        """Een audiobestand op een P2-kaart met beeld ernaast (CONTENTS/AUDIO/0001AB00.MXF bij
+        CONTENTS/VIDEO/0001AB.MXF): dat hoort bij de opname van het beeldbestand en is geen eigen job. Alleen aan
+        mappen en namen gezien, zonder bestanden te openen."""
+        stem, ext = os.path.splitext(entry.name)
+        if ext.lower() != ".mxf" or os.path.basename(directory).upper() != "AUDIO" or not stem[-2:].isdigit():
+            return False
+        contents = os.path.dirname(directory)
+        if contents not in p2_videos:
+            stems = set()
+            try:
+                for sub in os.scandir(contents):
+                    if sub.name.upper() == "VIDEO" and sub.is_dir():
+                        stems |= {os.path.splitext(v.name)[0].upper() for v in os.scandir(sub.path)
+                                  if v.name.lower().endswith(".mxf")}
+            except OSError:
+                pass
+            p2_videos[contents] = stems
+        return stem[:-2].upper() in p2_videos[contents]
 
     def walk(directory):
         try:
@@ -114,7 +136,8 @@ def media_in(folder, subfolders=True, audio=True, limit=100000):
                 if entry.is_dir(follow_symlinks=False):
                     if subfolders and "." not in entry.name[1:]:
                         walk(entry.path)
-                elif entry.is_file() and is_media(entry.name) and (audio or not is_audio(entry.name)):
+                elif (entry.is_file() and is_media(entry.name) and (audio or not is_audio(entry.name))
+                      and not p2_audio(entry, directory)):
                     found.append(Path(entry.path))
             except OSError:
                 continue

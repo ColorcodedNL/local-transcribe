@@ -92,16 +92,165 @@ def track_info(number, x, note, used):
             "note": note, "used": used, "env": envelope(x)}
 
 
+# --- OP-Atom: beeld en elk geluidsspoor in een eigen MXF-bestand (P2-kaarten, Avid MediaFiles) ---
+#
+# Eén opname bestaat dan uit meerdere bestanden. Het beeldbestand is de opname: daar komt het transcript naast,
+# en het geluid komt uit de losse audiobestanden. Bij elkaar horen ze via de map van een P2-kaart
+# (CONTENTS/VIDEO/0001AB.MXF met CONTENTS/AUDIO/0001AB00.MXF, 01, ...) of, overal, via de UMID van het
+# material package die alle bestanden van één clip delen. Zonder beeld is het eerste audiobestand de opname.
+
+OP_ATOM = "0d010201.10"        # operational pattern van OP-Atom (SMPTE 390M), zoals ffprobe het laat zien
+ATOM_FOLDER_LIMIT = 5000       # zoveel MXF-bestanden in één map bekijken we hooguit om de clip te vinden
+
+_mxf_cache = {}                # pad -> ((grootte, mtime), gegevens van ffprobe)
+
+
+def _mxf_info(path):
+    """OP-Atom?, de UMID van het material package en de soorten streams van een MXF-bestand. Onthouden zolang
+    het bestand niet verandert."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    stamp = (st.st_size, st.st_mtime)
+    cached = _mxf_cache.get(str(path))
+    if cached and cached[0] == stamp:
+        return cached[1]
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream=codec_type,channels",
+                              "-of", "json", str(path)], capture_output=True, text=True, timeout=60).stdout
+        data = json.loads(out or "{}")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        data = {}
+    tags = {k.lower(): v for k, v in (data.get("format", {}).get("tags") or {}).items()}
+    info = {"atom": OP_ATOM in str(tags.get("operational_pattern_ul", "")).lower(),
+            "umid": str(tags.get("material_package_umid", "")),
+            "kinds": [s.get("codec_type") for s in data.get("streams", [])]}
+    _mxf_cache[str(path)] = (stamp, info)
+    return info
+
+
+def _is_mxf(path):
+    return str(path).lower().endswith(".mxf")
+
+
+def _mxf_files(folder):
+    try:
+        entries = sorted(os.scandir(folder), key=lambda e: e.name.lower())
+    except OSError:
+        return []
+    return [entry.path for entry in entries
+            if not entry.name.startswith(".") and _is_mxf(entry.name) and entry.is_file()][:ATOM_FOLDER_LIMIT]
+
+
+def _p2_parts(path):
+    """De bestanden van een clip op een P2-kaart, alleen aan de mappen en namen herkend, of None."""
+    path = os.path.abspath(path)
+    folder, name = os.path.split(path)
+    stem = os.path.splitext(name)[0]
+    contents = os.path.dirname(folder)
+    kind = os.path.basename(folder).upper()
+    if kind == "AUDIO" and len(stem) > 2 and stem[-2:].isdigit():
+        stem = stem[:-2]
+    elif kind != "VIDEO":
+        return None
+    videos, sounds = [], []
+    for sub, into in (("VIDEO", videos), ("AUDIO", sounds)):
+        real = next((e.path for e in _scandir(contents) if e.is_dir() and e.name.upper() == sub), None)
+        if real:
+            for f in _mxf_files(real):
+                base_name = os.path.splitext(os.path.basename(f))[0]
+                if base_name.upper() == stem.upper() if sub == "VIDEO" else (
+                        base_name[:-2].upper() == stem.upper() and base_name[-2:].isdigit()):
+                    into.append(f)
+    return (videos, sounds) if sounds and (videos or kind == "AUDIO") else None
+
+
+def _scandir(folder):
+    try:
+        return list(os.scandir(folder))
+    except OSError:
+        return []
+
+
+def atom_clip(path):
+    """Hoort dit bestand bij een OP-Atom-opname van meerdere bestanden? Dan {"main": het bestand van de opname,
+    "video": beeldbestand of None, "audio": [audiobestanden op volgorde]}, anders None. Een los OP-Atom-bestand
+    met eigen geluid, of een gewone MXF, geeft None: daar verandert niets."""
+    if not _is_mxf(path):
+        return None
+    info = _mxf_info(path)
+    if not info or not info["atom"]:
+        return None
+    p2 = _p2_parts(path)
+    if p2:
+        videos, sounds = p2
+    else:
+        if not info["umid"]:
+            return None
+        videos, sounds = [], []
+        for other in _mxf_files(os.path.dirname(os.path.abspath(path))):
+            o = _mxf_info(other)
+            if o and o["atom"] and o["umid"] == info["umid"]:
+                if "video" in o["kinds"]:
+                    videos.append(other)
+                elif "audio" in o["kinds"]:
+                    sounds.append(other)
+    sounds = [f for f in sounds if "audio" in (_mxf_info(f) or {}).get("kinds", [])]
+    video = videos[0] if videos else None
+    if not sounds or (video is None and len(sounds) < 2):
+        return None
+    return {"main": video or sounds[0], "video": video, "audio": sounds}
+
+
+def belongs_to(path):
+    """Bij een audiobestand van een OP-Atom-opname: het bestand van die opname (waar het transcript komt).
+    Anders None."""
+    clip = atom_clip(path)
+    if clip and os.path.abspath(clip["main"]) != os.path.abspath(path):
+        return clip["main"]
+    return None
+
+
+def inputs(path, seek=None):
+    """De ffmpeg-invoer voor een opname, en een functie die bij audiostream k van de opname (zoals `list_tracks`
+    telt) de verwijzing voor ffmpeg geeft ("0:a:1", "2:a:0", ...). Gewoon: het bestand zelf. OP-Atom: het
+    beeldbestand (als dat er is) en daarna de audiobestanden; `seek` staat dan voor elke invoer, zodat ze samen
+    op dezelfde plek beginnen."""
+    clip = atom_clip(path)
+    seek_args = ["-ss", f"{seek:.3f}"] if seek is not None else []
+    if not clip:
+        return [*seek_args, "-i", str(path)], lambda k: f"0:a:{k}"
+    files = ([clip["video"]] if clip["video"] else []) + clip["audio"]
+    args, refs = [], []
+    for number, f in enumerate(files):
+        args += [*seek_args, "-i", str(f)]
+        if f in clip["audio"]:
+            refs += [f"{number}:a:{k}" for k in range(_audio_stream_count(f))]
+    return args, lambda k: refs[k]
+
+
+def _audio_stream_count(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                          "-of", "json", str(path)], capture_output=True, text=True).stdout
+    return len(json.loads(out or "{}").get("streams", []))
+
+
 def list_tracks(path):
-    """Alle audiosporen als (stream, kanaal, aantal kanalen in die stream)."""
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
-         "stream=index,channels", "-of", "json", str(path)],
-        capture_output=True, text=True).stdout
-    tracks = []
-    for audio_index, stream in enumerate(json.loads(out or "{}").get("streams", [])):
-        channels = int(stream.get("channels") or 1)
-        tracks += [(audio_index, channel, channels) for channel in range(channels)]
+    """Alle audiosporen als (stream, kanaal, aantal kanalen in die stream). `stream` telt de audiostreams van de
+    opname; bij OP-Atom over alle audiobestanden heen (zie `inputs`)."""
+    clip = atom_clip(path)
+    files = clip["audio"] if clip else [path]
+    tracks, audio_index = [], 0
+    for f in files:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+             "stream=index,channels", "-of", "json", str(f)],
+            capture_output=True, text=True).stdout
+        for stream in json.loads(out or "{}").get("streams", []):
+            channels = int(stream.get("channels") or 1)
+            tracks += [(audio_index, channel, channels) for channel in range(channels)]
+            audio_index += 1
     return tracks
 
 
@@ -174,14 +323,17 @@ def read_pcm(command, channels, seconds=None):
 def read_track(path, track=None, seconds=None):
     """Leest een spoor (of, zonder spoor, de gewone mix) als mono 16 kHz."""
     command = ["ffmpeg", "-nostdin", "-v", "error"]
+    source, ref = inputs(path)
     if seconds:
         command += ["-t", str(seconds)]
-    command += ["-i", str(path), "-vn"]
+    command += [*source, "-vn"]
     if track is not None:
         audio_index, channel, channels = track
-        command += ["-map", f"0:a:{audio_index}"]
+        command += ["-map", ref(audio_index)]
         if channels > 1:
             command += ["-af", f"pan=mono|c0=c{channel}"]
+    elif source.count("-i") > 1:
+        command += ["-map", ref(0)]
     command += ["-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "-"]
     data, code, errors = read_pcm(command, 1, seconds or media_seconds(path))
     if code != 0 and not len(data):
@@ -238,12 +390,13 @@ def classify_track(d):
 def read_all_tracks(path, tracks):
     """Leest alle sporen in een keer: een tabel (samples, sporen) in 16 kHz."""
     streams = sorted({track[0] for track in tracks})
-    command = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-vn"]
+    source, ref = inputs(path)
+    command = ["ffmpeg", "-nostdin", "-v", "error", *source, "-vn"]
     if len(streams) == 1:
-        command += ["-map", f"0:a:{streams[0]}"]
+        command += ["-map", ref(streams[0])]
     else:
-        inputs = "".join(f"[0:a:{index}]" for index in streams)
-        command += ["-filter_complex", f"{inputs}amerge=inputs={len(streams)}[all]", "-map", "[all]"]
+        merged = "".join(f"[{ref(index)}]" for index in streams)
+        command += ["-filter_complex", f"{merged}amerge=inputs={len(streams)}[all]", "-map", "[all]"]
     command += ["-ar", str(SAMPLE_RATE), "-f", "s16le", "-"]
     data, code, errors = read_pcm(command, len(tracks), media_seconds(path))
     if code != 0 and not len(data):
@@ -382,6 +535,12 @@ def load_audio_tracks(path, track_number=None):
     tijdcode vallen af, eigen microfoons worden samengevoegd, een gewone
     stereomix wordt gemixt.
     """
+    main = belongs_to(path)
+    if main:
+        name = os.path.basename(main)
+        fail(L(f"Dit audiobestand hoort bij {name}; dat wordt met alle sporen als één opname getranscribeerd.",
+               f"This audio file belongs to {name}, which is transcribed with all its tracks as one recording."),
+             skip=True)
     tracks = list_tracks(path)
     if not tracks:
         fail(L("Dit bestand heeft geen audio.", "This file has no audio."), skip=True)

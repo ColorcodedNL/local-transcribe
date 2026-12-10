@@ -463,8 +463,9 @@ def discard_subtitles(item):
         pass
 
 
-def _audio_args(session, solo):
-    """ffmpeg-argumenten voor de audio van een stukje: de gebruikte sporen gemixt, of één spoor."""
+def _audio_args(session, solo, ref=lambda k: f"0:a:{k}"):
+    """ffmpeg-argumenten voor de audio van een stukje: de gebruikte sporen gemixt, of één spoor. `ref` geeft de
+    verwijzing naar audiostream k (zie audio.inputs; bij OP-Atom staat elk spoor in een eigen invoer)."""
     chosen = [solo] if solo else session["used"]
     chosen = [n for n in chosen if 1 <= n <= len(session["tracks"])]
     if not chosen:
@@ -473,7 +474,7 @@ def _audio_args(session, solo):
     for k, n in enumerate(chosen):
         stream, channel, channels = session["tracks"][n - 1]
         pan = f"pan=mono|c0=c{channel}" if channels > 1 else "anull"
-        parts.append(f"[0:a:{stream}]{pan}[t{k}]")
+        parts.append(f"[{ref(stream)}]{pan}[t{k}]")
         labels.append(f"[t{k}]")
     if len(labels) == 1:
         graph = ";".join(parts) + f";{labels[0]}anull[mix]"
@@ -489,13 +490,14 @@ def chunk(item, start, seconds=CHUNK_SECONDS, solo=0):
         raise RefineError(_offline_reason())
     start = max(0.0, min(float(start), max(s["duration"] - 0.05, 0)))
     seconds = max(0.5, min(float(seconds), 30.0))
-    audio, _ = _audio_args(s, int(solo or 0))
+    source, ref = audio.inputs(s["media"], seek=start)
+    audio_args, _ = _audio_args(s, int(solo or 0), ref)
     video = (["-map", "0:v:0", "-vf", f"scale={CHUNK_WIDTH}:-2", "-c:v", "mpeg4", "-q:v", "4", "-g", "25"]
              if s["video"] else [])
     # Een stukje begint altijd op tijd 0; de speler zet het zelf op de juiste plek (timestampOffset per stukje).
     # Achter elkaar plakken liep per stukje 23 ms uit (AAC vult aan), na een half uur seconden naast het beeld.
-    command = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{start:.3f}", "-i", s["media"], "-t", f"{seconds:.3f}",
-               *video, *audio, "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
+    command = ["ffmpeg", "-nostdin", "-v", "error", *source, "-t", f"{seconds:.3f}",
+               *video, *audio_args, "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
     result = subprocess.run(command, capture_output=True, timeout=120)
     if result.returncode or not result.stdout:
         raise RefineError("ffmpeg: " + result.stderr.decode(errors="replace").strip()[-300:])
@@ -539,11 +541,12 @@ def _compute_waves(item, job):
         s = open_session(item)
         tracks, count = s["tracks"], len(s["tracks"])
         streams = sorted({t[0] for t in tracks})
-        command = ["ffmpeg", "-nostdin", "-v", "error", "-i", s["media"], "-vn"]
+        source, ref = audio.inputs(s["media"])
+        command = ["ffmpeg", "-nostdin", "-v", "error", *source, "-vn"]
         if len(streams) == 1:
-            command += ["-map", f"0:a:{streams[0]}"]
+            command += ["-map", ref(streams[0])]
         else:
-            inputs = "".join(f"[0:a:{i}]" for i in streams)
+            inputs = "".join(f"[{ref(i)}]" for i in streams)
             command += ["-filter_complex", f"{inputs}amerge=inputs={len(streams)}[all]", "-map", "[all]"]
         command += ["-ar", str(WAVE_READ_RATE), "-f", "s16le", "-"]
         size = WAVE_READ_RATE // audio.WAVE_RATE                 # samples per punt
