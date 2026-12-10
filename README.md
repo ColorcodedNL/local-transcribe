@@ -28,7 +28,7 @@ Made for raw footage from post-production and archives: many audio tracks, whole
 - **Subtitles.** Made from the transcript by rules for reading speed and line length, in Refine or with every transcription. See [Subtitles](#subtitles).
 - **Local models.** Whisper large-v3 (MLX on Apple Silicon) for speech, pyannote community-1 for speakers. The speaker model is bundled; the Whisper model (about 3 GB) is downloaded once.
 - **Smart track selection.** Skips silence, timecode and duplicate tracks, and when each speaker has their own microphone, reads the speaker from the loudest track.
-- **Separate audio files.** P2 cards and Avid MediaFiles (OP-Atom MXF) keep picture and every audio track in their own file. The app treats them as one recording: the audio comes from the audio files, the transcript goes next to the picture file.
+- **Separate audio files.** P2 cards and Avid MediaFiles (OP-Atom MXF) keep picture and every audio track in their own file. The app treats them as one recording: the audio comes from the audio files, the transcript goes next to the picture file. Experimental: built to the MXF standard and tested with files made by ffmpeg, not yet with files from a real camera or Avid. Test files are welcome, see About in the app for the address.
 - **Language per file**, detected from the loudest parts of the recording. Tested with Dutch and English.
 - **Filters.** Removes Whisper hallucinations and repetition loops, and skips files without intelligible speech instead of writing nonsense.
 - **Safe replacement.** A new run replaces only this app's earlier transcript, and only once the new one succeeded. Transcripts from other sources, files the app did not write and corrections made in Refine are never overwritten.
