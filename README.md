@@ -204,7 +204,7 @@ The app is Python with a small native launcher, so it runs as one Mac app with i
 
 ```
 bash scripts/build_python.sh    # Python 3.12 with the packages from uv.lock, hash-checked (needs uv)
-bash scripts/build_ffmpeg.sh    # LGPL build of ffmpeg and ffprobe
+bash scripts/build_ffmpeg.sh    # LGPL build of ffmpeg and ffprobe, with dav1d for AV1
 bash scripts/build_bundle.sh    # build/Local Transcribe.app
 bash scripts/build_dmg.sh       # dist/Local Transcribe.dmg with the guides
 bash scripts/build_update.sh    # signed code update in dist/

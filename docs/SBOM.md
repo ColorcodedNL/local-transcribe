@@ -18,7 +18,8 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | CPython | 3.12.16 | uv-managed Python, copied by `scripts/build_python.sh` | |
 | OpenSSL | 3.5.10 | linked into CPython | TLS to the Iconik API, Hugging Face and GitHub (updates) |
 | Expat | 2.11.0 | linked into CPython | |
-| FFmpeg (ffmpeg, ffprobe) | 9.0.3 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib`. Runs as a separate process per file |
+| FFmpeg (ffmpeg, ffprobe) | 9.0.3 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib --enable-libdav1d`. Runs as a separate process per file |
+| dav1d | 1.5.5 | built from the official VideoLAN tarball by `scripts/build_ffmpeg.sh`, sha256 checked | AV1 decoder, statically linked into ffmpeg and ffprobe. Used when Refine plays an AV1 video |
 | zlib | 1.3.2 | bundled in the torchcodec wheel | |
 | zlib-ng (compat) | 1.3.1 | bundled in the Pillow wheel | |
 | WebKit | system | macOS, through pywebview | updated with macOS, not by this app |

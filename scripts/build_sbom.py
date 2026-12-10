@@ -81,6 +81,7 @@ def native_components():
     openssl = search(libpython, rb"OpenSSL (\d+\.\d+\.\d+)")
     expat = search(libpython, rb"expat_(\d+\.\d+\.\d+)")
     ffmpeg = search(RES / "licenses" / "ffmpeg-README.txt", rb"FFmpeg (\d+\.\d+(?:\.\d+)?)")
+    dav1d = search(RES / "licenses" / "ffmpeg-README.txt", rb"dav1d (\d+\.\d+\.\d+)")
     return [
         native("CPython", python, f"cpe:2.3:a:python:python:{python}:*:*:*:*:*:*:*",
                "Bundled Python runtime", "PSF-2.0", "Python Software Foundation"),
@@ -90,8 +91,10 @@ def native_components():
                "Linked into the bundled Python", "MIT"),
         native("FFmpeg", ffmpeg, f"cpe:2.3:a:ffmpeg:ffmpeg:{ffmpeg}:*:*:*:*:*:*:*",
                "ffmpeg and ffprobe, built by scripts/build_ffmpeg.sh with --disable-network "
-               "--disable-autodetect --disable-gpl --disable-nonfree --enable-zlib",
+               "--disable-autodetect --disable-gpl --disable-nonfree --enable-zlib --enable-libdav1d",
                "LGPL-2.1-or-later", "FFmpeg"),
+        native("dav1d", dav1d, f"cpe:2.3:a:videolan:dav1d:{dav1d}:*:*:*:*:*:*:*",
+               "AV1 decoder, statically linked into ffmpeg and ffprobe", "BSD-2-Clause", "VideoLAN"),
     ]
 
 
