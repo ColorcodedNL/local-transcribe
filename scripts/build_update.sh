@@ -46,5 +46,7 @@ if [ "$SIGNED_WITH" != "$PUBLIC" ]; then
   exit 1
 fi
 $SIGN verify "$ZIP" --pub "$PUBLIC"
-echo "Klaar: $ZIP ($(du -h "$ZIP" | cut -f1)) en $ZIP.sig"
+# De tekst van de release op GitHub is het Engelse stuk van deze versie uit de notes in de app (Wat is er nieuw).
+"$PY" app/notes.py en "$VERSION" > "dist/notes-$VERSION.md" || { rm -f "dist/notes-$VERSION.md"; echo "Geen notes voor $VERSION in app/notes.en.md"; exit 1; }
+echo "Klaar: $ZIP ($(du -h "$ZIP" | cut -f1)), $ZIP.sig en dist/notes-$VERSION.md"
 echo "Bij de release:  gh release create v$VERSION --title \"$VERSION\" <dmg> $ZIP $ZIP.sig dist/sbom-$VERSION.cdx.json --notes-file dist/notes-$VERSION.md"
