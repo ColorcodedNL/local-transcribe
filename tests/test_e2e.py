@@ -245,6 +245,39 @@ with sync_playwright() as p:
         page.get_by_text("Ingelogd bij Iconik").wait_for(timeout=5000)
         check("het opdrachtenvenster toont de verbinding", page.locator("#dot.on").count() == 1)
 
+        # 2b. Wat is er nieuw: na een update één keer vanzelf; Sluiten (of Escape) onthoudt de versie.
+        check("verse installatie: geen Wat is er nieuw", page.locator(".sheet.news").count() == 0)
+        serve.whatsnew.pending, serve.whatsnew.since = True, "0.0.1"
+        page.reload()
+        news = page.locator(".sheet.news")
+        news.wait_for(timeout=5000)
+        check("na een update: Wat is er nieuw met de versies en de notes",
+              news.locator("h2").first.inner_text() == f"Wat is er nieuw in {transcribe.APP_VERSION}"
+              and f"van 0.0.1 naar {transcribe.APP_VERSION}" in news.inner_text()
+              and news.locator(".body h3").count() > 0 and news.locator(".body script, .body a").count() == 0,
+              news.inner_text()[:200])
+        opened_urls = []
+        real_open_url, serve.system.open_url = serve.system.open_url, opened_urls.append
+        news.get_by_role("button", name="Alle release notes").click()
+        page.wait_for_timeout(300)
+        check("Alle release notes opent de releasepagina in de browser", opened_urls == [serve.RELEASES_PAGE], opened_urls)
+        news.get_by_role("button", name="Sluiten").click()
+        page.wait_for_timeout(300)
+        seen_file = transcribe.CONFIG_PATH.parent / "seen-version"
+        check("Sluiten: weg en gezien", news.count() == 0 and not serve.whatsnew.pending
+              and seen_file.read_text().strip() == transcribe.APP_VERSION)
+        page.reload()
+        page.wait_for_timeout(800)
+        check("na herladen niet opnieuw", page.locator(".sheet.news").count() == 0)
+        page.evaluate("showNews(false)")
+        news.wait_for(timeout=5000)
+        check("vanuit het menu: alleen deze versie, zonder regel over de update",
+              news.locator(".sub").count() == 0 and news.locator(".body > h2").count() == 0)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+        check("Escape sluit hem", news.count() == 0)
+        serve.system.open_url = real_open_url
+
         # 3. Uitloggen
         page.goto(BASE + "/settings-window?tab=integrations")
         page.locator("#logout").click()

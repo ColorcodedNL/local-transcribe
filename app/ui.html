@@ -73,6 +73,13 @@ button.x { font: inherit; background: none; border: 0; color: var(--muted); padd
 .sheet .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 .sheet .btn { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 .sheet .go.danger { background: var(--bad); }
+.sheet.news { width: 540px; max-height: calc(100vh - 100px); display: flex; flex-direction: column; }
+.news .sub { color: var(--muted); margin: 0 0 10px; }
+.news .body { overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px 14px 10px; -webkit-user-select: text; user-select: text; }
+.news .body h2 { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+.news .body h3 { font-size: 13px; margin: 12px 0 4px; }
+.news .body ul { margin: 0; padding-left: 18px; } .news .body li { margin: 3px 0; } .news .body p { margin: 6px 0; }
+.news .foot { justify-content: space-between; align-items: center; }
 .top { display: flex; gap: 10px; align-items: baseline; }
 .title[data-asset], .title[data-reveal] { cursor: pointer; } .title[data-asset]:hover, .title[data-reveal]:hover { color: var(--accent); }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550;
@@ -258,6 +265,9 @@ const TEXT = {
     notes: {}, refinedTag: "Gecorrigeerd", draftTag: "Concept", subtitlesTag: "Ondertitels", subtitlesOpen: "Ondertitels openen in Refine",
     originals: (n, mb) => n ? `Originelen van ${n} ${n === 1 ? "gecorrigeerd transcript" : "gecorrigeerde transcripten"} staan op deze Mac (${mb} MB). Daarmee zet je in Refine een origineel terug in Iconik.` : "Geen originelen van gecorrigeerde transcripten op deze Mac.",
     clearOriginals: "Leegmaken", clearSure: "Zeker? Daarna kan geen origineel meer terug. Klik nogmaals",
+    newsTitle: v => `Wat is er nieuw in ${v}`, newsFrom: (a, b) => `Local Transcribe is bijgewerkt van ${a} naar ${b}.`,
+    newsTo: v => `Local Transcribe is bijgewerkt naar ${v}.`, newsAll: "Alle release notes", newsClose: "Sluiten",
+    newsNone: "Voor deze versie zijn er geen notes in de app. Alle release notes staan op GitHub.",
   },
   en: {
     jobs: "Jobs", settings: "Settings", clear: "Clear finished",
@@ -342,6 +352,9 @@ const TEXT = {
     refinedTag: "Refined", draftTag: "Draft", subtitlesTag: "Subtitles", subtitlesOpen: "Open the subtitles in Refine",
     originals: (n, mb) => n ? `Originals of ${n} corrected ${n === 1 ? "transcript are" : "transcripts are"} kept on this Mac (${mb} MB). With them you can put an original back in Iconik from Refine.` : "No originals of corrected transcripts on this Mac.",
     clearOriginals: "Clear", clearSure: "Sure? No original can be put back afterwards. Click again",
+    newsTitle: v => `What's new in ${v}`, newsFrom: (a, b) => `Local Transcribe was updated from ${a} to ${b}.`,
+    newsTo: v => `Local Transcribe was updated to ${v}.`, newsAll: "All release notes", newsClose: "Close",
+    newsNone: "There are no notes in the app for this version. All release notes are on GitHub.",
     notes: {"geluid": "audio", "stil": "silent", "tijdcode of toon": "timecode or tone", "eigen microfoon": "dedicated microphone", "gekozen spoor": "chosen track"},
   },
 };
@@ -430,7 +443,29 @@ function confirmWipe(offer) {
     setTimeout(() => { if ($("note").textContent === text) $("note").hidden = true; }, 8000);
   };
 }
-function closeSheet() { $("sheet").hidden = true; $("sheet").innerHTML = ""; }
+function closeSheet() {
+  if (newsOpen) { newsOpen = false; fetch("/whatsnew/seen", H).catch(() => {}); }   // ook met Escape: gezien
+  $("sheet").hidden = true; $("sheet").innerHTML = "";
+}
+// Wat is er nieuw: na een update één keer vanzelf (s.news), en vanuit het menu van de app (showNews()). De html van
+// de notes maakt de ontvanger (notes.to_html): alles is daar al ge-escaped.
+let newsOpen = false, newsShown = false;
+async function showNews(update) {
+  let n;
+  try { n = await (await fetch("/whatsnew")).json(); } catch { return; }
+  if (!$("sheet").hidden) closeSheet();
+  const several = n.sections.length > 1;
+  const body = n.sections.map(x => (several ? `<h2>${esc(x.version)}</h2>` : "") + x.html).join("") || `<p>${esc(T.newsNone)}</p>`;
+  const sub = !update ? "" : n.since ? T.newsFrom(n.since, n.version) : T.newsTo(n.version);
+  $("sheet").innerHTML = `<div class="sheet news" role="dialog" aria-modal="true" aria-label="${esc(T.newsTitle(n.version))}">
+    <h2>${esc(T.newsTitle(n.version))}</h2>${sub ? `<p class="msg sub">${esc(sub)}</p>` : ""}
+    <div class="body" id="newsBody">${body}</div>
+    <div class="foot"><button class="plain" id="newsAll">${esc(T.newsAll)}</button><button class="go" id="newsClose">${esc(T.newsClose)}</button></div></div>`;
+  $("sheet").hidden = false; newsOpen = true;
+  $("newsClose").focus();
+  $("newsClose").onclick = closeSheet;
+  $("newsAll").onclick = () => act("/whatsnew/releases");
+}
 function confirmAll(job) {
   $("sheet").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.removeTitle(job.title || job.asset_id))}">
     <h2>${esc(T.removeTitle(job.title || job.asset_id))}</h2><p class="msg">${esc(T.removeText)}</p>
@@ -676,6 +711,7 @@ async function tick() {
   try { s = await (await fetch("/state")).json(); } catch { $("who").textContent = T.down; $("dot").className = "dot off"; return; }
   if (s.lang !== lang || !started) { started = true; setLanguage(s.lang); }
   summary(s.jobs); status(s);
+  if (s.news && !newsShown && $("sheet").hidden) { newsShown = true; showNews(true); }
   $("summary").hidden = !s.jobs.length;
   const list = $("list"), seen = new Set();
   if (!s.jobs.length) {

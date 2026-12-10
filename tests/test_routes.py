@@ -61,6 +61,8 @@ EXPECTED = {
     "/mount/change": (P, True, True, "window"), "/mount/remove": (P, True, True, "window"),
     "/update/install": (P, True, True, "window"), "/update/open": (P, True, True, "window"),
     "/worker": (P, True, True, "window"), "/login-item": (P, True, True, "window"),
+    "/whatsnew": (W, True, False, "window"), "/whatsnew/seen": (P, True, True, "window"),
+    "/whatsnew/releases": (P, True, True, "window"),
     "/asset/open": (P, True, True, "window"), "/actions/install": (P, True, True, "window"),
     "/log/clear": (P, True, True, "window"), "/jobs/remove": (P, True, True, "window"), "/local/add": (P, True, True, "window"),
     "/local/choose": (P, True, True, "window"), "/local/reveal": (P, True, True, "window"), "/local/wipe": (P, True, True, "window"), "/folders/choose": (P, True, True, "window"),

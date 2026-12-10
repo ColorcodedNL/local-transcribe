@@ -40,6 +40,7 @@ import system
 import items
 import jobs as job_list
 import local_files
+import notes
 import transcribe
 import updater
 import vocabulary
@@ -51,6 +52,7 @@ PAGE_SIZE = 100
 MAX_DEPTH = 5  # hoe diep collecties in collecties worden gevolgd
 
 KEY_FILE = transcribe.CONFIG_PATH.parent / "key"
+whatsnew = notes.Seen(lambda: transcribe.CONFIG_PATH.parent)   # welke versie het venster Wat is er nieuw al toonde
 # Wie mag er bij de ontvanger? Alles behalve de paar open routes hieronder vraagt een sessie:
 # - het venster van de app: een cookie met SESSION, die het bij het openen krijgt via /window/open. SESSION
 #   bestaat alleen in het geheugen van deze start, dus alleen het venster van dit proces heeft hem;
@@ -325,6 +327,7 @@ ACTION_CONTEXTS = ("ASSET", "COLLECTION", "BULK")
 ACTIONS = ((ACTION_TITLE, ACTION_URL, ACTION_CONTEXTS),
            ("Refine transcript", "iconiktranscribe://refine", ("ASSET",)))
 actions = {}              # "state": aanwezig | ontbreekt | geweigerd | onbekend
+RELEASES_PAGE = f"https://github.com/{transcribe.RELEASES_REPO}/releases"
 update = {}               # nieuwere versie op GitHub: version, url, mode (code of dmg), state, error
 update_lock = threading.Lock()
 
@@ -701,6 +704,7 @@ def app_state():
                        login=login_item_on(), login_available=bundle_path() is not None,
                        iconik_language=worker_languages(first)[1], auto_on=setting.get("iconik.auto_transcribe", first),
                        auto_audio=setting.get("iconik.auto_audio", first), awake=awake["on"]),
+        "news": whatsnew.pending,
     }
 
 
@@ -2014,6 +2018,26 @@ def _update_open(h, r):
     return _ok(h)
 
 
+@route("/whatsnew")
+def _whatsnew(h, r):
+    """De notes voor het venster Wat is er nieuw: na een update alles sinds de laatst getoonde versie, anders
+    (vanuit het menu) alleen deze versie."""
+    since = whatsnew.since if whatsnew.pending else None
+    return h.reply_json(notes.news(transcribe.app_language(), transcribe.APP_VERSION, since))
+
+
+@route("/whatsnew/seen", protected=True)
+def _whatsnew_seen(h, r):
+    whatsnew.done(transcribe.APP_VERSION)
+    return _ok(h)
+
+
+@route("/whatsnew/releases", protected=True)
+def _whatsnew_releases(h, r):
+    system.open_url(RELEASES_PAGE)   # in de gewone browser, niet in het venster
+    return _ok(h)
+
+
 @route("/worker", protected=True)
 def _worker(h, r):   # alleen "Nu hervatten"; aan en uit gaat via POST /settings
     if r.first("value") == "resume":
@@ -3120,6 +3144,8 @@ def start(model="mlx-community/whisper-large-v3-mlx", language=None, mount=None,
     `idle_exit`: stoppen zonder opdracht en zonder venster. Alleen voor gebruik vanuit de
     terminal; de app blijft open tot Cmd+Q.
     """
+    # Vóór listener_key: die maakt KEY_FILE, en dan lijkt een verse installatie een update.
+    whatsnew.begin(transcribe.APP_VERSION, KEY_FILE.exists() or transcribe.CONFIG_PATH.exists())
     settings.update(
         hf_token=os.environ.get("HF_TOKEN"), key=listener_key(), model=model,
         language=language, mount=mount, idle_exit=idle_exit)
