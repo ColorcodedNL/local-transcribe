@@ -330,6 +330,7 @@ actions = {}              # "state": aanwezig | ontbreekt | geweigerd | onbekend
 RELEASES_PAGE = f"https://github.com/{transcribe.RELEASES_REPO}/releases"
 update = {}               # nieuwere versie op GitHub: version, url, mode (code of dmg), state, error
 update_lock = threading.Lock()
+full_update_hook = None   # Mac-app met Sparkle: opent het Sparkle-venster voor een volledige update; zonder: de releasepagina
 
 
 def version_tuple(text):
@@ -343,6 +344,8 @@ def update_view():
         return None
     view = {key: update[key] for key in ("version", "mode", "state", "error") if key in update}
     view["waiting"] = update.get("state") == "ready" and busy()
+    if update.get("mode") == "dmg":
+        view["full"] = full_update_hook is not None   # Installeren via Sparkle, anders alleen Downloaden
     return view
 
 
@@ -376,7 +379,12 @@ def check_update():
 
 
 def install_update():
-    """Klik op Installeren: downloaden, controleren, neerzetten en herstarten zodra er niets meer loopt."""
+    """Klik op Installeren: downloaden, controleren, neerzetten en herstarten zodra er niets meer loopt.
+    Een volledige update (dmg) doet Sparkle: die toont de notes, downloadt, controleert, vervangt de app en start
+    hem opnieuw. Afsluiten tijdens een opdracht vraagt de app dan zelf, zoals bij Cmd+Q."""
+    if update.get("mode") == "dmg" and full_update_hook is not None:
+        full_update_hook()
+        return
     with update_lock:
         if update.get("mode") != "code" or update.get("state") not in ("available", "error"):
             return

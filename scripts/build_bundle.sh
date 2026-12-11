@@ -27,6 +27,17 @@ if [ -f "$HERE/scripts/Assets.car" ]; then
   cp "$HERE/scripts/Assets.car" "$RES/Assets.car"
   ICON_NAME="<key>CFBundleIconName</key><string>AppIcon</string>"
 fi
+# Sparkle (volledige updates): het adres van de appcast en de publieke EdDSA-sleutel. De privésleutel staat alleen in
+# de sleutelhanger van de Mac die de releases bouwt (build/sparkle/bin/generate_keys), nooit in de repo. Elke release
+# heeft een appcast.xml als bestand, dus latest/download wijst altijd naar de nieuwste. Zonder sleutel start de app
+# Sparkle niet (app_main.start_sparkle) en biedt de updatebalk alleen Downloaden.
+SPARKLE_FEED="https://github.com/ColorcodedNL/local-transcribe/releases/latest/download/appcast.xml"
+SPARKLE_PUBLIC_KEY=""
+SPARKLE_KEYS="<key>SUFeedURL</key><string>$SPARKLE_FEED</string>
+  <key>SUEnableAutomaticChecks</key><false/>
+  <key>SUAutomaticallyUpdate</key><false/>"
+[ -n "$SPARKLE_PUBLIC_KEY" ] && SPARKLE_KEYS="$SPARKLE_KEYS
+  <key>SUPublicEDKey</key><string>$SPARKLE_PUBLIC_KEY</string>"
 cat > "$PLIST" <<INFO
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -43,6 +54,7 @@ cat > "$PLIST" <<INFO
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  $SPARKLE_KEYS
   <key>LSEnvironment</key>
   <dict>
     <key>MallocLargeCache</key><string>0</string>

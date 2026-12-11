@@ -662,7 +662,7 @@ function status(s) {
     if (u.state === "installing") text = T.updateBusy(u.version);
     else if (u.state === "ready") text = u.waiting ? T.updateWaiting(u.version) : T.updateReady(u.version);
     else if (u.state === "error") { text = T.updateFail(u.error); install = true; download = true; }
-    else if (u.mode === "code") install = true;
+    else if (u.mode === "code" || u.full) install = true;   // full: een volledige update via Sparkle
     else { text += " " + T.updateFull; download = true; }
     $("updateText").textContent = text;
     $("getUpdate").hidden = !install; $("getUpdate").textContent = u.state === "error" ? T.updateRetry : T.updateInstall;

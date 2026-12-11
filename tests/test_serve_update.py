@@ -84,6 +84,18 @@ serve.update.clear(); serve.update.update(version="9.9.9", mode="dmg", state="av
 updater.install = lambda info, running: (_ for _ in ()).throw(AssertionError("mag niet"))
 serve.install_update(); time.sleep(0.2)
 check("dmg-update: knop Installeren doet niets", serve.update["state"] == "available")
+check("  zonder Sparkle: het venster biedt alleen Downloaden", serve.update_view().get("full") is False)
+opened = []
+serve.full_update_hook = lambda: opened.append(1)
+try:
+    check("  met Sparkle: het venster biedt Installeren", serve.update_view().get("full") is True)
+    serve.install_update(); time.sleep(0.2)
+    check("  met Sparkle: Installeren opent Sparkle, de eigen installatie doet niets",
+          opened == [1] and serve.update["state"] == "available")
+    serve.update.clear(); serve.update.update(version="9.9.9", mode="code", state="available", zip_url="x", sig_url="y")
+    check("  een code-update krijgt geen 'full'", "full" not in serve.update_view())
+finally:
+    serve.full_update_hook = None
 
 # --- 6. de route eist de header
 srv = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler); threading.Thread(target=srv.serve_forever, daemon=True).start()

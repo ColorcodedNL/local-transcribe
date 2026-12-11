@@ -737,6 +737,63 @@ def fix_app_menu():
 
 
 _find = []  # het doel van de menu-items voor zoeken, zodat Python het niet opruimt
+_sparkle = []  # de updater van Sparkle en het doel van zijn menu-item, zodat Python ze niet opruimt
+
+
+def start_sparkle():
+    """Op de hoofddraad, na fix_app_menu. Sparkle doet de volledige updates (een nieuwe bundel, zoals een dmg): de
+    notes tonen, downloaden (een delta waar die er is), de EdDSA-handtekening controleren, de app vervangen en hem
+    opnieuw starten. Zoeken doet de app zelf (serve.check_update): Sparkle kijkt niet uit zichzelf (SUEnableAutomaticChecks
+    staat uit in Info.plist) en komt pas in beeld na Installeren in de updatebalk of Zoek naar updates… in het menu.
+    Een bundel zonder Sparkle (van voor 0.12, met deze code als code-update) of zonder sleutel slaat dit over; de
+    updatebalk biedt dan Downloaden, zoals eerder."""
+    import objc
+    import AppKit
+    main_bundle = AppKit.NSBundle.mainBundle()
+    framework = Path(str(main_bundle.bundlePath())) / "Contents" / "Frameworks" / "Sparkle.framework"
+    if not framework.is_dir():
+        print("Sparkle: niet in deze bundel, volledige updates via de releasepagina")
+        return
+    if not main_bundle.objectForInfoDictionaryKey_("SUPublicEDKey") or not main_bundle.objectForInfoDictionaryKey_("SUFeedURL"):
+        print("Sparkle: geen sleutel of adres in Info.plist (een testbuild zonder sleutel), niet gestart")
+        return
+    try:
+        bundle = AppKit.NSBundle.bundleWithPath_(str(framework))
+        if bundle is None or not bundle.load():
+            print("Sparkle: framework niet te laden")
+            return
+        controller = objc.lookUpClass("SPUStandardUpdaterController").alloc() \
+            .initWithStartingUpdater_updaterDelegate_userDriverDelegate_(True, None, None)
+    except Exception as error:
+        print(f"Sparkle: niet gestart ({error})")
+        return
+
+    class UpdateTarget(AppKit.NSObject):
+        @objc.typedSelector(b"v@:@")
+        def checkForUpdates_(self, sender):
+            AppKit.NSApp.activateIgnoringOtherApps_(True)
+            controller.checkForUpdates_(sender)
+
+    target = UpdateTarget.alloc().init()
+    _sparkle.extend((controller, target))
+    from PyObjCTools import AppHelper
+    serve.full_update_hook = lambda: AppHelper.callAfter(target.checkForUpdates_, None)   # Installeren in de updatebalk
+    try:
+        menu = AppKit.NSApp.mainMenu()
+        app_menu = menu.itemAtIndex_(0).submenu() if menu and menu.numberOfItems() else None
+        for item in (app_menu.itemArray() if app_menu else []):
+            if item.action() == "showAbout:":   # zoals in elke Mac-app direct onder Over
+                check_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                    transcribe.L("Zoek naar updates…", "Check for Updates…"), "checkForUpdates:", "")
+                check_item.setTarget_(target)
+                app_menu.insertItem_atIndex_(check_item, app_menu.indexOfItem_(item) + 1)
+                break
+        else:
+            print("Sparkle: menu-item Over niet gevonden, geen Zoek naar updates…")
+    except Exception as error:
+        print(f"Sparkle: menu ({error})")
+    version = bundle.objectForInfoDictionaryKey_("CFBundleShortVersionString")
+    print(f"Sparkle {version} gestart (volledige updates)")
 
 
 def find_in_window(js):
@@ -845,6 +902,7 @@ def mark_started():
         from PyObjCTools import AppHelper
         AppHelper.callAfter(fix_app_menu)
         AppHelper.callAfter(add_find_menu)
+        AppHelper.callAfter(start_sparkle)
     except Exception as error:
         print(f"About: {error}")
     try:

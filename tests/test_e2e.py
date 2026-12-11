@@ -283,6 +283,24 @@ with sync_playwright() as p:
         page.wait_for_timeout(200)
         serve.system.open_url = real_open_url
 
+        # 2c. Updatebalk bij een volledige update: zonder Sparkle Downloaden (de releasepagina), met Sparkle Installeren.
+        serve.update.clear()
+        serve.update.update(version="9.9.9", mode="dmg", state="available", url="https://github.com/x")
+        page.reload()
+        page.locator("#update").wait_for(timeout=5000)
+        check("volledige update zonder Sparkle: alleen Downloaden",
+              page.locator("#openUpdate").is_visible() and not page.locator("#getUpdate").is_visible())
+        sparkle_opened = []
+        serve.full_update_hook = lambda: sparkle_opened.append(1)
+        page.reload()
+        page.locator("#getUpdate").wait_for(timeout=5000)
+        page.locator("#getUpdate").click()
+        page.wait_for_timeout(300)
+        check("volledige update met Sparkle: Installeren opent Sparkle",
+              sparkle_opened == [1] and not page.locator("#openUpdate").is_visible(), sparkle_opened)
+        serve.full_update_hook = None
+        serve.update.clear()
+
         # 3. Uitloggen
         page.goto(BASE + "/settings-window?tab=integrations")
         page.locator("#logout").click()
