@@ -82,6 +82,7 @@ def native_components():
     expat = search(libpython, rb"expat_(\d+\.\d+\.\d+)")
     ffmpeg = search(RES / "licenses" / "ffmpeg-README.txt", rb"FFmpeg (\d+\.\d+(?:\.\d+)?)")
     dav1d = search(RES / "licenses" / "ffmpeg-README.txt", rb"dav1d (\d+\.\d+\.\d+)")
+    sparkle = search(RES / "licenses" / "sparkle-VERSION.txt", rb"Sparkle (\d+\.\d+\.\d+)")
     return [
         native("CPython", python, f"cpe:2.3:a:python:python:{python}:*:*:*:*:*:*:*",
                "Bundled Python runtime", "PSF-2.0", "Python Software Foundation"),
@@ -95,6 +96,9 @@ def native_components():
                "LGPL-2.1-or-later", "FFmpeg"),
         native("dav1d", dav1d, f"cpe:2.3:a:videolan:dav1d:{dav1d}:*:*:*:*:*:*:*",
                "AV1 decoder, statically linked into ffmpeg and ffprobe", "BSD-2-Clause", "VideoLAN"),
+        native("Sparkle", sparkle, f"cpe:2.3:a:sparkle-project:sparkle:{sparkle}:*:*:*:*:*:*:*",
+               "Full updates of the app, official release from scripts/fetch_sparkle.sh in Contents/Frameworks",
+               "MIT", "Sparkle Project"),
     ]
 
 

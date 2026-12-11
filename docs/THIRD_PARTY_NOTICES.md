@@ -11,6 +11,7 @@ The source code in this repository is MIT licensed (see `LICENSE`). The app bund
 | [PyTorch](https://pytorch.org) | Running the speaker model | BSD-3-Clause |
 | [FFmpeg](https://ffmpeg.org) 9.0.3 (ffmpeg, ffprobe) | Reading audio tracks, the video in Refine | LGPL 2.1 or later. Built unmodified from the official source with `scripts/build_ffmpeg.sh`; license text in `licenses/` (next to this file) |
 | [dav1d](https://code.videolan.org/videolan/dav1d) 1.5.5 (VideoLAN) | Decoding AV1 video in Refine, statically linked into ffmpeg and ffprobe | BSD-2-Clause. License text in the bundle under `Contents/Resources/licenses/dav1d-COPYING.txt` |
+| [Sparkle](https://sparkle-project.org) 2.10.1 | Full updates of the app (download, check the signature, replace, restart) | MIT. Official release, in the bundle under `Contents/Frameworks`; license text under `Contents/Resources/licenses/sparkle-LICENSE.txt` |
 | [pywebview](https://pywebview.flowrl.com) | The app window | BSD-3-Clause |
 | [PyObjC](https://github.com/ronaldoussoren/pyobjc) | macOS integration | MIT |
 | [keyring](https://github.com/jaraco/keyring) | Storing the Iconik sign-in in the macOS keychain | MIT |

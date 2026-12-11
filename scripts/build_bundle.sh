@@ -9,9 +9,10 @@ RES="$OUT/Contents/Resources"
 
 [ -x "$HERE/build/python/bin/python3.12" ] || { echo "build/python ontbreekt, draai eerst scripts/build_python.sh"; exit 1; }
 [ -x "$HERE/build/ffmpeg-out/bin/ffmpeg" ] || { echo "build/ffmpeg-out ontbreekt, draai eerst scripts/build_ffmpeg.sh"; exit 1; }
+bash "$HERE/scripts/fetch_sparkle.sh"   # doet niets als de vaste versie er al staat
 
 rm -rf "$OUT"
-mkdir -p "$OUT/Contents/MacOS" "$RES/app"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Frameworks" "$RES/app"
 VERSION="$(sed -n 's/^APP_VERSION = "\([0-9.]*\)".*/\1/p' "$HERE/app/transcribe.py")"
 [ -n "$VERSION" ] || { echo "APP_VERSION niet gevonden in transcribe.py"; exit 1; }
 
@@ -85,6 +86,15 @@ Built unmodified with: ./configure --disable-gpl --disable-nonfree --disable-aut
 Statically linked: dav1d $DAV1D_VERSION (AV1 decoder by VideoLAN), BSD-2-Clause, license in dav1d-COPYING.txt.
 Source: https://downloads.videolan.org/pub/videolan/dav1d/$DAV1D_VERSION/dav1d-$DAV1D_VERSION.tar.xz
 TXT
+# Sparkle (MIT): volledige updates van de app, naast de kleine code-updates van updater.py. ditto houdt de
+# symbolische links van het framework heel. De XPC-diensten zijn alleen voor apps in de sandbox; deze app zit
+# daar niet in, dus ze gaan eruit (dan hoeven ze ook niet ondertekend).
+ditto "$HERE/build/sparkle/Sparkle.framework" "$OUT/Contents/Frameworks/Sparkle.framework"
+rm -rf "$OUT/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$OUT/Contents/Frameworks/Sparkle.framework/XPCServices"
+SPARKLE_LICENSE="$(ls "$HERE/build/sparkle"/LICENSE* 2>/dev/null | head -1)"
+[ -n "$SPARKLE_LICENSE" ] || { echo "Licentie van Sparkle niet gevonden in build/sparkle"; exit 1; }
+cp "$SPARKLE_LICENSE" "$RES/licenses/sparkle-LICENSE.txt"
+echo "Sparkle $(cat "$HERE/build/sparkle/VERSION.txt")" > "$RES/licenses/sparkle-VERSION.txt"
 MODEL_SRC="$HOME/Library/Application Support/Local Transcribe for Iconik/models/speaker-diarization-community-1"
 [ -f "$MODEL_SRC/config.yaml" ] || { echo "sprekermodel ontbreekt: $MODEL_SRC"; exit 1; }
 cp -RL "$MODEL_SRC" "$RES/models/"
@@ -165,7 +175,7 @@ MAGIC = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\x
 for root, _, files in os.walk(sys.argv[1]):
     for name in sorted(files):
         path = os.path.join(root, name)
-        if os.path.islink(path) or "/Contents/MacOS/" in path:
+        if os.path.islink(path) or "/Contents/MacOS/" in path or "/Contents/Frameworks/" in path:
             continue
         with open(path, "rb") as handle:
             if handle.read(4) in MAGIC:
@@ -174,6 +184,11 @@ PY
   echo "Ondertekenen met $(echo "$IDENTITY" | sed 's/ (.*//'): $(wc -l < "$MACHOS" | tr -d ' ') bibliotheken en programma's ($([ "$STAMP" = --timestamp ] && echo "met tijdstempel, release" || echo "zonder tijdstempel, testbuild"))"
   tr '\n' '\0' < "$MACHOS" | xargs -0 -n 50 codesign --force --options runtime $STAMP -s "$IDENTITY" 2>"$HERE/build/codesign.log" \
     || { grep -v "replacing existing signature" "$HERE/build/codesign.log"; echo "Ondertekenen mislukt"; exit 1; }
+  # Sparkle van binnen naar buiten, zoals Sparkle het voorschrijft: eerst de hulpprogramma's, dan het framework.
+  SPK="$OUT/Contents/Frameworks/Sparkle.framework"
+  for part in "$SPK/Versions/B/Autoupdate" "$SPK/Versions/B/Updater.app" "$SPK"; do
+    codesign --force --options runtime $STAMP -s "$IDENTITY" "$part"
+  done
   codesign --force --options runtime $STAMP --entitlements "$HERE/scripts/entitlements.plist" -s "$IDENTITY" "$OUT"
   codesign --verify --deep --strict "$OUT" || { echo "Handtekening van de app klopt niet"; exit 1; }
 else
