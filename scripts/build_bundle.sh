@@ -168,6 +168,10 @@ if [ -n "$LEAKS" ] && [ "${ALLOW_LOCAL_PATHS:-}" != 1 ]; then
   exit 1
 fi
 
+# Gewone rechten voor alles in de bundel: lezen voor iedereen, schrijven alleen voor de eigenaar. Bestanden uit de
+# repo of uit pakketten kunnen 0600 of 0444 zijn; een andere gebruiker op dezelfde Mac kan 0600 niet lezen, en
+# Sparkle waarschuwt erover bij het maken van delta's (gezien 12 december). Vóór het ondertekenen.
+chmod -R u+rwX,go+rX,go-w "$OUT"
 touch "$OUT"
 # Ondertekenen, voor een testbuild hetzelfde als voor de release: zo gedraagt hij zich als wat gebruikers krijgen.
 # Met een Developer ID Application-certificaat in de sleutelhanger: daarmee en met de hardened runtime.
