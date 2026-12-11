@@ -70,6 +70,8 @@ Moving from ad hoc to Developer ID changes the app's identity for the keychain: 
 uv run --no-project --with pynacl --with requests --with numpy --with playwright python -B tests/test_e2e.py
 ```
 
+`bash tools/sparkle_local_test.sh` tries a full update through Sparkle without publishing anything: it builds the current version and the same code as the next patch version (signed, not notarized), makes an appcast with a delta, serves it on 127.0.0.1 and points the test app at it with `defaults write nl.colorcoded.local-transcribe SUFeedURL …`, which it removes again at the end. It prints the size of the dmgs and the delta.
+
 On a Mac, `uv run tools/local_update_test.py good|syntax|crash` installs a locally signed test update, so you can watch the app pick it, or fall back. `reset` removes installed updates.
 
 ## Update key
