@@ -108,6 +108,10 @@ out = subprocess.run([sys.executable, "-B", "app/notes.py", "en", APP_VERSION], 
 check("notes.py en <versie> geeft het Engelse stuk voor GitHub, zonder markeringen", out.returncode == 0
       and out.stdout.strip() == notes.for_github(notes.section(texts["en"], APP_VERSION)).strip()
       and "<!--" not in out.stdout and ".dmg" in out.stdout, out.stderr)
+out = subprocess.run([sys.executable, "-B", "app/notes.py", "en", APP_VERSION, "--app"], capture_output=True, text=True)
+check("notes.py en <versie> --app geeft het stuk zonder wat alleen voor GitHub is (Sparkle)", out.returncode == 0
+      and out.stdout.strip() == notes.for_app(notes.section(texts["en"], APP_VERSION)).strip()
+      and "<!--" not in out.stdout, out.stderr)
 out = subprocess.run([sys.executable, "-B", "app/notes.py", "en", "0.0.1"], capture_output=True, text=True)
 check("notes.py met een versie zonder stuk faalt", out.returncode != 0)
 

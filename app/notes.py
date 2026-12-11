@@ -180,9 +180,11 @@ class Seen:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in FILES or not VERSION.match(sys.argv[2]):
-        sys.exit("Gebruik: python3 app/notes.py en|nl <versie>")
+    # --app: zonder wat alleen voor GitHub is (de notes in het updatevenster van Sparkle, scripts/build_appcast.sh)
+    in_app = "--app" in sys.argv[3:]
+    if len(sys.argv) - in_app != 3 or sys.argv[1] not in FILES or not VERSION.match(sys.argv[2]):
+        sys.exit("Gebruik: python3 app/notes.py en|nl <versie> [--app]")
     body = section(Path(__file__).with_name(FILES[sys.argv[1]]).read_text(encoding="utf-8"), sys.argv[2])
     if body is None:
         sys.exit(f"Geen stuk voor {sys.argv[2]} in {FILES[sys.argv[1]]}")
-    print(for_github(body).strip())
+    print((for_app(body) if in_app else for_github(body)).strip())
