@@ -48,6 +48,8 @@ cat > "$PLIST" <<INFO
   <key>CFBundleName</key><string>Local Transcribe</string>
   <key>CFBundleDisplayName</key><string>Local Transcribe</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>nl</string></array>
   <key>CFBundleIconFile</key><string>LocalTranscribe</string>
   $ICON_NAME
   <key>CFBundleShortVersionString</key><string>$VERSION</string>

@@ -740,6 +740,26 @@ _find = []  # het doel van de menu-items voor zoeken, zodat Python het niet opru
 _sparkle = []  # de updater van Sparkle en het doel van zijn menu-item, zodat Python ze niet opruimt
 
 
+def follow_app_language():
+    """Vóór het venster. Delen van macOS en Sparkle (het updatevenster) kiezen hun taal zelf, uit de talen van de
+    bundel (CFBundleLocalizations: en, nl) en de taalvoorkeur van de gebruiker. Staat de app in de instellingen op
+    een vaste taal, dan zet dit die als taal van deze app, zoals Systeeminstellingen › Algemeen › Taal en regio per
+    app doet (AppleLanguages in het eigen domein); op Automatisch gaat die weer weg en geldt die van macOS."""
+    try:
+        import Foundation
+        defaults = Foundation.NSUserDefaults.standardUserDefaults()
+        import settings as app_settings
+        choice = app_settings.get("general.app_language") or "auto"
+        if choice in ("nl", "en"):
+            current = defaults.persistentDomainForName_(Foundation.NSBundle.mainBundle().bundleIdentifier() or "") or {}
+            if list(current.get("AppleLanguages") or []) != [choice]:
+                defaults.setObject_forKey_([choice], "AppleLanguages")
+        else:
+            defaults.removeObjectForKey_("AppleLanguages")
+    except Exception as error:
+        print(f"Taal van de app voor macOS niet gezet ({error})")
+
+
 def start_sparkle():
     """Op de hoofddraad, na fix_app_menu. Sparkle doet de volledige updates (een nieuwe bundel, zoals een dmg): de
     notes tonen, downloaden (een delta waar die er is), de EdDSA-handtekening controleren, de app vervangen en hem
@@ -1015,6 +1035,7 @@ def main():
                             "Another receiver is already running on port 8765. Quit it or restart the Mac.") + '"'])
         sys.exit(1)
 
+    follow_app_language()
     import objc
     import AppKit
     import webview
