@@ -29,6 +29,11 @@ if [ -z "$IDENTITY" ]; then
   echo "De app is ad hoc getekend: geen notarisatie, de dmg geeft een waarschuwing van Gatekeeper"
   NOTARIZE=0
 fi
+if [ "$NOTARIZE" = 1 ] && ! codesign -dv --verbose=2 "$APP" 2>&1 | grep -q "^Timestamp="; then
+  echo "De app heeft geen tijdstempel van Apple (een testbuild). Bouw hem voor de release opnieuw:"
+  echo "  RELEASE=1 bash scripts/build_bundle.sh && bash scripts/build_dmg.sh"
+  exit 1
+fi
 
 notarize() {   # $1: een zip of dmg. Wacht op Apple en stopt als het antwoord niet Accepted is.
   local result id

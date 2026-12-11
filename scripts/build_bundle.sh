@@ -146,12 +146,14 @@ fi
 
 touch "$OUT"
 # Ondertekenen, voor een testbuild hetzelfde als voor de release: zo gedraagt hij zich als wat gebruikers krijgen.
-# Met een Developer ID Application-certificaat in de sleutelhanger: daarmee, met de hardened runtime en een
-# tijdstempel van Apple. Dat is wat notarisatie eist (build_dmg.sh biedt de dmg daarna aan). Het certificaat
+# Met een Developer ID Application-certificaat in de sleutelhanger: daarmee en met de hardened runtime.
+# Alleen RELEASE=1 vraagt per bestand een tijdstempel bij Apple: notarisatie eist dat (build_dmg.sh controleert
+# het), maar het kost minuten en verandert niets aan hoe de app zich gedraagt, dus een testbuild slaat het over. Het certificaat
 # wordt in de sleutelhanger gezocht, dus er staat geen naam of Team ID in de repo. SIGN_IDENTITY kiest er een
 # als er meer zijn; SIGN_IDENTITY=- dwingt ad hoc af.
 # Zonder certificaat (een andere Mac): ad hoc. Zo'n build draait, maar is niet te notariseren.
 IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -1)}"
+if [ "${RELEASE:-0}" = 1 ]; then STAMP="--timestamp"; else STAMP="--timestamp=none"; fi
 if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
   # Elk Mach-O-bestand apart (bibliotheken van pakketten, ffmpeg, de Python zelf), herkend aan de eerste
   # bytes en niet aan de naam. --deep vindt wat onder Resources staat niet en Apple raadt het af.
@@ -169,10 +171,10 @@ for root, _, files in os.walk(sys.argv[1]):
             if handle.read(4) in MAGIC:
                 print(path)
 PY
-  echo "Ondertekenen met $(echo "$IDENTITY" | sed 's/ (.*//'): $(wc -l < "$MACHOS" | tr -d ' ') bibliotheken en programma's"
-  tr '\n' '\0' < "$MACHOS" | xargs -0 -n 50 codesign --force --options runtime --timestamp -s "$IDENTITY" 2>"$HERE/build/codesign.log" \
+  echo "Ondertekenen met $(echo "$IDENTITY" | sed 's/ (.*//'): $(wc -l < "$MACHOS" | tr -d ' ') bibliotheken en programma's ($([ "$STAMP" = --timestamp ] && echo "met tijdstempel, release" || echo "zonder tijdstempel, testbuild"))"
+  tr '\n' '\0' < "$MACHOS" | xargs -0 -n 50 codesign --force --options runtime $STAMP -s "$IDENTITY" 2>"$HERE/build/codesign.log" \
     || { grep -v "replacing existing signature" "$HERE/build/codesign.log"; echo "Ondertekenen mislukt"; exit 1; }
-  codesign --force --options runtime --timestamp --entitlements "$HERE/scripts/entitlements.plist" -s "$IDENTITY" "$OUT"
+  codesign --force --options runtime $STAMP --entitlements "$HERE/scripts/entitlements.plist" -s "$IDENTITY" "$OUT"
   codesign --verify --deep --strict "$OUT" || { echo "Handtekening van de app klopt niet"; exit 1; }
 else
   echo "Geen Developer ID Application-certificaat in de sleutelhanger: ad hoc ondertekend (niet te notariseren)"
