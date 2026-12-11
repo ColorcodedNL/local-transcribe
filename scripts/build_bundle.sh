@@ -32,7 +32,7 @@ fi
 # heeft een appcast.xml als bestand, dus latest/download wijst altijd naar de nieuwste. Zonder sleutel start de app
 # Sparkle niet (app_main.start_sparkle) en biedt de updatebalk alleen Downloaden.
 SPARKLE_FEED="https://github.com/ColorcodedNL/local-transcribe/releases/latest/download/appcast.xml"
-SPARKLE_PUBLIC_KEY=""
+SPARKLE_PUBLIC_KEY="kxQLmdHZRVkUN6jfmHI4jFWOuzO7IUjBgDyY2zOv0ZY="   # Ed25519, base64; de privésleutel in de sleutelhanger (generate_keys)
 SPARKLE_KEYS="<key>SUFeedURL</key><string>$SPARKLE_FEED</string>
   <key>SUEnableAutomaticChecks</key><false/>
   <key>SUAutomaticallyUpdate</key><false/>"
