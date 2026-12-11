@@ -421,7 +421,7 @@ def reconcile():
     AppHelper.callAfter(apply_menubar)
 
 
-# Het app-icoon (icon.svg) zonder achtergrond: geluidsbalkjes links, tekstregels rechts (x, y, breedte, hoogte).
+# Het app-icoon (scripts/AppIcon.icon) zonder achtergrond en kleur: geluidsbalkjes links, tekstregels rechts (x, y, breedte, hoogte).
 GLYPH = [(222, 437, 44, 150), (290, 347, 44, 330), (358, 397, 44, 230), (426, 457, 44, 110),
          (522, 409, 104, 42), (642, 409, 160, 42), (522, 491, 150, 42), (688, 491, 58, 42), (762, 491, 40, 42),
          (522, 573, 84, 42), (622, 573, 112, 42)]

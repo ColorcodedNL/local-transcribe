@@ -18,7 +18,14 @@ VERSION="$(sed -n 's/^APP_VERSION = "\([0-9.]*\)".*/\1/p' "$HERE/app/transcribe.
 # Hoofdprogramma: laadt de meegeleverde Python in dit proces en start main.py. Zo is de app
 # één proces met de naam en het icoon van de app, in het Dock en in Activity Monitor.
 clang -O2 -arch arm64 -mmacosx-version-min=13.0 -o "$OUT/Contents/MacOS/LocalTranscribe" "$HERE/scripts/launcher.c"
+# Icoon: Assets.car (macOS 26 en nieuwer, Liquid Glass) en LocalTranscribe.icns (oudere macOS), beide uit
+# scripts/AppIcon.icon gemaakt door scripts/make_icon.sh.
 cp "$HERE/scripts/LocalTranscribe.icns" "$RES/LocalTranscribe.icns"
+ICON_NAME=""
+if [ -f "$HERE/scripts/Assets.car" ]; then
+  cp "$HERE/scripts/Assets.car" "$RES/Assets.car"
+  ICON_NAME="<key>CFBundleIconName</key><string>AppIcon</string>"
+fi
 cat > "$PLIST" <<INFO
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -30,6 +37,7 @@ cat > "$PLIST" <<INFO
   <key>CFBundleDisplayName</key><string>Local Transcribe</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>LocalTranscribe</string>
+  $ICON_NAME
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
