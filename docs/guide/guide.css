@@ -1,25 +1,88 @@
-/* Opmaak van de handleidingen. scripts/build_guides.py maakt er A4-PDF's van. */
-@page { size: A4; margin: 18mm 18mm 20mm; }
-body { font: 10.5pt/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d1d1f; margin: 0; }
-h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 14pt; }
-h2 { font-size: 14.5pt; margin: 20pt 0 6pt; break-after: avoid; }
-h3 { font-size: 11.5pt; margin: 14pt 0 4pt; break-after: avoid; }
-p { margin: 0 0 7pt; }
-ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
-li { margin: 0 0 3pt; }
+/* Opmaak van de handleiding: op het scherm (site en Help in de app) met inhoud en zoeken links, licht en donker.
+   guide.js bouwt de inhoud uit de koppen en doet het zoeken. */
+:root {
+  color-scheme: light dark;
+  --text: #1d1d1f; --muted: #6e6e73; --bg: #ffffff; --side: #f5f5f7; --line: #d2d2d7;
+  --code: #f2f2f4; --accent: #0a6cdf; --note: #f2f6fd; --hit: #ffe58a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f2f2f7; --muted: #a1a1a6; --bg: #1c1c1e; --side: #232325; --line: #3a3a3c;
+    --code: #2c2c2e; --accent: #4ea1ff; --note: #1f2a3a; --hit: #7a5d00;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+       color: var(--text); background: var(--bg); margin: 0; -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); }
+
+/* Zijbalk */
+#side { position: fixed; inset: 0 auto 0 0; width: 280px; background: var(--side); border-right: 1px solid var(--line);
+        display: flex; flex-direction: column; }
+#side .top { padding: 18px 18px 10px; }
+#side .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+#side .brand img { width: 32px; height: 32px; }
+#side .lang { font-size: 13px; margin-left: auto; font-weight: 400; }
+#search { width: 100%; margin-top: 14px; font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px;
+          border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+#count { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 1em; }
+#toc { overflow-y: auto; padding: 4px 10px 24px; flex: 1; font-size: 14px; }
+#toc a { display: block; color: var(--text); text-decoration: none; padding: 3px 8px; border-radius: 6px; line-height: 1.35; }
+#toc a:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#toc a.part { font-weight: 600; margin-top: 12px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+#toc a.here { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+#toc a.gone { display: none; }
+
+/* Inhoud */
+main { margin-left: 280px; padding: 40px 48px 80px; }
+.page { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 24px; }
+h1.part { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); font-size: 28px; }
+h2 { font-size: 24px; line-height: 1.25; margin: 48px 0 10px; }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 0 0 6px; }
 b { font-weight: 600; }
-code { font: 9.5pt ui-monospace, Menlo, monospace; background: #f2f2f4; padding: 0 3pt; border-radius: 3pt; }
-.note { background: #f5f5f7; border-left: 3pt solid #0a84ff; padding: 6pt 9pt; margin: 8pt 0; }
-table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
-th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 0.6pt solid #d2d2d7; }
-th { font-weight: 600; background: #f5f5f7; }
-tr { break-inside: avoid; }
-figure { margin: 8pt 0 12pt; break-inside: avoid; }
-figure img { display: block; max-width: 100%; max-height: 95mm; width: auto; height: auto; border: 0.6pt solid #d2d2d7; border-radius: 4pt; }
-figure.small img { max-width: 55%; max-height: 62mm; }
-figure.half img { max-width: 75%; max-height: 78mm; }
-figcaption { font-size: 9pt; color: #6e6e73; margin-top: 3pt; }
-.pair { display: flex; gap: 12pt; align-items: flex-start; break-inside: avoid; margin: 8pt 0 12pt; }
+code { font: 14px ui-monospace, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+kbd { font: 13px -apple-system, BlinkMacSystemFont, sans-serif; border: 1px solid var(--line); border-bottom-width: 2px;
+      border-radius: 4px; padding: 0 5px; background: var(--bg); }
+.note { background: var(--note); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 18px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; background: var(--side); }
+section.gone { display: none; }
+
+/* Afbeeldingen. .shot is een venster van de app met eigen rand en schaduw (2x, licht en donker);
+   de rest zijn schermafbeeldingen van Iconik en Premiere en krijgen een dunne rand. */
+figure { margin: 14px 0 20px; }
+figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+figure.small img { max-width: 50%; }
+figure.half img { max-width: 72%; }
+figure.shot img { border: 0; border-radius: 0; width: 100%; margin: -10px 0 -14px; }
+figure.shot.settings img { width: 86%; }
+figure.shot.mini img { max-width: 100%; margin: 0; border-radius: 10px; }
+figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.pair { display: flex; gap: 16px; align-items: flex-start; margin: 14px 0 20px; }
 .pair figure { margin: 0; flex: 1; }
-.pair figure:first-child { flex: 0 0 30%; }
-.new { break-before: page; }
+.pair figure:first-child { flex: 0 0 32%; }
+
+/* Smal scherm: inhoud boven */
+@media (max-width: 860px) {
+  #side { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  #toc { max-height: 40vh; }
+  main { margin-left: 0; padding: 24px 20px 60px; }
+  figure.half img, figure.shot.settings img { max-width: 100%; width: 100%; }
+}
+
+/* Gevonden woorden (Safari 17.2+, Chromium) */
+::highlight(hit) { background: var(--hit); color: inherit; }
+
+@media print {
+  #side { display: none; }
+  main { margin: 0; padding: 0; }
+  body { font-size: 10.5pt; }
+  h2, h3 { break-after: avoid; }
+  figure, tr { break-inside: avoid; }
+}

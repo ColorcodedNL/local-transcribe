@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Guide: Local Transcribe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="guide.css">
+<script src="guide.js" defer></script>
 </head>
 <body>
+<main><div class="page">
 
 <h1>Guide: Local Transcribe</h1>
 
@@ -17,8 +20,6 @@
 <li><b>With Iconik.</b> Start a job with the <b>Local Transcribe</b> button on an asset or collection in Iconik. The transcript is written back to Iconik. This needs a one-time setup, see part 2 of this guide.</li>
 </ul>
 <p>On the first job the app downloads the Whisper model once (about 3 GB). After that everything runs locally. The app only connects to Hugging Face once for the model, to GitHub to check for a newer version, and to Iconik when you use it. No usage data is sent anywhere.</p>
-<p>When a new version is available, a notice appears at the top of the window. For most updates you click <b>Install</b>: the app downloads the update, checks its signature, waits until no job is running and restarts itself. For a larger update the notice links to the download page instead. Install the new dmg the same way as the first time.</p>
-<p>After an update the app shows once what is new. <b>Local Transcribe › What's New…</b> shows it again. <b>Local Transcribe › About Local Transcribe</b> links to all release notes and has an address for questions.</p>
 <p class="note">A new job replaces the transcript this app made earlier. Transcripts from other sources, files the app did not write and corrections made in Refine are never overwritten. A run that finds no intelligible speech keeps the earlier transcript.</p>
 
 <h2>Before you start</h2>
@@ -29,32 +30,44 @@
 <li>For Iconik: an Iconik account, an admin for the one-time setup, and the archive mounted on the Mac.</li>
 </ul>
 
+<h2>Languages</h2>
+<p>Whisper large-v3 recognizes about 100 languages, so the app writes text in any language Whisper knows, also when you do not pick the language yourself. Under <b>Spoken language</b> (Settings › Transcription) you choose <b>Detect per job</b>, or a fixed language: Dutch, English, German, French, Spanish, Italian or Swedish.</p>
+<p><b>Tested</b> are Dutch, English and detecting the language. We checked those on real material, including word timing, speakers and the correction list. The other languages work, but nobody has checked the result yet. That is why the list says "untested" after them.</p>
+<p><b>Want to help with another language?</b> Send a recording to the address under <b>About Local Transcribe</b>:</p>
+<ul>
+<li>2 to 10 minutes of ordinary speech in that language, preferably with two or more speakers;</li>
+<li>the original as it comes from the camera or the edit, with all its tracks;</li>
+<li>if you have it, a written text or subtitles that are correct, or someone who speaks the language and is willing to check the result;</li>
+<li>which language it is, and which accent or dialect;</li>
+<li>only material you may share. We only use it for testing and delete it afterwards.</li>
+</ul>
+
 <h2>Installing</h2>
 <p>Open the installer (dmg). Next to the app are a shortcut to Applications and the guides (Dutch and English). Drag <b>Local Transcribe</b> to <b>Applications</b>.</p>
 <figure class="half"><img src="images/dmg-contents.jpg" alt=""></figure>
 <p><b>First launch.</b> Open the app from Applications. The app is signed and notarized by Apple, so macOS only asks once whether you want to open an app downloaded from the internet. Click <b>Open</b>.</p>
 <p><b>Coming from Local Transcribe for Iconik</b> (the name up to 0.7)? The old app stays in Applications next to the new one. At the first start the new app asks whether the old one may go to the Trash. Your settings, your Iconik login, transcripts and corrections stay: they are kept apart from the app. macOS may ask for your keychain password once: choose <b>Always Allow</b>. With <b>Allow</b> it asks twice.</p>
 
-<h2 class="new">Your first transcription</h2>
+<h2>Your first transcription</h2>
 <p>The empty window shows where to drop files. Drag one or more video or audio files onto the window, or click <b>Choose files…</b>. While you drag, a blue area says the app is ready to take them.</p>
-<figure><img src="images/app-empty.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/app-empty-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-empty.webp" alt="" loading="lazy"></picture></figure>
 <p>The first time, the app downloads the Whisper model (about 3 GB). The window shows a notice while it does. This can take from a few minutes to longer: the model comes from Hugging Face, and downloads without an account are slower there. The progress bar can stay at 0% for a long while while the download is still running. Leave the app running. Once the model is in, the transcription starts by itself.</p>
-<figure><img src="images/model-download.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/model-download-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/model-download.webp" alt="" loading="lazy"></picture></figure>
 <p>For each finished job you see the number of lines, the number of speakers, the detected language and how fast it ran. Below the title are the audio tracks of the file. The app picks the tracks with speech by itself. A track that carries the same signal as another track is ignored, and it says so next to it.</p>
-<figure><img src="images/app-result.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/app-result-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-result.webp" alt="" loading="lazy"></picture></figure>
 <p>When you quit the app with Cmd+Q while a job is running, it asks what to do. <b>After this job</b> finishes the running job, picks up nothing new and then quits by itself. <b>Quit anyway</b> stops the job; you can start it again later.</p>
 
 <h2>Local files</h2>
 <h3>Where the transcript goes</h3>
 <p><code>clip.mov</code> gets <code>clip.transcript.json</code> next to it. Under <b>Settings › Files</b> (the gear at the top right, or Cmd+,) you can choose <b>In one folder…</b> instead: all transcripts then go to a folder you pick, with the same folder structure as the source, so two files called <code>clip.mov</code> do not clash. When <code>clip.mov</code> and <code>clip.wav</code> sit side by side, the second gets <code>clip.wav.transcript.json</code>.</p>
-<figure><img src="images/settings-files.jpg" alt=""></figure>
+<figure class="shot settings"><picture><source srcset="images/en/settings-files-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-files.webp" alt="" loading="lazy"></picture></figure>
 <p>The app knows a file by a fingerprint of its content, not by its name or folder. A copy, a moved file or a renamed one gets the transcript the Mac already has, without transcribing again. A <code>clip.transcript.json</code> that the app did not write, or that belongs to another file, is left alone and the job is skipped.</p>
 <p>The format of the file is described in <code>docs/format</code> on the project page, so other programs can read it.</p>
 
 <h3>A folder</h3>
 <p>Drop a folder on the window and it shows as a group in the list, with all video and audio in it and its subfolders. Audio-only files are included too; turn that off under Settings › Files, <b>Audio only too</b>. The group shows the first five files; <b>show all</b> shows the rest, and the arrow folds the group.</p>
 <p><b>P2 cards and Avid MediaFiles</b> keep picture and every audio track in their own MXF file. The app treats such a clip as one recording: the audio comes from the audio files, the transcript goes next to the picture file, and only the picture files show in the list. This is experimental: built to the MXF standard and tested with files made for the purpose, not yet with material from a real camera or Avid. Have such a clip to test with? The address is under <b>About Local Transcribe</b>.</p>
-<figure><img src="images/app-folder.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/app-folder-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-folder.webp" alt="" loading="lazy"></picture></figure>
 
 <h3>Watch folders</h3>
 <p>Click <b>Watch folder</b> on a group, or <b>+</b> under Settings › Files, <b>Watch folders</b>. The app then picks up new files in that folder by itself:</p>
@@ -69,17 +82,20 @@
 
 <h3>When the app cannot write</h3>
 <p>On a read-only disk, a locked card or a folder without permission, the app says so before it starts. The group (or the file) shows the reason, with <b>Choose another place…</b> and <b>Cancel</b>.</p>
+<figure class="shot"><picture><source srcset="images/en/app-place-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-place.webp" alt="" loading="lazy"></picture></figure>
 <p>Pick a folder. The transcripts go there, in a folder with the name of the card or watch folder and the same subfolders. The choice is remembered for that watch folder or disk; Settings › Files, <b>Other places</b> lists them, and <b>Forget</b> makes the app ask again next time. When writing fails during a job, the transcript is kept on the Mac and written once you pick a place, without transcribing again.</p>
 
 <h3>Removing</h3>
 <p>Select a finished job and press ⌫, or click ✕, to take it out of the list. Right-click gives two choices: <b>Remove from list</b>, and <b>Also remove from this Mac…</b>, which removes what the app keeps about the file on this Mac (its copy of the transcript, waveforms, drafts and originals of Refine). The window also offers to clear the log, which holds file names.</p>
+<figure class="shot"><picture><source srcset="images/en/app-menu-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-menu.webp" alt="" loading="lazy"></picture></figure>
+<p>In the same menu <b>Open in Refine</b> opens the transcript and <b>Show in Finder</b> shows the file. Clicking the name of a local file also shows it in Finder.</p>
 <p>For a local file the window has one more choice, off by default: <b>Also the transcript next to the media</b>. It moves <code>clip.transcript.json</code> and the subtitle files to the Trash, only when the app wrote them itself and nobody changed them since. The media file always stays.</p>
-<figure class="half"><img src="images/remove-beside.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/remove-beside-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/remove-beside.webp" alt="" loading="lazy"></picture></figure>
 <p>A network share often has no Trash. The file then stays and the app says so, with <b>Delete anyway…</b>. That deletes it for good, after a second confirmation, and only what the app wrote and nobody changed. Everything in Iconik stays, also when the file is on Iconik's storage.</p>
 
-<h2 class="new">Refine: checking a transcript</h2>
+<h2>Refine: checking a transcript</h2>
 <p>Refine lets you check a transcript next to the original. The video plays on the left, the text blocks are on the right, and below is a timeline with the text blocks, the speakers and every audio track as a waveform. Open it with <b>Refine</b> on a finished job.</p>
-<figure><img src="images/refine.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/refine-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine.webp" alt="" loading="lazy"></picture></figure>
 <h3>Playback</h3>
 <p>The original plays straight from the file. Click a block or the timeline to jump there. Space plays and pauses, ← and → step one frame (a second with Shift), ↑ and ↓ jump to the previous or next block, and J, K and L work as in an editing program. + and − zoom the timeline in and out, \ shows the whole recording (press again to go back to the zoom you had). The headphone button on a track plays only that track; by default you hear the mix of the tracks the app used.</p>
 <h3>Editing text</h3>
@@ -95,6 +111,7 @@
 <li>Option+Cmd+F, or <b>Replace</b> in the bar, also opens the replace field. <b>Replace</b> does one match, <b>Replace all</b> does them all as one undo step. Words keep their timing; a replaced word takes the time of what it replaces.</li>
 <li>A replacement in the transcript also reaches the subtitles, and a replacement in the subtitles also reaches the transcript. Plain typing in a subtitle stays in the subtitles, because that is usually shortening for reading speed.</li>
 </ul>
+<figure class="shot"><picture><source srcset="images/en/refine-find-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine-find.webp" alt="" loading="lazy"></picture></figure>
 <h3>The correction list</h3>
 <p>A word Whisper keeps getting wrong goes into the correction list once: wrong → right. From then on the app replaces it in every new transcription, right after transcribing. The transcript stays a Whisper transcription (not "refined"), with a count of how many words the list replaced; the raw transcript stays on this Mac as the original.</p>
 <ul>
@@ -103,6 +120,7 @@
 <li><b>Apply correction list…</b> below the match options applies the list to a transcript that already existed. You see how many words change first.</li>
 <li>The whole list is in Settings › Words.</li>
 </ul>
+<figure class="shot"><picture><source srcset="images/en/refine-word-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine-word.webp" alt="" loading="lazy"></picture></figure>
 <h3>Speakers</h3>
 <ul>
 <li>Click a name in the speaker bar to change it, or add a speaker with <b>+ Speaker</b>.</li>
@@ -114,7 +132,7 @@
 <p><b>Save</b> writes the correction next to the media, in place of the transcript. The original stays on this Mac, and <b>Put original back</b> restores it. The job list then shows <b>Refined</b>. Under Settings › Transcription, at Refine, you see how many originals are kept and can remove them; after that no original can be put back.</p>
 <p>A new transcription skips a corrected file and says why. To transcribe it again, put the original back in Refine first.</p>
 
-<h2 class="new">Subtitles</h2>
+<h2>Subtitles</h2>
 <p>A transcript block is as long as someone talks. A subtitle has to be readable: two short lines, long enough on screen. The app makes subtitles from the transcript as a second layer and saves them as a file. The transcript itself does not change. Subtitles are only made when you ask for them: in Refine, or with the setting at the end of this chapter.</p>
 <h3>Making them in Refine</h3>
 <p>Click <b>+ Subtitles</b> next to the Transcript tab. The window that opens has three parts:</p>
@@ -124,9 +142,11 @@
 <li><b>Save.</b> Choose .srt, .vtt or both, and where the file goes: next to the media (the file gets the name of the media file) or another place you pick.</li>
 </ul>
 <p>The line at the bottom counts what you will get: how many subtitles, how many are fast and how many unreadable, and what that would be without lingering. The text is never shortened, so fast speech stays a warning. Click <b>Make and save</b>.</p>
+<figure class="shot"><picture><source srcset="images/en/subtitles-make-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/subtitles-make.webp" alt="" loading="lazy"></picture></figure>
 <p>If an .srt or .vtt is already next to the media, the window offers to load it instead (<b>Load</b>), and you can load any other file as well. The subtitles come in as they are in the file; speakers and word timing come from the transcript where the text matches.</p>
 <h3>Working on them</h3>
 <p>After making, the <b>Subtitles</b> tab is open and the subtitles have their own lane on the timeline, above the transcript. Everything from Refine works on the tab you are in: typing, splitting, merging, dragging the edges, undo and redo. Under the video you see the subtitle as it will be in the file.</p>
+<figure class="shot"><picture><source srcset="images/en/subtitles-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/subtitles.webp" alt="" loading="lazy"></picture></figure>
 <ul>
 <li><b>Grey</b> is fine. <b>Orange</b> is faster than the reading speed, too short or too long. <b>Red</b> is unreadable, does not fit the rules or overlaps the next one. <b>Next</b> (or W) jumps to the next warning; shorten the text or give the subtitle more time.</li>
 <li><b>Settings</b> shows the same rules. Another rule changes the warnings and the line breaks. <b>Fit</b> applies merging and lingering again and leaves alone what you changed by hand.</li>
@@ -144,14 +164,15 @@
 </ul>
 <p>The subtitles are made right after the transcript. They are the same subtitles Refine shows, so you can check and correct them there. Once you change them in Refine, a new transcription leaves them alone. The job list says how many have a warning, for example "subtitles, 3 with a warning".</p>
 
-<h2 class="new">Premiere</h2>
+<h2>Premiere</h2>
 <p>Premiere can transcribe by itself, but that takes time per clip and does not work for every language. With the Premiere integration the app also makes a file Premiere can read with every transcript. Premiere then has the text with speakers in the Text panel right away, for Text-Based Editing and captions, without transcribing again.</p>
 <h3>Turning it on</h3>
 <ol>
 <li>Open Settings › Integrations and click <b>+</b>.</li>
 <li>Choose <b>Premiere</b>. The integration is on right away.</li>
 </ol>
-<figure><img src="images/settings-premiere-en.jpg" alt=""></figure>
+<figure class="shot settings"><picture><source srcset="images/en/settings-add-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-add.webp" alt="" loading="lazy"></picture></figure>
+<figure class="shot settings"><picture><source srcset="images/en/settings-premiere-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-premiere.webp" alt="" loading="lazy"></picture></figure>
 <p>From then on every transcription, and every save in Refine, adds a file <code>clip.premiere.json</code>. The app's own transcript (<code>clip.transcript.json</code>) stays as it is: the Premiere file comes next to it.</p>
 <ul>
 <li><b>Local files</b>: the Premiere file goes with the transcript, with the same name.</li>
@@ -173,17 +194,30 @@
 <p>An extension for Premiere that loads the transcripts for a whole bin at once is in development. Until then, load them per clip as above.</p>
 <p>If you work with Iconik, add <code>*.premiere.json</code> to the ignored files of your storage. See <b>Let Iconik ignore the files next to the media</b> in the part about Iconik.</p>
 
-<h2 class="new">Settings</h2>
+<h2>Settings</h2>
 <p>Open Settings with the gear at the top right of the window, with Cmd+, or from the menu bar icon. Changes apply at once.</p>
 <ul>
-<li><b>General</b>: the language of the app, <b>Open at login</b> and the models.</li>
-<li><b>Transcription</b>: the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
+<li><b>General</b>: the language of the app, <b>Install updates automatically</b> and <b>Open at login</b>.</li>
+<li><b>Transcription</b>: the models, the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
 <li><b>Files</b>: where transcripts go, audio only too, subtitles with every transcription, watch folders and other places.</li>
 <li><b>Words</b>: the correction list. Add, click a rule to change it, remove (with undo) and search. <b>Choose a folder…</b> shares the list with other Macs: pick a folder they all see, such as Nextcloud, iCloud Drive or a network drive. Every Mac that picks the same folder has the same list, and changes from two Macs at once are not lost. CSV import and export hand the list to someone without that folder.</li>
-<li><b>Integrations</b>: Iconik, see part 2.</li>
+<li><b>Integrations</b>: Iconik (see part 2) and Premiere.</li>
 </ul>
+<figure class="shot settings"><picture><source srcset="images/en/settings-transcription-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-transcription.webp" alt="" loading="lazy"></picture></figure>
+<p>The correction list under Words:</p>
+<figure class="shot settings"><picture><source srcset="images/en/settings-words-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-words.webp" alt="" loading="lazy"></picture></figure>
 
-<h1 class="new">Part 2: Iconik</h1>
+<h2>Updates</h2>
+<p>When a new version is available, a notice appears at the top of the window. Click <b>Install</b>. A small update the app fetches itself: it checks the signature, waits until no job is running and restarts. For a larger update the update window opens, which downloads, checks and installs the new version. Usually it only downloads what changed. <b>Local Transcribe › Check for Updates…</b> looks right away.</p>
+<figure class="shot"><picture><source srcset="images/en/app-update-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-update.webp" alt="" loading="lazy"></picture></figure>
+<p>To not think about it at all, turn on <b>Install updates automatically</b> under Settings › General. The app then installs an update by itself as soon as no job is running and the queue is empty.</p>
+<figure class="shot settings"><picture><source srcset="images/en/settings-general-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-general.webp" alt="" loading="lazy"></picture></figure>
+<p>After an update the app shows once what is new. <b>Local Transcribe › What's New…</b> shows it again.</p>
+<figure class="shot"><picture><source srcset="images/en/app-whatsnew-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-whatsnew.webp" alt="" loading="lazy"></picture></figure>
+<p><b>Local Transcribe › About Local Transcribe</b> shows the version, links to all release notes and has an address for questions.</p>
+
+
+<h1 class="part">Part 2: Iconik</h1>
 <p>Everything in this part is only needed when you use Iconik. With Iconik the app writes its transcripts back to Iconik as native transcriptions, with speakers and word timing, and you start jobs with buttons in Iconik. The file is read from the Iconik storage (ISG) mounted on your Mac; nothing is downloaded from Iconik.</p>
 <p>Steps 1 and 4 are done once, by an Iconik admin, for all users together. Colleagues skip those, see <b>Connecting colleagues</b>.</p>
 
@@ -213,7 +247,7 @@
 <li>Paste the Client ID from step 1 into <b>Client ID</b>.</li>
 <li>Click <b>Log in to Iconik</b>.</li>
 </ol>
-<figure><img src="images/settings-integrations.jpg" alt=""></figure>
+<figure class="shot settings"><picture><source srcset="images/en/settings-integrations-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-integrations.webp" alt="" loading="lazy"></picture></figure>
 
 <h2>Step 3: log in to Iconik</h2>
 <p>The window shows the Iconik sign-in page. Enter your email address and sign in as you normally do.</p>
@@ -224,7 +258,7 @@
 
 <h2>Step 4: add the buttons to Iconik</h2>
 <p>After logging in the app checks whether the <b>Local Transcribe</b> and <b>Refine transcript</b> buttons already exist in this Iconik environment. If not, Settings › Integrations says so at <b>Buttons in Iconik</b>, and a yellow notice appears in the job window. Click <b>Add the buttons to Iconik</b>. This is needed only once, for all users at the same time, and requires the right to create Custom Actions.</p>
-<figure><img src="images/app-button-missing.jpg" alt=""></figure>
+<figure class="shot"><picture><source srcset="images/en/app-button-missing-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-button-missing.webp" alt="" loading="lazy"></picture></figure>
 <p>Then pick an asset or collection in Iconik. An asset without a transcript looks like this; the <b>Transcribe</b> button in this panel is Iconik's own, not this app's.</p>
 <figure><img src="images/iconik-asset-panel.jpg" alt=""></figure>
 <p>Open the menu with the three dots at the top right and choose <b>Local Transcribe</b>. The job runs on the computer where you click; progress shows in the app's job list.</p>
@@ -276,8 +310,13 @@
 </ul>
 <figure class="small"><img src="images/iconik-refine-menu.png" alt=""></figure>
 
-<h2 class="new">Remote jobs and whole collections</h2>
+<h2>Remote jobs and whole collections</h2>
 <p>Optional. With <b>Allow remote jobs</b> turned on under Settings › Integrations, a Mac picks up transcription requests made in Iconik, from any location, and processes them in the background. The <b>Local Transcribe</b> button keeps working as before. With remote jobs on, the app lives in the menu bar and closing the window hides it. The archive must be mounted on that Mac.</p>
+<figure class="shot settings"><picture><source srcset="images/en/settings-iconik-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-iconik.webp" alt="" loading="lazy"></picture></figure>
+<p>The status strip above the jobs says whether the Mac picks up requests and whether the storage is mounted.</p>
+<figure class="shot"><picture><source srcset="images/en/app-jobs-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-jobs.webp" alt="" loading="lazy"></picture></figure>
+<p>The menu bar icon says what the Mac is doing. Its menu opens the window or Settings, and <b>Resume now</b> appears when the Mac is paused. <b>Quit</b> really quits the app.</p>
+<figure class="shot mini"><picture><img src="images/en/menubar.webp" style="width:182px" alt="" loading="lazy"></picture></figure>
 
 <h3>Request one asset</h3>
 <p>In the asset's metadata, set <b>Transcription</b> to <b>Requested</b>. The two fields (<b>Transcription</b> and <b>Transcription details</b>) are part of the metadata view <b>Local Transcribe</b>. Add them to a view your team already uses if you want them there.</p>
@@ -317,7 +356,7 @@
 <li><b>Never a flood of Requested.</b> The Mac claims one asset at a time, straight on In progress. An automatic job that fails goes back to an empty status instead of Failed, and that Mac does not try it again by itself.</li>
 </ul>
 
-<h2 class="new">If something does not work</h2>
+<h2>If something does not work</h2>
 <table>
 <tr><th>What you see</th><th>What is going on</th><th>What to do</th></tr>
 <tr><td>A group or file says it cannot write here</td><td>The disk is read-only, the card is locked, or you have no permission for the folder</td><td>Click <b>Choose another place…</b>, or fix the permission and add the files again</td></tr>
@@ -337,5 +376,6 @@
 </table>
 <p>The screenshots show the Dutch version of the app. In English the labels read as in this text.</p>
 
+</div></main>
 </body>
 </html>
