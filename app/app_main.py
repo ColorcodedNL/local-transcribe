@@ -790,12 +790,37 @@ def sparkle_delegate(objc, AppKit):
             print(f"Sparkle: update afgebroken ({text})")
             serve.full_update_failed(text)
 
+        @objc.typedSelector(b"v@:@q@@")
+        def updater_userDidMakeChoice_forUpdate_state_(self, updater, choice, item, state):
+            # Het vinkje "voortaan automatisch" in Sparkles venster is dezelfde schakelaar als general.auto_update.
+            follow_sparkle_choice(updater)
+
         @objc.typedSelector(b"v@:@")
         def updaterDidNotFindUpdate_(self, updater):
             print("Sparkle: geen update in de appcast")
             serve.full_update_failed(transcribe.L("Sparkle vond deze versie niet.", "Sparkle did not find this version."))
 
     return SparkleDelegate
+
+
+def auto_update_on():
+    import settings as app_settings
+    try:
+        return bool(app_settings.get("general.auto_update"))
+    except Exception:
+        return False
+
+
+def follow_sparkle_choice(updater):
+    """Na een keuze in Sparkles venster: zijn vinkje overnemen in de instelling (aan of uit)."""
+    try:
+        chosen = bool(updater.automaticallyDownloadsUpdates())
+        if chosen != auto_update_on():
+            import settings as app_settings
+            app_settings.put("general.auto_update", chosen)
+            print(f"Automatisch updaten {'aan' if chosen else 'uit'} gezet in het venster van Sparkle")
+    except Exception as error:
+        print(f"Sparkle: keuze niet overgenomen ({error})")
 
 
 def start_sparkle():
@@ -830,8 +855,9 @@ def start_sparkle():
     class UpdateTarget(AppKit.NSObject):
         @objc.typedSelector(b"v@:@")
         def checkForUpdates_(self, sender):
-            # Met de hand (balk of menu): Sparkle toont zijn venster en downloadt pas na Installeren.
-            controller.updater().setAutomaticallyDownloadsUpdates_(False)
+            # Met de hand (balk of menu): Sparkle toont zijn venster en downloadt pas na Installeren. Zijn vinkje
+            # "voortaan automatisch" toont de instelling; een wijziging daar neemt de delegate over.
+            controller.updater().setAutomaticallyDownloadsUpdates_(auto_update_on())
             AppKit.NSApp.activateIgnoringOtherApps_(True)
             controller.checkForUpdates_(sender)
 

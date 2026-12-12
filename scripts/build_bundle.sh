@@ -30,12 +30,14 @@ fi
 # Sparkle (volledige updates): het adres van de appcast en de publieke EdDSA-sleutel. De privésleutel staat alleen in
 # de sleutelhanger van de Mac die de releases bouwt (build/sparkle/bin/generate_keys), nooit in de repo. Elke release
 # heeft een appcast.xml als bestand, dus latest/download wijst altijd naar de nieuwste. Zonder sleutel start de app
-# Sparkle niet (app_main.start_sparkle) en biedt de updatebalk alleen Downloaden.
+# Sparkle niet (app_main.start_sparkle) en biedt de updatebalk alleen Downloaden. SUAllowsAutomaticUpdates: zonder
+# zelf zoeken staat Sparkle anders geen stille installatie toe; zijn vinkje daarvoor is general.auto_update (app_main).
 SPARKLE_FEED="https://github.com/ColorcodedNL/local-transcribe/releases/latest/download/appcast.xml"
 SPARKLE_PUBLIC_KEY="kxQLmdHZRVkUN6jfmHI4jFWOuzO7IUjBgDyY2zOv0ZY="   # Ed25519, base64; de privésleutel in de sleutelhanger (generate_keys)
 SPARKLE_KEYS="<key>SUFeedURL</key><string>$SPARKLE_FEED</string>
   <key>SUEnableAutomaticChecks</key><false/>
-  <key>SUAutomaticallyUpdate</key><false/>"
+  <key>SUAutomaticallyUpdate</key><false/>
+  <key>SUAllowsAutomaticUpdates</key><true/>"
 [ -n "$SPARKLE_PUBLIC_KEY" ] && SPARKLE_KEYS="$SPARKLE_KEYS
   <key>SUPublicEDKey</key><string>$SPARKLE_PUBLIC_KEY</string>"
 cat > "$PLIST" <<INFO

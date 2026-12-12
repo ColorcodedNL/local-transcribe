@@ -50,10 +50,11 @@ REPO="$(sed -n 's/^RELEASES_REPO = "\([^"]*\)".*/\1/p' app/transcribe.py)"
 printf '{"tag_name": "v%s", "html_url": "https://github.com/%s/releases/tag/v%s", "assets": []}\n' \
   "$NEXT" "$REPO" "$NEXT" > "$ARCHIVE/release.json"
 
+defaults delete "$BUNDLE_ID" SUSkippedVersion 2>/dev/null || true   # "Sla deze versie over" van een vorige proef
 defaults write "$BUNDLE_ID" SUFeedURL "http://127.0.0.1:$PORT/appcast.xml"
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ARCHIVE" >"$WORK/server.log" 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null; defaults delete "$BUNDLE_ID" SUFeedURL 2>/dev/null; git checkout -- app/transcribe.py' EXIT
+trap 'kill $SERVER 2>/dev/null; defaults delete "$BUNDLE_ID" SUFeedURL 2>/dev/null; defaults delete "$BUNDLE_ID" SUSkippedVersion 2>/dev/null; git checkout -- app/transcribe.py' EXIT
 if [ "${AUTO:-0}" = 1 ]; then
   open --env "LOCALTRANSCRIBE_RELEASE_URL=http://127.0.0.1:$PORT/release.json" "$WORK/Local Transcribe.app"
   echo "De proef-app ($VERSION) draait en ziet $NEXT in de updatebalk. Zet Instellingen › Algemeen ›"
