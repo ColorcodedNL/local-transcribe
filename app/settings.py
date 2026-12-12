@@ -79,6 +79,10 @@ _SCHEMA = [
     S("general.app_language", "choice", "auto", ("Taal van de app", "App language"),
       ("Automatisch volgt de taal van macOS.", "Automatic follows the macOS language."),
       flat="app_language", choices=("auto", "nl", "en")),
+    # Automatisch updaten (0.12): standaard uit. serve.auto_update_round installeert pas als er niets loopt.
+    S("general.auto_update", "bool", False, ("Updates automatisch installeren", "Install updates automatically"),
+      ("Als er geen opdracht loopt en de rij leeg is. De app start daarna opnieuw; daarna zie je wat er nieuw is.",
+       "When no job is running and the queue is empty. The app then restarts and shows what is new.")),
 
     # --- transcriptie ---
     S("transcription.language", "text", "auto", ("Gesproken taal", "Spoken language"),

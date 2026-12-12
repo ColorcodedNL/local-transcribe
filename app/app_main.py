@@ -760,6 +760,44 @@ def follow_app_language():
         print(f"Taal van de app voor macOS niet gezet ({error})")
 
 
+def sparkle_delegate(objc, AppKit):
+    """De delegate van Sparkle voor automatisch updaten. Sparkle heeft geen PyObjC-beschrijving, dus de vorm van de
+    methode met het blok (de functie die nu installeert en herstart) staat hier zelf."""
+    objc.registerMetaDataForSelector(
+        b"NSObject", b"updater:willInstallUpdateOnQuit:immediateInstallationBlock:",
+        {"retval": {"type": objc._C_NSBOOL},
+         "arguments": {4: {"callable": {"retval": {"type": b"v"}, "arguments": {0: {"type": b"^v"}}}}}})
+
+    class SparkleDelegate(AppKit.NSObject):
+        @objc.typedSelector(b"Z@:@@@?")
+        def updater_willInstallUpdateOnQuit_immediateInstallationBlock_(self, updater, item, install_now):
+            version = str(item.displayVersionString()) if item is not None else "?"
+            print(f"Sparkle: {version} staat klaar, installeert zodra er niets loopt")
+
+            def when_idle():
+                while serve.busy() or serve.quit_asking.is_set():
+                    time.sleep(5)
+                print(f"Sparkle: {version} installeren en herstarten")
+                from PyObjCTools import AppHelper
+                AppHelper.callAfter(install_now)
+
+            threading.Thread(target=when_idle, daemon=True, name="sparkle-install").start()
+            return True
+
+        @objc.typedSelector(b"v@:@@")
+        def updater_didAbortWithError_(self, updater, error):
+            text = str(error.localizedDescription()) if error is not None else "?"
+            print(f"Sparkle: update afgebroken ({text})")
+            serve.full_update_failed(text)
+
+        @objc.typedSelector(b"v@:@")
+        def updaterDidNotFindUpdate_(self, updater):
+            print("Sparkle: geen update in de appcast")
+            serve.full_update_failed(transcribe.L("Sparkle vond deze versie niet.", "Sparkle did not find this version."))
+
+    return SparkleDelegate
+
+
 def start_sparkle():
     """Op de hoofddraad, na fix_app_menu. Sparkle doet de volledige updates (een nieuwe bundel, zoals een dmg): de
     notes tonen, downloaden (een delta waar die er is), de EdDSA-handtekening controleren, de app vervangen en hem
@@ -782,8 +820,9 @@ def start_sparkle():
         if bundle is None or not bundle.load():
             print("Sparkle: framework niet te laden")
             return
+        delegate = sparkle_delegate(objc, AppKit).alloc().init()
         controller = objc.lookUpClass("SPUStandardUpdaterController").alloc() \
-            .initWithStartingUpdater_updaterDelegate_userDriverDelegate_(True, None, None)
+            .initWithStartingUpdater_updaterDelegate_userDriverDelegate_(True, delegate, None)
     except Exception as error:
         print(f"Sparkle: niet gestart ({error})")
         return
@@ -791,13 +830,24 @@ def start_sparkle():
     class UpdateTarget(AppKit.NSObject):
         @objc.typedSelector(b"v@:@")
         def checkForUpdates_(self, sender):
+            # Met de hand (balk of menu): Sparkle toont zijn venster en downloadt pas na Installeren.
+            controller.updater().setAutomaticallyDownloadsUpdates_(False)
             AppKit.NSApp.activateIgnoringOtherApps_(True)
             controller.checkForUpdates_(sender)
 
+        @objc.typedSelector(b"v@:@")
+        def installSilently_(self, sender):
+            # Automatisch updaten: Sparkle zoekt, downloadt en pakt uit zonder venster en meldt zich daarna bij de
+            # delegate (updater:willInstallUpdateOnQuit:immediateInstallationBlock:), die installeert als niets loopt.
+            updater = controller.updater()
+            updater.setAutomaticallyDownloadsUpdates_(True)
+            updater.checkForUpdatesInBackground()
+
     target = UpdateTarget.alloc().init()
-    _sparkle.extend((controller, target))
+    _sparkle.extend((controller, target, delegate))
     from PyObjCTools import AppHelper
     serve.full_update_hook = lambda: AppHelper.callAfter(target.checkForUpdates_, None)   # Installeren in de updatebalk
+    serve.auto_full_hook = lambda: AppHelper.callAfter(target.installSilently_, None)    # automatisch updaten
     try:
         menu = AppKit.NSApp.mainMenu()
         app_menu = menu.itemAtIndex_(0).submenu() if menu and menu.numberOfItems() else None

@@ -331,6 +331,7 @@ RELEASES_PAGE = f"https://github.com/{transcribe.RELEASES_REPO}/releases"
 update = {}               # nieuwere versie op GitHub: version, url, mode (code of dmg), state, error
 update_lock = threading.Lock()
 full_update_hook = None   # Mac-app met Sparkle: opent het Sparkle-venster voor een volledige update; zonder: de releasepagina
+auto_full_hook = None     # Mac-app met Sparkle: installeert een volledige update zonder venster (automatisch updaten)
 
 
 def version_tuple(text):
@@ -356,9 +357,12 @@ def check_update():
                "User-Agent": f"{transcribe.DISPLAY_NAME}/{transcribe.APP_VERSION}"}
     while True:
         try:
+            # LOCALTRANSCRIBE_RELEASE_URL: alleen voor tools/sparkle_local_test.sh, een nep-release op 127.0.0.1. Wat die
+            # zegt, toont hooguit de balk; installeren controleert nog steeds de handtekeningen.
+            test_url = os.environ.get("LOCALTRANSCRIBE_RELEASE_URL")
             for repo in repos:  # de nieuwe naam eerst; bestaat die (nog) niet, dan de oude
-                response = requests.get(f"https://api.github.com/repos/{repo}/releases/latest", headers=headers, timeout=10)
-                if response.status_code != 404:
+                response = requests.get(test_url or f"https://api.github.com/repos/{repo}/releases/latest", headers=headers, timeout=10)
+                if test_url or response.status_code != 404:
                     break
             if response.status_code == 200:
                 found = updater.find_update(response.json(), repos, transcribe.APP_VERSION,
@@ -376,6 +380,50 @@ def check_update():
         except Exception:
             pass  # geen netwerk of GitHub onbereikbaar: volgende keer opnieuw
         time.sleep(6 * 3600)
+
+
+def auto_update_round():
+    """Automatisch updaten (instelling general.auto_update, standaard uit): een gevonden update installeren zodra er
+    geen opdracht loopt, de rij leeg is en niemand op het punt staat af te sluiten. Een code-update zoals de knop
+    Installeren; een volledige update stil via Sparkle (auto_full_hook), die zelf installeert en herstart. Zonder
+    Sparkle blijft een volledige update in de balk staan. Geeft True als er een installatie gestart is."""
+    try:
+        if not setting.get("general.auto_update"):
+            return False
+    except Exception:
+        return False
+    with update_lock:
+        state, mode, version = update.get("state"), update.get("mode"), update.get("version")
+    if state != "available" or busy() or quit_asking.is_set() or quit_after.is_set():
+        return False
+    if mode == "code":
+        print(f"Automatisch updaten: code-update {version}")
+        install_update()
+        return True
+    if mode == "dmg" and auto_full_hook is not None:
+        with update_lock:
+            update.update(state="installing", error="")
+        print(f"Automatisch updaten: volledige update {version} via Sparkle")
+        auto_full_hook()
+        return True
+    return False
+
+
+def auto_update_loop():
+    """Elke minuut kijken of een gevonden update automatisch kan; de update zelf zoekt check_update elke 6 uur."""
+    while True:
+        time.sleep(60)
+        try:
+            auto_update_round()
+        except Exception as error:
+            print(f"Automatisch updaten: {type(error).__name__}: {error}")
+
+
+def full_update_failed(text):
+    """Sparkle brak een automatische volledige update af: terug in de balk, met de reden, zodat Installeren kan."""
+    with update_lock:
+        if update.get("mode") == "dmg" and update.get("state") == "installing":
+            update.update(state="error", error=text)
 
 
 def install_update():
@@ -3187,6 +3235,7 @@ def start(model="mlx-community/whisper-large-v3-mlx", language=None, mount=None,
     remote.start(worker_may_take, add_job, log=say, healthy=progress_ok,
                  auto=lambda instance: None if busy() else auto_settings(instance))
     threading.Thread(target=check_update, daemon=True, name="update").start()
+    threading.Thread(target=auto_update_loop, daemon=True, name="auto-update").start()
     return server
 
 

@@ -97,6 +97,37 @@ try:
 finally:
     serve.full_update_hook = None
 
+# --- 5b. automatisch updaten: standaard uit, alleen als niets loopt, code via de eigen installatie, volledig via Sparkle
+serve.update.clear(); serve.update.update(version="9.9.9", mode="code", state="available", zip_url="x", sig_url="y")
+started = []
+real_install = serve.install_update
+serve.install_update = lambda: started.append("code")
+try:
+    check("automatisch: standaard uit, niets gestart", serve.auto_update_round() is False and not started)
+    serve.setting.put("general.auto_update", True)
+    serve.current[0] = "job"
+    check("automatisch: niet zolang er een opdracht loopt", serve.auto_update_round() is False and not started)
+    serve.current[0] = None
+    serve.quit_asking.set()
+    check("automatisch: niet terwijl de vraag bij Cmd+Q openstaat", serve.auto_update_round() is False and not started)
+    serve.quit_asking.clear()
+    check("automatisch: code-update als niets loopt", serve.auto_update_round() is True and started == ["code"], started)
+    serve.update.clear(); serve.update.update(version="9.9.9", mode="dmg", state="available", url="https://github.com/x")
+    started.clear()
+    check("automatisch: volledige update zonder Sparkle blijft in de balk", serve.auto_update_round() is False and not started)
+    serve.auto_full_hook = lambda: started.append("sparkle")
+    check("automatisch: volledige update stil via Sparkle", serve.auto_update_round() is True and started == ["sparkle"]
+          and serve.update["state"] == "installing", (started, serve.update))
+    check("automatisch: niet twee keer", serve.auto_update_round() is False and started == ["sparkle"])
+    serve.full_update_failed("Kapot.")
+    check("automatisch: Sparkle breekt af, de balk toont de fout en Installeren kan weer",
+          serve.update["state"] == "error" and serve.update["error"] == "Kapot.", serve.update)
+finally:
+    serve.install_update = real_install
+    serve.auto_full_hook = None
+    serve.setting.put("general.auto_update", False)
+    serve.update.clear()
+
 # --- 6. de route eist de header
 srv = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
 def get(path, headers=None):

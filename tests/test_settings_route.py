@@ -155,7 +155,7 @@ _, data = fetch("/settings-data?group=iconik")
 check("/settings-data: de waarden van Iconik", data["values"]["iconik.host"] == "https://eu.iconik.io"
       and [i["type"] for i in data["extra"]["instances"]] == ["iconik"], data["values"])
 _, data = fetch("/settings-data?group=general")
-check("/settings-data: Algemeen met de taal van de app", data["values"] == {"general.app_language": "en"}, data["values"])
+check("/settings-data: Algemeen met de taal van de app", data["values"] == {"general.app_language": "en", "general.auto_update": False}, data["values"])
 check("/settings-data: een onbekende groep bestaat niet", fetch("/settings-data?group=elders")[0] == 404)
 
 # --- elke wijziging gaat via dezelfde ingang ---

@@ -4,6 +4,9 @@
 # en zet die op een eigen server op 127.0.0.1. De app krijgt dat adres als feed (alleen in zijn eigen voorkeuren,
 # en weer weg aan het eind). Testbuilds: getekend, niet genotariseerd. APP_VERSION in git verandert niet.
 # Sluit eerst elke draaiende Local Transcribe af: de proef-app gebruikt dezelfde poort.
+# AUTO=1: proef van automatisch updaten. De server geeft dan ook een nep-release (release.json) die de app bij de
+# start leest in plaats van GitHub; zet in de proef-app Instellingen › Algemeen › Updates automatisch installeren
+# aan en binnen een minuut installeert Sparkle zonder venster.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$HERE"
@@ -43,12 +46,22 @@ echo
 ls -lh "$ARCHIVE" | awk 'NR>1 {print "  " $5 "\t" $9, $10, $11}'
 echo
 
+REPO="$(sed -n 's/^RELEASES_REPO = "\([^"]*\)".*/\1/p' app/transcribe.py)"
+printf '{"tag_name": "v%s", "html_url": "https://github.com/%s/releases/tag/v%s", "assets": []}\n' \
+  "$NEXT" "$REPO" "$NEXT" > "$ARCHIVE/release.json"
+
 defaults write "$BUNDLE_ID" SUFeedURL "http://127.0.0.1:$PORT/appcast.xml"
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ARCHIVE" >"$WORK/server.log" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null; defaults delete "$BUNDLE_ID" SUFeedURL 2>/dev/null; git checkout -- app/transcribe.py' EXIT
-open "$WORK/Local Transcribe.app"
-echo "De proef-app ($VERSION) draait. Kies Local Transcribe › Zoek naar updates… en installeer $NEXT."
+if [ "${AUTO:-0}" = 1 ]; then
+  open --env "LOCALTRANSCRIBE_RELEASE_URL=http://127.0.0.1:$PORT/release.json" "$WORK/Local Transcribe.app"
+  echo "De proef-app ($VERSION) draait en ziet $NEXT in de updatebalk. Zet Instellingen › Algemeen ›"
+  echo "Updates automatisch installeren aan; binnen een minuut installeert hij zonder venster en start opnieuw."
+else
+  open "$WORK/Local Transcribe.app"
+  echo "De proef-app ($VERSION) draait. Kies Local Transcribe › Zoek naar updates… en installeer $NEXT."
+fi
 echo "Na de herstart moet Over Local Transcribe versie $NEXT tonen."
 read -r -p "Druk op Enter als je klaar bent (de server stopt en het testadres gaat weg) "
 echo "Wat de app ophaalde:"
