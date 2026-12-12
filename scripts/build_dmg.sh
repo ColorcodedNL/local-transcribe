@@ -1,6 +1,6 @@
 #!/bin/bash
-# Maakt dist/Local Transcribe.dmg: de app, een snelkoppeling naar Programma's
-# en de handleidingen (NL en EN). Draai eerst build_bundle.sh.
+# Maakt dist/Local Transcribe.dmg: de app en een snelkoppeling naar Programma's. De handleiding staat online
+# (Help in de app, bron in docs/guide). Draai eerst build_bundle.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Eerst alle tests, ook de browsertest. Alleen bij nood overslaan met SKIP_TESTS=1.
@@ -12,9 +12,6 @@ STAGE="build/dmg-stage"
 OUT="dist/$NAME.dmg"
 
 [ -d "$APP" ] || { echo "Geen $APP, draai eerst scripts/build_bundle.sh"; exit 1; }
-for f in "docs/Handleiding Local Transcribe.pdf" "docs/Guide Local Transcribe.pdf"; do
-  [ -f "$f" ] || { echo "Ontbreekt: $f"; exit 1; }
-done
 codesign --verify --deep --strict "$APP" || { echo "Handtekening van de app klopt niet"; exit 1; }
 
 # Notarisatie: Apple controleert de app en geeft een bewijs af, zodat Gatekeeper hem zonder waarschuwing opent.
@@ -65,7 +62,6 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE" dist
 cp -Rc "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-cp "docs/Handleiding Local Transcribe.pdf" "docs/Guide Local Transcribe.pdf" "$STAGE/"
 
 rm -f "$OUT"
 # diskutil image create vervangt hdiutil create (deprecated sinds macOS 27); het volume wordt APFS, dat macOS 13 leest.
