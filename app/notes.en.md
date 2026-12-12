@@ -3,6 +3,13 @@ version is also the text of its release on GitHub (scripts/build_update.sh). Kee
 Each version starts with a line "# <version>", newest at the top. Under it: plain text, "## Heading" and "- " lines.
 Text between <!-- github --> and <!-- /github --> only goes on GitHub, not in the app (for example "take the .dmg below").
 
+# 0.12.1
+
+A Help menu with the guide, which is now online with search and new screenshots.<!-- github --> This is a code update: apps on 0.12.0 install it with one click. Older apps take the `.dmg` below.<!-- /github -->
+
+## New
+- **Help › Local Transcribe Help** (Cmd+?) opens the guide in your browser, in the language of the app. The guide is renewed: contents and search on the left, new screenshots in light and dark, and a chapter on which languages are tested. The About window links to it too.
+
 # 0.12.0
 
 A new icon, updates of the whole app from inside the app, and if you like, updates that install themselves.<!-- github --> This is a full release: install the `.dmg` below. From 0.12 on the app updates itself, also for full releases.<!-- /github -->

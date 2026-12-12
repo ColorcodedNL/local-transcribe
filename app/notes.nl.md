@@ -2,6 +2,13 @@ Wat er nieuw is per versie, in het Nederlands. De app toont dit na een update ("
 gelijk in het Engels; het Engelse stuk van een nieuwe versie is ook de tekst van de release op GitHub.
 Elke versie begint met een regel "# <versie>", nieuwste bovenaan. Daaronder: gewone tekst, "## Kopje" en regels met "- ".
 
+# 0.12.1
+
+Een menu Help met de handleiding, die nu online staat met zoeken en nieuwe screenshots.
+
+## Nieuw
+- **Help › Handleiding Local Transcribe** (Cmd+?) opent de handleiding in je browser, in de taal van de app. De handleiding is vernieuwd: links de inhoud en een zoekveld, nieuwe screenshots in licht en donker, en een hoofdstuk over welke talen getest zijn. Het venster Over linkt er ook naar.
+
 # 0.12.0
 
 Een nieuw icoon, updates van de hele app vanuit de app zelf, en als je wilt updates die zichzelf installeren.
