@@ -277,6 +277,12 @@ def refine_page(url):
 
 
 NEWS_LINK = "iconiktranscribe://whatsnew"   # de regel Wat is er nieuw… in het venster Over
+HELP_PAGE = "https://help.colorcoded.nl/guide/"   # de handleiding online (GitHub Pages, docs/ in de repo)
+
+
+def help_link():
+    """De handleiding in de taal van de app, op het moment van klikken."""
+    return HELP_PAGE + transcribe.L("nl.html", "en.html")
 # Het contactadres in het venster Over. Pas hier samengesteld, zodat het niet letterlijk in de publieke repo staat
 # (adressen-scrapers op GitHub zoeken naar naam@domein).
 CONTACT = "@".join(("localtranscribe", ".".join(("colorcoded", "nl"))))
@@ -677,7 +683,8 @@ def about_credits():
                   AppKit.NSParagraphStyleAttributeName: style,
                   AppKit.NSForegroundColorAttributeName: AppKit.NSColor.secondaryLabelColor()}
     text = AppKit.NSMutableAttributedString.alloc().init()
-    parts = ((L("Release notes", "Release notes"), serve.RELEASES_PAGE), (" · ", None),
+    parts = ((L("Handleiding", "Guide"), help_link()), (" · ", None),
+             (L("Release notes", "Release notes"), serve.RELEASES_PAGE), (" · ", None),
              (L("Wat is er nieuw…", "What's New…"), NEWS_LINK), ("\n", None),
              (CONTACT, "mailto:" + CONTACT))
     for words, link in parts:
@@ -961,6 +968,40 @@ def add_find_menu():
         print(f"Zoeken: {error}")
 
 
+_help = []  # het doel van het menu-item Help, zodat Python het niet opruimt
+
+
+def add_help_menu():
+    """Op de hoofddraad. Een menu Help als laatste, zoals in elke Mac-app, met de handleiding onder ⌘?. Het opent de
+    online handleiding in de browser; macOS zet er zelf het zoekveld voor de menu's bij (setHelpMenu_)."""
+    import objc
+    import AppKit
+
+    class HelpTarget(AppKit.NSObject):
+        @objc.typedSelector(b"v@:@")
+        def openHelp_(self, sender):
+            serve.system.open_url(help_link())
+
+    try:
+        menu = AppKit.NSApp.mainMenu()
+        if menu is None:
+            print("Help: geen hoofdmenu")
+            return
+        target = HelpTarget.alloc().init()
+        _help.append(target)
+        L = transcribe.L
+        help_menu = AppKit.NSMenu.alloc().initWithTitle_("Help")
+        item = help_menu.addItemWithTitle_action_keyEquivalent_(
+            L("Handleiding Local Transcribe", "Local Transcribe Help"), "openHelp:", "?")
+        item.setTarget_(target)
+        holder = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Help", None, "")
+        holder.setSubmenu_(help_menu)
+        menu.addItem_(holder)
+        AppKit.NSApp.setHelpMenu_(help_menu)
+    except Exception as error:
+        print(f"Help: {error}")
+
+
 OLD_BUNDLE = "Local Transcribe for Iconik.app"   # de naam van de bundel tot stap 6g
 OLD_BUNDLE_KEPT = SUPPORT / "old-app-kept"       # iemand zei Laat staan: niet elke start opnieuw vragen
 
@@ -1005,6 +1046,7 @@ def mark_started():
         from PyObjCTools import AppHelper
         AppHelper.callAfter(fix_app_menu)
         AppHelper.callAfter(add_find_menu)
+        AppHelper.callAfter(add_help_menu)
         AppHelper.callAfter(start_sparkle)
     except Exception as error:
         print(f"About: {error}")
