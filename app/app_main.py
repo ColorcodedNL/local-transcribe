@@ -447,6 +447,14 @@ def glyph(height=16):
     return image
 
 
+def menu_items():
+    """De regels onder de status in het menubalkmenu, in de taal van nu."""
+    return ((transcribe.L("Nu hervatten", "Resume now"), b"resumeNow:"),
+            (transcribe.L("Venster openen", "Open window"), b"openWindow:"),
+            (transcribe.L("Instellingen…", "Settings…"), b"openSettings:"),
+            (transcribe.L("Stop", "Quit"), b"quitApp:"))
+
+
 _Target = None
 
 
@@ -474,6 +482,8 @@ def menu_target():
             def menuNeedsUpdate_(self, menu):
                 import worker as remote
                 menu.itemAtIndex_(0).setTitle_(status_text())
+                for index, (title, _) in enumerate(menu_items(), start=2):   # volgt een taalwissel zonder herstart
+                    menu.itemAtIndex_(index).setTitle_(title)
                 menu.itemAtIndex_(2).setHidden_(not remote.paused())   # "Nu hervatten" alleen tijdens een pauze
 
         _Target = MenuTarget
@@ -491,10 +501,7 @@ def apply_menubar():
         menu.setAutoenablesItems_(False)
         menu.addItemWithTitle_action_keyEquivalent_(status_text(), None, "").setEnabled_(False)
         menu.addItem_(AppKit.NSMenuItem.separatorItem())
-        for title, action in ((transcribe.L("Nu hervatten", "Resume now"), b"resumeNow:"),
-                              (transcribe.L("Venster openen", "Open window"), b"openWindow:"),
-                              (transcribe.L("Instellingen…", "Settings…"), b"openSettings:"),
-                              (transcribe.L("Stop", "Quit"), b"quitApp:")):
+        for title, action in menu_items():
             item = menu.addItemWithTitle_action_keyEquivalent_(title, action, "")
             item.setTarget_(target)
         menu.setDelegate_(target)
