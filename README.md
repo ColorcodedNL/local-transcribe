@@ -4,7 +4,7 @@
 
 **[Download the latest version](../../releases/latest)** · **[Guide](https://help.colorcoded.nl/guide/en.html)** ([Nederlands](https://help.colorcoded.nl/guide/nl.html)) · [Release notes](../../releases)
 
-![The job list: a dropped folder as a group, a watch folder and finished jobs](docs/images/app-jobs.png)
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/app-jobs-dark.webp"><img src="docs/guide/images/en/app-jobs.webp" alt="The job list: a dropped folder as a group, a watch folder and finished jobs"></picture></p>
 
 ## Why Local Transcribe
 
@@ -16,7 +16,7 @@
 - **Runs by itself if you like.** Watch folders, or a queue in Iconik that several Macs share in the background, only when a Mac has room to spare.
 - **Keeps itself up to date.** Signed and notarized by Apple. Updates install with one click, or automatically when nothing is running.
 
-![Refine: the original, the transcript blocks with their speakers, and a timeline with the text blocks and every audio track](docs/images/refine.jpg)
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/refine-dark.webp"><img src="docs/guide/images/en/refine.webp" alt="Refine: the original, the transcript blocks with their speakers, and a timeline with every audio track"></picture></p>
 
 ## Getting started
 
@@ -37,6 +37,17 @@ Everything else is in the **[guide](https://help.colorcoded.nl/guide/en.html)**:
 | **[Premiere](https://help.colorcoded.nl/guide/en.html#premiere)** | Every transcript also as a file in Adobe's transcript format, for Text-Based Editing and captions. |
 | **[Iconik](https://help.colorcoded.nl/guide/en.html#part-2-iconik)** | Buttons in Iconik start a job or open Refine. Transcripts are written back as native Iconik transcriptions with speakers and word timing. Optional remote jobs and auto transcribe let several Macs work through a queue. |
 | **[Languages](https://help.colorcoded.nl/guide/en.html#languages)** | The language is detected per file. Dutch and English are tested; Whisper knows about a hundred more. Test material for other languages is welcome. |
+
+<table>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/subtitles-dark.webp"><img src="docs/guide/images/en/subtitles.webp" alt="Subtitles in Refine, with warnings for subtitles that are too fast"></picture><br><sub>Subtitles with a warning for every line that is too fast to read</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/settings-words-dark.webp"><img src="docs/guide/images/en/settings-words.webp" alt="The correction list in Settings"></picture><br><sub>A correction list, shared between Macs</sub></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/settings-iconik-dark.webp"><img src="docs/guide/images/en/settings-iconik.webp" alt="An Iconik environment in Settings"></picture><br><sub>Iconik and Premiere as integrations</sub></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/app-update-dark.webp"><img src="docs/guide/images/en/app-update.webp" alt="The update bar in the job window"></picture><br><sub>Updates in one click, or automatically</sub></td>
+</tr>
+</table>
 
 Safe by default: the app never overwrites a transcript from another source, a file it did not write, or a correction made in Refine.
 
