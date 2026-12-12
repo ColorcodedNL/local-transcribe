@@ -213,7 +213,7 @@ with sync_playwright() as p:
         opened = []   # wat het opdrachtenvenster in Instellingen wil openen
         serve.settings_hook = opened.append
 
-        # 1. Eerste start, nog niet ingelogd: lege lijst met de knop naar Integraties, rechtsboven de status.
+        # 1. Eerste start, nog niet ingelogd: lege lijst met de knop naar Integraties, Niet ingelogd in de statusstrook.
         # Zonder sessie komt een browser er niet in; het venster meldt zich eerst en krijgt de cookie.
         outsider = browser.new_page()
         refused = outsider.goto(BASE + "/").status
@@ -223,17 +223,20 @@ with sync_playwright() as p:
         page.wait_for_url(BASE + "/", timeout=5000)
         connect = page.get_by_role("button", name="Verbind in Instellingen › Integraties")
         connect.wait_for(timeout=5000)
-        check("uitgelogd: lege lijst als sleepzone, met een regel naar Integraties, status rechtsboven",
-              page.locator("#who").inner_text() == "Niet ingelogd"
+        check("uitgelogd: lege lijst als sleepzone, met een regel naar Integraties, Niet ingelogd in de strook",
+              page.locator("#strip [data-go]").inner_text().endswith("Niet ingelogd")
               and page.get_by_text("Sleep video- of audiobestanden hierheen").count() == 1
               and page.get_by_role("button", name="Kies bestanden…").count() == 1 and page.get_by_role("button", name="Map volgen…").count() == 1)
         check("geen zijbalk en geen Voorkeuren meer in het venster", page.locator("aside, #settings, .nav").count() == 0)
+        check("geen eigen kopbalk; het tandwiel staat naast Wis afgeronde",
+              page.locator(".bar, h1, #status").count() == 0 and page.locator("#jobs header #clear + #gear").count() == 1
+              and page.locator("#gear").get_attribute("title") == "Instellingen")
         check("venstertitel zonder 'for Iconik'", page.title() == "Local Transcribe", page.title())
         connect.click()
-        page.locator("#status").click()
+        page.locator("#strip [data-go]").click()
         page.locator("#gear").click()
         page.wait_for_timeout(300)
-        check("de knop en de status openen Integraties, het tandwiel de laatste tab", opened == ["integrations", "integrations", None], opened)
+        check("de knop en het vak Niet ingelogd openen Integraties, het tandwiel de laatste tab", opened == ["integrations", "integrations", None], opened)
 
         # 2. Inloggen vanuit Instellingen › Integraties
         page.goto(BASE + "/settings-window?tab=integrations")
@@ -242,8 +245,8 @@ with sync_playwright() as p:
         check("inloggen vanuit Instellingen: ingelogd", logged_in())
         check("Iconik kreeg een geldige PKCE-uitwisseling", iconik["pkce_ok"] == 1 and not iconik["bad"], iconik)
         page.goto(BASE + "/")
-        page.get_by_text("Ingelogd bij Iconik").wait_for(timeout=5000)
-        check("het opdrachtenvenster toont de verbinding", page.locator("#dot.on").count() == 1)
+        page.get_by_text("Op afstand").wait_for(timeout=5000)
+        check("ingelogd: de strook toont Op afstand en geen vak Niet ingelogd", page.locator("#strip [data-go]").count() == 0)
 
         # 2b. Wat is er nieuw: na een update één keer vanzelf; Sluiten (of Escape) onthoudt de versie.
         check("verse installatie: geen Wat is er nieuw", page.locator(".sheet.news").count() == 0)
@@ -329,8 +332,8 @@ with sync_playwright() as p:
               and page.locator("#login").count() == 0)
         check("service account: nooit in config.json", SERVICE_TOKEN not in transcribe.CONFIG_PATH.read_text())
         page.goto(BASE + "/")
-        page.get_by_text("Service account", exact=True).wait_for(timeout=5000)
-        check("service account: het opdrachtenvenster toont de verbinding", page.locator("#dot.on").count() == 1)
+        page.get_by_text("Op afstand").wait_for(timeout=5000)
+        check("service account: ingelogd, geen vak Niet ingelogd", page.locator("#strip [data-go]").count() == 0)
         page.goto(BASE + "/settings-window?tab=integrations")
         page.locator("#logout").click()
         page.locator("#login").wait_for(timeout=5000)
@@ -1051,8 +1054,7 @@ with sync_playwright() as p:
         page.locator(".tag.source").first.wait_for(timeout=5000)
         tags = {page.locator(".job", has_text=t).locator(".tag.source").inner_text() for t in ("Uit het archief", "Uit de eerste")}
         check("twee Iconiks: elke opdracht toont bij welke Iconik hij hoort", tags == {"Archief", "Iconik"}, tags)
-        check("twee Iconiks: rechtsboven: ingelogd bij beide", page.locator("#who").inner_text() == "Ingelogd bij 2 Iconiks",
-              page.locator("#who").inner_text())
+        check("twee Iconiks: ingelogd bij beide, geen vak Niet ingelogd", page.locator("#strip [data-go]").count() == 0)
 
         # 13. + en − (stap 5f): een derde Iconik met de vraag om een naam en de melding dat meerdere omgevingen nog niet
         # echt getest zijn; − met "ook van deze Mac"; de knoppen uit Iconik halen alleen waar dat kan.
