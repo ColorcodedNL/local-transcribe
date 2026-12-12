@@ -50,7 +50,7 @@ A full job uses about 9 GB of memory at its peak, whatever the length. 16 GB is 
 
 Coming from **Local Transcribe for Iconik**: the new app asks once whether the old one may go to the Trash. Settings, the Iconik login, transcripts and corrections stay where they are. After installing a new `.dmg`, macOS asks for your keychain password when the app starts: choose **Always Allow**. With **Allow** it asks twice.
 
-The `.dmg` contains a step-by-step guide with screenshots in English and Dutch; the same guides are in [`docs/`](docs/).
+The guide, with screenshots, is online in [English](https://colorcodednl.github.io/local-transcribe/guide/en.html) and [Dutch](https://colorcodednl.github.io/local-transcribe/guide/nl.html). Its source is [`docs/guide/`](docs/guide/).
 
 ## Local files
 
