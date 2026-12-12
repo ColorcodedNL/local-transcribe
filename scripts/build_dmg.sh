@@ -29,7 +29,9 @@ if [ -z "$IDENTITY" ]; then
   echo "De app is ad hoc getekend: geen notarisatie, de dmg geeft een waarschuwing van Gatekeeper"
   NOTARIZE=0
 fi
-if [ "$NOTARIZE" = 1 ] && ! codesign -dv --verbose=2 "$APP" 2>&1 | grep -q "^Timestamp="; then
+# Eerst in een variabele: met pipefail breekt grep -q de pijp af en telt de SIGPIPE van codesign als fout.
+SIGNATURE="$(codesign -dv --verbose=2 "$APP" 2>&1)"
+if [ "$NOTARIZE" = 1 ] && ! grep -q "^Timestamp=" <<<"$SIGNATURE"; then
   echo "De app heeft geen tijdstempel van Apple (een testbuild). Bouw hem voor de release opnieuw:"
   echo "  RELEASE=1 bash scripts/build_bundle.sh && bash scripts/build_dmg.sh"
   exit 1
@@ -39,7 +41,7 @@ notarize() {   # $1: een zip of dmg. Wacht op Apple en stopt als het antwoord ni
   local result id
   result="$(xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait 2>&1)" || { echo "$result"; echo "Aanbieden bij Apple mislukt"; exit 1; }
   id="$(echo "$result" | sed -n 's/^ *id: //p' | head -1)"
-  if ! echo "$result" | grep -q "status: Accepted"; then
+  if ! grep -q "status: Accepted" <<<"$result"; then
     echo "$result" | tail -5
     echo "Apple keurde $1 af. Het verslag:"
     xcrun notarytool log "$id" --keychain-profile "$PROFILE" || true
