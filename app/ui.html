@@ -119,6 +119,10 @@ button.btn { font: inherit; padding: 4px 11px; border-radius: 5px; border: 1px s
 /* Lege lijst: een sleepzone die zonder Iconik werkt. */
 .zone { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px;
         border: 2px dashed var(--idle); border-radius: 12px; padding: 48px 24px; min-height: 340px; color: var(--muted); }
+/* De zone vult de rest van het venster, met rondom dezelfde marge als links en rechts (22px). */
+main:has(.zone), main:has(.zone) #jobs, #list:has(.zone) { display: flex; flex-direction: column; }
+main:has(.zone) { padding-bottom: 22px; }
+main:has(.zone) #jobs, #list:has(.zone), .zone { flex: 1; }
 .zone svg { width: 40px; height: 40px; fill: none; stroke: var(--idle); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .zone .et { font-size: 15px; font-weight: 600; color: var(--text); margin: 6px 0 0; }
 .zone p { margin: 0; max-width: 52ch; }
@@ -126,7 +130,7 @@ button.btn { font: inherit; padding: 4px 11px; border-radius: 5px; border: 1px s
 .zone .iconik { font-size: 12px; margin-top: 10px; }
 .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 14px; }
 /* Tijdens het slepen: een blauwe zone over de lijst. */
-#drop { position: fixed; left: 22px; right: 22px; top: 60px; bottom: 16px; z-index: 30; border: 2px dashed var(--accent); border-radius: 12px;
+#drop { position: fixed; inset: 22px; z-index: 30; border: 2px dashed var(--accent); border-radius: 12px;
         background: color-mix(in srgb, color-mix(in srgb, var(--window) 86%, var(--accent) 14%) 86%, transparent); display: flex; flex-direction: column; align-items: center;
         justify-content: center; gap: 8px; text-align: center; pointer-events: none; }
 #drop svg { width: 40px; height: 40px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
