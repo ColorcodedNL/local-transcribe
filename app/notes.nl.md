@@ -2,6 +2,22 @@ Wat er nieuw is per versie, in het Nederlands. De app toont dit na een update ("
 gelijk in het Engels; het Engelse stuk van een nieuwe versie is ook de tekst van de release op GitHub.
 Elke versie begint met een regel "# <versie>", nieuwste bovenaan. Daaronder: gewone tekst, "## Kopje" en regels met "- ".
 
+# 0.12.0
+
+Een nieuw icoon, updates van de hele app vanuit de app zelf, en als je wilt updates die zichzelf installeren.
+
+## Nieuw
+- Volledige updates installeer je nu vanuit de app. **Installeren** in de updatebalk, of **Local Transcribe › Zoek naar updates…**, laat zien wat er nieuw is, downloadt de update (vaak alleen het gewijzigde deel, een paar honderd KB in plaats van de hele app), controleert de handtekening, vervangt de app en start hem opnieuw. Updates zijn ondertekend met een eigen sleutel, bovenop de notarisatie van Apple.
+- **Instellingen › Algemeen › Updates automatisch installeren** (standaard uit). De app installeert een update dan zelf zodra er geen opdracht loopt en de rij leeg is, en start opnieuw. Het vinkje in het updatevenster is dezelfde instelling.
+- Een nieuw app-icoon. Op macOS 26 en nieuwer volgt het de stijl van het systeem (Liquid Glass), ook in donkere en getinte modus.
+
+## Veranderd
+- Het hoofdvenster heeft bovenaan geen eigen balk meer: het tandwiel voor de instellingen staat naast **Wis afgeronde**, en als je niet bij Iconik bent ingelogd, staat dat in de statusstrook onderaan.
+- Zonder opdrachten vult het sleepvlak het hele venster, met rondom dezelfde marge.
+
+## Goed om te weten
+- Deze versie komt nog via de `.dmg`. Vanaf de volgende versie gaan updates via de app zelf.
+
 # 0.11.0
 
 AV1-video speelt nu af in Refine, P2-kaarten en Avid MediaFiles worden als één opname getranscribeerd, en de app laat na een update zien wat er nieuw is.

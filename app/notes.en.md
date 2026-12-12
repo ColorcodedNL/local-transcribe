@@ -3,6 +3,22 @@ version is also the text of its release on GitHub (scripts/build_update.sh). Kee
 Each version starts with a line "# <version>", newest at the top. Under it: plain text, "## Heading" and "- " lines.
 Text between <!-- github --> and <!-- /github --> only goes on GitHub, not in the app (for example "take the .dmg below").
 
+# 0.12.0
+
+A new icon, updates of the whole app from inside the app, and if you like, updates that install themselves.<!-- github --> This is a full release: install the `.dmg` below. From 0.12 on the app updates itself, also for full releases.<!-- /github -->
+
+## New
+- Full updates now install from inside the app. **Install** in the update bar, or **Local Transcribe › Check for Updates…**, shows what is new, downloads the update (often only the changed part, a few hundred KB instead of the whole app), checks its signature, replaces the app and starts it again. Updates are signed with a key of our own, on top of Apple's notarization.
+- **Settings › General › Install updates automatically** (off by default). The app then installs an update by itself as soon as no job is running and the queue is empty, and starts again. The checkbox in the update window is the same setting.
+- A new app icon. On macOS 26 and later it follows the system look (Liquid Glass), also in dark and tinted mode.
+
+## Changed
+- The main window has no bar of its own at the top any more: the settings gear is next to **Clear finished**, and when you are not logged in to Iconik the status strip at the bottom says so.
+- With no jobs the drop area fills the whole window, with the same margin all around.
+
+## Good to know
+- This version still comes through the `.dmg`. From the next version on, updates go through the app itself.
+
 # 0.11.0
 
 AV1 video now plays in Refine, P2 cards and Avid MediaFiles are transcribed as one recording, and the app tells you what is new after an update.<!-- github --> This is a full release: install the `.dmg` below, a code update cannot carry the new ffmpeg.<!-- /github -->
