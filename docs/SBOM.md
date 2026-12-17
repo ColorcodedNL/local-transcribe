@@ -35,28 +35,28 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 ## Python packages (104)
 
 ```
-anyio==4.15.1
+anyio==4.16.0
 asteroid-filterbanks==0.4.0
-bottle==0.13.4
-certifi==2026.10.19
+bottle==0.13.5
+certifi==2026.11.20
 cffi==2.1.1
-charset-normalizer==3.5.2
-click==8.5.0
-cloudpickle==3.1.2
+charset-normalizer==3.5.3
+click==8.5.1
+cloudpickle==3.1.3
 colorlog==6.12.0
 contourpy==1.4.0
 cycler==0.12.1
 einops==0.8.2
-filelock==4.4.1
-fonttools==4.66.1
+filelock==4.6.1
+fonttools==4.69.1
 fsspec==2026.9.0
-googleapis-common-protos==1.75.5
+googleapis-common-protos==1.76.0
 h11==0.16.0
-hf-xet==1.7.0
-httpcore2==2.13.1
-httpx2==2.13.1
-huggingface-hub==2.2.0
-idna==3.20
+hf-xet==1.8.2
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface-hub==2.8.0
+idna==3.22
 jaraco.classes==3.4.0
 jaraco-context==6.1.2
 jaraco-functools==4.6.0
@@ -68,34 +68,34 @@ kiwisolver==1.5.1
 lightning==2.6.6
 lightning-utilities==0.15.3
 llvmlite==0.50.0
-markdown-it-py==4.2.0
+markdown-it-py==4.4.0
 markupsafe==3.0.4
 matplotlib==3.11.2
 mdurl==0.1.2
-mlx==0.32.3
-mlx-metal==0.32.3
+mlx==0.32.5
+mlx-metal==0.32.5
 mlx-whisper==0.4.3
-more-itertools==11.1.0
+more-itertools==11.2.1
 mpmath==1.3.0
-narwhals==2.26.0
+narwhals==2.31.0
 networkx==3.7
-numba==0.68.0
-numpy==2.5.3
-opentelemetry-api==1.45.2
-opentelemetry-exporter-http-transport==0.66b1
-opentelemetry-exporter-otlp==1.45.1
-opentelemetry-exporter-otlp-common==0.66b1
-opentelemetry-exporter-otlp-proto-common==1.45.1
-opentelemetry-exporter-otlp-proto-http==1.45.1
-opentelemetry-proto==1.45.1
-opentelemetry-sdk==1.45.2
-opentelemetry-semantic-conventions==0.66b2
+numba==0.68.1
+numpy==2.5.5
+opentelemetry-api==1.46.2
+opentelemetry-exporter-http-transport==0.67b2
+opentelemetry-exporter-otlp==1.46.2
+opentelemetry-exporter-otlp-common==0.67b2
+opentelemetry-exporter-otlp-proto-common==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2
+opentelemetry-proto==1.46.2
+opentelemetry-sdk==1.46.2
+opentelemetry-semantic-conventions==0.67b2
 optuna==5.0.0
-packaging==26.3
+packaging==26.4
 pandas==3.0.6
 pillow==13.0.0
 primePy==1.3
-protobuf==7.36.2
+protobuf==7.37.0
 proxy-tools==0.1.0
 pyannote-audio==4.0.7
 pyannote-core==6.0.1
@@ -103,7 +103,7 @@ pyannote-database==6.1.1
 pyannote-metrics==4.1
 pyannote-pipeline==4.0.0
 pyannoteai-sdk==0.4.0
-pycparser==3.1
+pycparser==3.12
 pynacl==1.6.2
 pyobjc-core==12.2.2
 pyobjc-framework-cocoa==12.2.2
@@ -111,13 +111,13 @@ pyobjc-framework-quartz==12.2.2
 pyobjc-framework-security==12.2.2
 pyobjc-framework-uniformtypeidentifiers==12.2.2
 pyobjc-framework-webkit==12.2.2
-pyparsing==3.3.3
+pyparsing==3.3.4
 python-dateutil==2.9.0.post0
 pytorch-lightning==2.6.6
 pytorch-metric-learning==2.9.0
 pywebview==6.2.1
-pyyaml==6.0.3
-regex==2026.9.29
+pyyaml==6.0.5
+regex==2026.12.10
 requests==2.34.2
 rich==15.0.0
 safetensors==0.8.0
@@ -127,7 +127,7 @@ setuptools==84.2.1
 six==1.17.0
 sortedcontainers==2.4.0
 sympy==1.14.0
-threadpoolctl==3.7.0
+threadpoolctl==3.8.0
 tiktoken==0.14.0
 torch==2.14.1
 torch-audiomentations==0.12.0
@@ -135,10 +135,10 @@ torch-pitch-shift==1.2.5
 torchaudio==2.11.0
 torchcodec==0.17.0
 torchmetrics==1.9.0
-tqdm==4.70.1
-truststore==0.10.4
+tqdm==4.70.2
+truststore==0.10.5
 typing-extensions==4.16.0
-urllib3==2.8.0
+urllib3==2.8.1
 ```
 
 Left out of the bundle on purpose (`LEAVE_OUT` in `scripts/build_python.sh`): grpcio, opentelemetry-exporter-otlp-proto-grpc, sqlalchemy, alembic, mako, pygments, aiohttp and its dependencies.
@@ -186,6 +186,7 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-12-09 | CVE-2026-107677 | FFmpeg 9.0.3, DASH demuxer | Not affected | Infinite loop on a crafted .mpd manifest. The DASH demuxer needs libxml2, which is not built in (`--disable-autodetect`) |
 | 2026-12-09 | OpenSSL advisory of 24 Nov 2026 (CVE-2026-84786, -84785, -107494, -121482), all Low | OpenSSL 3.5.9 | Not affected | DANE, QUIC and CMS CRL checking are not used by CPython's TLS client. Fixed in 3.5.10 with the rest |
 | 2026-12-09 | OpenSSL 3.5.10 | OpenSSL 3.5.10 | Fixed in 0.9.1 | uv's CPython 3.12.16 build now ships 3.5.10; closes the advisories of 10, 17 and 24 Nov 2026 |
+| 2026-12-17 | PyPI advisories, all 147 packages in `uv.lock`; OpenSSL, CPython, Expat, FFmpeg, dav1d and Sparkle | All | Not affected | No known vulnerabilities in the shipped versions; all native components are the newest fixed releases. Patch and minor updates taken in 0.13 anyway (numpy 2.5.5, mlx 0.32.5, cryptography 51.0.1, certifi, urllib3, huggingface-hub 2.8.0 and others); torch, pyannote and pyobjc wait for a release that measures them |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file
