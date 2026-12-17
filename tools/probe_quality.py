@@ -6,12 +6,15 @@ Leest alleen, schrijft niets naast de media en niets naar Iconik. Per clip:
 - per segment de tekst met wat Whisper er zelf over zegt: no_speech_prob, avg_logprob,
   compressieverhouding, temperatuur en de gemiddelde woordzekerheid;
 - wat de huidige filters van de app ermee zouden doen (zonder sprekerherkenning);
+- met --per-sentence: per zin de taal op alleen het geluid van die zin (gekozen uit de te verwachten
+  talen); opeenvolgende zinnen in een andere taal dan de clip gaan samen opnieuw door Whisper met die taal,
+  en de nieuwe tekst staat naast de oude;
 - met --names: dezelfde clip ook met de namen als prompt, één keer zoals Whisper het zelf doet
   (alleen het eerste venster van 30 s) en één keer met de namen vooraan in elk venster. Per naam
   hoe vaak die in de tekst staat.
 
 Gebruik (op de Mac, in de map van de repo):
-    uv run tools/probe_quality.py <bestand of map> [...] [--names "Naam1, Naam2"] [--seconds 600] [--json uit.json]
+    uv run tools/probe_quality.py <bestand of map> [...] [--names "Naam1, Naam2"] [--seconds 600] [--per-sentence] [--json uit.json]
 """
 
 import argparse
@@ -31,7 +34,8 @@ if OWN_FFMPEG.is_dir():  # de eigen build (met dav1d) als die er is, zoals in de
 import transcribe  # noqa: E402,F401  zet de delen van de app klaar
 from audio import load_audio_tracks  # noqa: E402
 from base import MEDIA_EXTENSIONS, SAMPLE_RATE  # noqa: E402
-from filters import MIN_CONFIDENCE, MIN_WORDS_OTHER_LANGUAGE, expected_languages, is_hallucination  # noqa: E402
+from filters import (MIN_CONFIDENCE, MIN_WORDS_OTHER_LANGUAGE, expected_languages, is_hallucination,  # noqa: E402
+                     split_sentences)
 import whisper_mlx  # noqa: E402
 
 PROMPT_ROOM = 223  # zoveel prompttokens laat Whisper toe (n_ctx // 2 - 1)
@@ -140,6 +144,79 @@ def slim(result):
             for s in result["segments"]]
 
 
+def sentence_language(model, samples, start, end):
+    """De taal van één stuk geluid: alle kansen van Whisper, en de beste uit de te verwachten talen
+    met zijn aandeel binnen die talen."""
+    import mlx.core as mx
+    from mlx_whisper.audio import N_FRAMES, log_mel_spectrogram, pad_or_trim
+    piece = samples[max(int(start * SAMPLE_RATE), 0): int(end * SAMPLE_RATE)]
+    mel = log_mel_spectrogram(piece, n_mels=model.dims.n_mels)
+    mel = pad_or_trim(mel, N_FRAMES, axis=-2).astype(mx.float16)
+    _, probabilities = model.detect_language(mel)
+    probabilities = {code: float(p) for code, p in probabilities.items()}
+    top = max(probabilities, key=probabilities.get)
+    expected = {code: probabilities.get(code, 0.0) for code in expected_languages()}
+    best = max(expected, key=expected.get)
+    share = expected[best] / max(sum(expected.values()), 1e-9)
+    return {"top": top, "top_kans": probabilities[top], "taal": best, "aandeel": share}
+
+
+def per_sentence(samples, model_path, language, result, args):
+    """Taal per zin, en de stukken in een andere taal opnieuw (zie de uitleg bovenaan)."""
+    model = model_for(model_path)
+    began = time.monotonic()
+    sentences = []
+    for segment in result["segments"]:
+        for words in split_sentences(segment.get("words") or []):
+            if words:
+                sentences.append({"start": words[0]["start"], "end": words[-1]["end"],
+                                  "tekst": "".join(w["word"] for w in words).strip()})
+    for sentence in sentences:
+        long_enough = sentence["end"] - sentence["start"] >= args.min_sentence
+        found = sentence_language(model, samples, sentence["start"] - 0.2, sentence["end"] + 0.2)
+        sentence.update(found, zelf=long_enough)
+    detect_seconds = time.monotonic() - began
+    # Te korte zinnen krijgen de taal van de vorige zin die lang genoeg was, anders van de volgende.
+    known = [s["taal"] if s["zelf"] else None for s in sentences]
+    for index, value in enumerate(known):
+        if value is None:
+            before = next((known[i] for i in range(index - 1, -1, -1) if sentences[i]["zelf"]), None)
+            after = next((known[i] for i in range(index + 1, len(known)) if sentences[i]["zelf"]), None)
+            known[index] = before or after or language
+    for sentence, value in zip(sentences, known):
+        sentence["gekozen"] = value
+    print(f"\n-- taal per zin   ({detect_seconds:.0f} s voor {len(sentences)} zinnen)")
+    for s in sentences:
+        mark = "" if s["gekozen"] == language else "  <=="
+        guess = f"{s['taal']} {s['aandeel']:.2f}" if s["zelf"] else f"({s['gekozen']}, te kort)"
+        print(f"  [{s['start']:7.2f}-{s['end']:7.2f}] {guess:16} top {s['top']} {s['top_kans']:.2f}  "
+              f"{s['tekst'][:80]}{mark}")
+    # Opeenvolgende zinnen in een andere taal: samen opnieuw.
+    runs, current = [], []
+    for s in sentences:
+        if s["gekozen"] != language and current and current[-1]["gekozen"] == s["gekozen"]:
+            current.append(s)
+            continue
+        if current:
+            runs.append(current)
+        current = [s] if s["gekozen"] != language else []
+    if current:
+        runs.append(current)
+    redone = []
+    for run_ in runs:
+        start, end, other = max(run_[0]["start"] - 0.3, 0.0), run_[-1]["end"] + 0.3, run_[0]["gekozen"]
+        began = time.monotonic()
+        new = whisper_mlx.transcribe(samples[int(start * SAMPLE_RATE): int(end * SAMPLE_RATE)], model_path, other)
+        whisper_mlx.clear_working_memory()
+        text = " ".join(seg["text"].strip() for seg in new["segments"]).strip()
+        old = " ".join(s["tekst"] for s in run_)
+        print(f"\n  opnieuw als {other} [{start:7.2f}-{end:7.2f}] ({time.monotonic() - began:.1f} s)")
+        print(f"    was:  {old}")
+        print(f"    nu:   {text}")
+        redone.append({"start": start, "end": end, "taal": other, "was": old, "nu": text})
+    return {"zinnen": sentences, "opnieuw": redone, "seconden_taal": detect_seconds}
+
+
 def probe(path, args, names):
     print(f"\n=== {path.name}")
     try:
@@ -175,6 +252,8 @@ def probe(path, args, names):
             print("  namen: " + ", ".join(f"{n} {c}x" for n, c in hits.items()))
         report["runs"][mode] = {"oordeel": judged, "namen": hits, "seconden": result["seconden"],
                                 "segmenten": slim(result)}
+        if mode == "geen" and args.per_sentence:
+            report["per_zin"] = per_sentence(samples, model_path, language, result, args)
     return report
 
 
@@ -184,6 +263,9 @@ def main():
     parser.add_argument("--names", default="", help="namen, met komma's ertussen")
     parser.add_argument("--seconds", type=float, default=600, help="hooguit zoveel seconden per clip (0: alles)")
     parser.add_argument("--language", default=None, help="vaste taal; zonder: herkennen zoals de app")
+    parser.add_argument("--per-sentence", action="store_true", help="taal per zin bepalen en afwijkende stukken opnieuw")
+    parser.add_argument("--min-sentence", type=float, default=1.5,
+                        help="kortere zinnen krijgen de taal van hun buren (seconden)")
     parser.add_argument("--model", default=whisper_mlx.DEFAULT_MODEL)
     parser.add_argument("--json", default=None, help="alles ook als JSON in dit bestand")
     args = parser.parse_args()
