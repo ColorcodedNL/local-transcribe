@@ -4,6 +4,8 @@
 # een testbestand mee, en test_audio_memory slaat zonder ffmpeg de helft over.
 name: tests
 on: [push, pull_request]
+permissions:
+  contents: read   # de tests lezen alleen; een gekaapte stap kan dan niets in de repo schrijven
 jobs:
   tests:
     runs-on: ubuntu-24.04

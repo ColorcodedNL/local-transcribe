@@ -2382,7 +2382,7 @@ def _transcribe(h, r):
     if parts[0] != "transcribe" or len(parts) > 2:
         return h.reply(404, "Niet gevonden.")
     given = parts[1] if len(parts) == 2 else r.first("key")
-    if given != settings["key"]:
+    if not given or not secrets.compare_digest(given.encode(), (settings["key"] or "").encode()):
         print("Geweigerd: verzoek zonder geldige sleutel.")
         return h.reply(403, "Geen geldige sleutel.")
     request = (split_ids(r.query.get("asset_ids", [])), split_ids(r.query.get("collection_ids", [])), r.first("lt_domain"))
