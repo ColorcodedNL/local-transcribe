@@ -61,6 +61,31 @@ def split_sentences(words):
     return sentences
 
 
+# Whisper zet in samenstellingen een spatie voor het koppelteken ("IP -adres", "Rotterdam -Zuid"):
+# het streepje begint een nieuw stuk tekst. Een los gedachtestreepje (" - ") blijft staan.
+GLUED_HYPHEN = re.compile(r"^ -\w")
+
+
+def join_hyphens(segments):
+    """Plakt "IP -adres" terug aan elkaar tot "IP-adres". Geeft het aantal herstelde woorden terug."""
+    fixed, previous = 0, None
+    for segment in segments:
+        words = segment.get("words") or []
+        changed = False
+        for index, word in enumerate(words):
+            text = word["word"]
+            following = words[index + 1]["word"] if index + 1 < len(words) else " "
+            glued = GLUED_HYPHEN.match(text) or (text == " -" and following[:1].isalnum())
+            if glued and previous is not None and previous["word"][-1:].isalnum():
+                word["word"] = text[1:]
+                fixed += 1
+                changed = True
+            previous = word
+        if changed:
+            segment["text"] = "".join(word["word"] for word in words)
+    return fixed
+
+
 def drop_repeats(pieces):
     """Haalt herhalingslussen weg: dezelfde zin vier keer of vaker achter elkaar.
 
