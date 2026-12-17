@@ -87,13 +87,16 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
         return result
 
     replaced, touched = 0, set()
-    for code, numbers in runs:
+    for number, (code, numbers) in enumerate(runs):
         run = [sentences[n] for n in numbers]
         start = max(run[0]["start"] - REDO_MARGIN, 0.0)
         end = run[-1]["end"] + REDO_MARGIN
         new = engine.transcribe(samples[int(start * SAMPLE_RATE): int(end * SAMPLE_RATE)], model, code)
-        words = [dict(w, start=w["start"] + start, end=w["end"] + start, language=code)
-                 for segment in new.get("segments") or [] for w in segment.get("words") or [] if w.get("word", "").strip()]
+        # Elk nieuw woord onthoudt uit welk segment van de nieuwe ronde het komt: de blokken volgen daarna de
+        # zinsindeling van de nieuwe ronde, niet die van de oude (vertaalde) tekst.
+        words = [dict(w, start=w["start"] + start, end=w["end"] + start, language=code, _group=(number, index))
+                 for index, segment in enumerate(new.get("segments") or [])
+                 for w in segment.get("words") or [] if w.get("word", "").strip()]
         for sentence, fresh in zip(run, place(run, words)):
             if not fresh:
                 continue   # niets op deze plek in de nieuwe ronde: de oude zin blijft
@@ -106,20 +109,46 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
     print(f"Talen:   {replaced} van {len(sentences)} zinnen vervangen")
     if not touched:
         return result
+    return dict(result, segments=rebuild(segments, sentences, touched))
 
-    # De segmenten opnieuw uit hun zinnen; een segment dat helemaal in een andere taal is, krijgt die taal.
-    rebuilt = [dict(segment) for segment in segments]
+
+def rebuild(segments, sentences, touched):
+    """De segmenten opnieuw: een onaangeroerd segment blijft zoals het was; in de rest vormen opeenvolgende woorden
+    van hetzelfde segment van de nieuwe ronde één segment, en de oude woorden die bleven één segment per oud segment.
+    Een segment dat helemaal in een andere taal is, krijgt die taal."""
     by_segment = {}
     for sentence in sentences:
-        by_segment.setdefault(sentence["segment"], []).extend(sentence["words"])
-    for index in sorted(touched):
-        words = by_segment[index]
-        segment = rebuilt[index]
-        segment["words"] = words
-        segment["text"] = "".join(w["word"] for w in words)
-        segment["start"] = min(segment.get("start", words[0]["start"]), words[0]["start"])
-        segment["end"] = max(segment.get("end", words[-1]["end"]), words[-1]["end"])
-        found_languages = {w.get("language") for w in words}
-        if len(found_languages) == 1 and None not in found_languages:
-            segment["language"] = found_languages.pop()
-    return dict(result, segments=rebuilt)
+        by_segment.setdefault(sentence["segment"], []).append(sentence)
+    out, current, key = [], [], None
+
+    def flush():
+        if not current:
+            return
+        words = [{k: v for k, v in w.items() if k != "_group"} for w in current]
+        old = key[0] == "oud"
+        segment = dict(segments[key[1]]) if old else {}
+        segment.update(words=words, text="".join(w["word"] for w in words),
+                       start=words[0]["start"], end=words[-1]["end"])
+        codes = {w.get("language") for w in words}
+        if len(codes) == 1 and None not in codes:
+            segment["language"] = codes.pop()
+        else:
+            segment.pop("language", None)
+        out.append(segment)
+        current.clear()
+
+    for index, segment in enumerate(segments):
+        if index not in touched:
+            flush()
+            key = None
+            out.append(segment)
+            continue
+        for sentence in by_segment.get(index, []):
+            for word in sentence["words"]:
+                group = ("nieuw", word["_group"]) if "_group" in word else ("oud", index)
+                if group != key:
+                    flush()
+                    key = group
+                current.append(word)
+    flush()
+    return out

@@ -116,9 +116,21 @@ check("opnieuw: het origineel is niet aangeraakt", "language" not in result()["s
 # --- nooit spraak kwijt: een zin waar de nieuwe ronde niets heeft, blijft ---
 half = Engine(redo={"segments": [{"words": [w(" Corn", 0.5, 1.2), w(" is", 1.2, 1.5), w(" great.", 1.5, 2.6)]}]})
 out = languages.per_sentence(result(), samples, half, "model", "nl")
-texts = "".join(x["word"] for x in out["segments"][1]["words"]).strip()
-check("geen verlies: de zin zonder nieuwe woorden houdt de oude tekst", texts == "Corn is great. Stijl hier.", texts)
-check("geen verlies: gemengd segment krijgt geen taal", "language" not in out["segments"][1])
+texts = [(s["text"].strip(), s.get("language")) for s in out["segments"]]
+check("geen verlies: de zin zonder nieuwe woorden houdt de oude tekst, als eigen segment zonder taal",
+      texts[1:3] == [("Corn is great.", "en"), ("Stijl hier.", None)] and len(texts) == 4, texts)
+
+# --- de blokken volgen de nieuwe ronde: een zin die Whisper eerst over twee segmenten verdeelde, wordt één ---
+split = {"language": "nl", "segments": [
+    {"start": 5.2, "end": 6.0, "text": " Korn", "words": [w(" Korn", 5.2, 6)]},
+    {"start": 6.0, "end": 8.0, "text": " is goed.", "words": [w(" is", 6, 7), w(" goed.", 7, 8)]},
+    {"start": 13.0, "end": 16.0, "text": "", "words": [w(" Terug", 13, 14), w(" in", 14, 15), w(" NL.", 15, 16)]}]}
+whole = Engine(redo={"segments": [{"words": [w(" Corn", 0.3, 1.0), w(" is", 1.0, 1.8), w(" great.", 1.8, 3.0)]}]})
+out = languages.per_sentence(split, samples, whole, "model", "nl")
+check("indeling: één segment uit de nieuwe ronde, de rest onaangeroerd",
+      [s["text"].strip() for s in out["segments"]] == ["Corn is great.", ""]
+      and out["segments"][1] is split["segments"][2] and "_group" not in out["segments"][0]["words"][0],
+      [s["text"] for s in out["segments"]])
 empty = Engine(redo={"segments": []})
 check("geen verlies: niets terug is alles houden", languages.per_sentence(result(), samples, empty, "model", "nl") == result())
 
