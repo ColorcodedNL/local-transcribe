@@ -148,13 +148,18 @@ const TEXT = {
     wCount: n => n === 1 ? "1 woord" : `${n} woorden`, wTagCase: "Aa", wTagCaseL: "hoofdlettergevoelig", wTagPart: "ook in woorden", wTagPartL: "ook midden in een langer woord",
     wNothing: "(weghalen)", wBy: who => `door ${who}`,
     wRemoved: (a, b) => `${a} → ${b} verwijderd.`, wUndo: "Ongedaan maken", wBad: "Vul een foute schrijfwijze in (hooguit 200 tekens).", wSame: "Fout en goed zijn hetzelfde: deze regel zou niets veranderen.",
-    wShare: "Delen", wShareSub: "Kies een map die alle Macs zien (Nextcloud, iCloud Drive, een netwerkschijf). Elke Mac die dezelfde map kiest, heeft dezelfde lijst; veranderingen van twee Macs tegelijk raken niet kwijt.",
+    wShare: "Delen", wShareSub: "Kies een map die alle Macs zien (Nextcloud, iCloud Drive, een netwerkschijf). Elke Mac die dezelfde map kiest, heeft dezelfde correctielijst en namen; veranderingen van twee Macs tegelijk raken niet kwijt.",
     wFolder: "Gedeelde map", wOnlyHere: "Alleen op deze Mac.", wChoose: "Kies een map…", wOtherFolder: "Andere map…", wStop: "Stop met delen",
     wStatus: {shared: "Gedeeld: de lijst in deze map geldt.", offline: "De map is nu niet te bereiken. De lijst van deze Mac geldt; bij de volgende keer wordt alles samengevoegd.",
               unreadable: "Het bestand in deze map is niet te lezen en blijft staan. De lijst van deze Mac geldt.", local: ""},
     wCsv: "CSV", wCsvHelp: "Om de lijst aan iemand te geven die de gedeelde map niet heeft. Kolommen: fout, goed, hoofdlettergevoelig (0/1), hele woorden (0/1). Komma of puntkomma.",
     wImport: "Importeer…", wExport: "Exporteer…", wExported: path => `Bewaard als ${path}.`,
     wImported: (a, c, s, k) => [a && `${a} toegevoegd`, c && `${c} veranderd`, s && `${s} stonden er al`, k && `${k} regels niet te lezen`].filter(Boolean).join(", ") + ".",
+    nTitle: "Namen", nSub: "Namen van mensen, merken en plaatsen zoals ze gespeld moeten worden. Hoort Whisper iets wat erop lijkt, dan doet het die zin nog een keer met die namen erbij, en houdt het de nieuwe versie alleen als de naam er dan goed in staat.",
+    nName: "Naam, bijvoorbeeld Anna de Vries", nNote: "Notitie (mag leeg), bijvoorbeeld presentator", nEmpty: "Nog geen namen. Vul hierboven een naam in, of importeer een CSV.",
+    nAdd: "Voeg naam toe", nSave: "Bewaar naam", nRemove: "Verwijder naam", nImport: "Importeer namen…", nExport: "Exporteer namen…",
+    nCount: n => n === 1 ? "1 naam" : `${n} namen`, nRemoved: a => `${a} verwijderd.`, nBad: "Vul een naam in (hooguit 100 tekens).",
+    nCsvHelp: "Kolommen: naam en eventueel een notitie. Komma of puntkomma. Een naam die er al is, blijft één regel.",
     soon: "Volgt in een volgende stap.",
     choices: {"premiere.english": {"en-us": "Amerikaans (en-us)", "en-gb": "Brits (en-gb)"}, "general.app_language": {auto: "Volg macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Volg de app", nl: "Nederlands", en: "English"},
               "files.transcript_place": {next: "Naast de media", folder: "In één map…"},
@@ -249,13 +254,18 @@ const TEXT = {
     wCount: n => n === 1 ? "1 word" : `${n} words`, wTagCase: "Aa", wTagCaseL: "match case", wTagPart: "inside words too", wTagPartL: "also inside a longer word",
     wNothing: "(remove)", wBy: who => `by ${who}`,
     wRemoved: (a, b) => `${a} → ${b} removed.`, wUndo: "Undo", wBad: "Fill in a wrong spelling (200 characters at most).", wSame: "Wrong and right are the same: this rule would change nothing.",
-    wShare: "Sharing", wShareSub: "Choose a folder every Mac can see (Nextcloud, iCloud Drive, a network drive). Every Mac that picks the same folder has the same list; changes from two Macs at once are not lost.",
+    wShare: "Sharing", wShareSub: "Choose a folder every Mac can see (Nextcloud, iCloud Drive, a network drive). Every Mac that picks the same folder has the same correction list and names; changes from two Macs at once are not lost.",
     wFolder: "Shared folder", wOnlyHere: "Only on this Mac.", wChoose: "Choose a folder…", wOtherFolder: "Other folder…", wStop: "Stop sharing",
     wStatus: {shared: "Shared: the list in this folder applies.", offline: "The folder cannot be reached right now. This Mac's list applies; everything is merged next time.",
               unreadable: "The file in this folder cannot be read and is left alone. This Mac's list applies.", local: ""},
     wCsv: "CSV", wCsvHelp: "To give the list to someone without the shared folder. Columns: wrong, right, match case (0/1), whole words (0/1). Comma or semicolon.",
     wImport: "Import…", wExport: "Export…", wExported: path => `Saved as ${path}.`,
     wImported: (a, c, s, k) => [a && `${a} added`, c && `${c} changed`, s && `${s} already there`, k && `${k} lines not readable`].filter(Boolean).join(", ") + ".",
+    nTitle: "Names", nSub: "Names of people, brands and places as they should be spelled. When Whisper hears something that looks like one, it does that sentence again with those names added, and only keeps the new version if the name is then spelled right.",
+    nName: "Name, for example Anna de Vries", nNote: "Note (optional), for example presenter", nEmpty: "No names yet. Fill in a name above, or import a CSV.",
+    nAdd: "Add name", nSave: "Save name", nRemove: "Remove name", nImport: "Import names…", nExport: "Export names…",
+    nCount: n => n === 1 ? "1 name" : `${n} names`, nRemoved: a => `${a} removed.`, nBad: "Fill in a name (100 characters at most).",
+    nCsvHelp: "Columns: name and optionally a note. Comma or semicolon. A name that is already there stays one line.",
     soon: "Follows in a next step.",
     choices: {"premiere.english": {"en-us": "American (en-us)", "en-gb": "British (en-gb)"}, "general.app_language": {auto: "Follow macOS", nl: "Nederlands", en: "English"}, "iconik.iconik_language": {"": "Follow the app", nl: "Nederlands", en: "English"},
               "files.transcript_place": {next: "Next to the media", folder: "In one folder…"},
@@ -719,7 +729,63 @@ function drawWords() {
     row(esc(T.wCsv), esc(T.wCsvHelp) + (ui.csvNote ? `<div>${esc(ui.csvNote)}</div>` : ""),
       `<button class="btn" id="wImport">${esc(T.wImport)}</button><button class="btn" id="wExport">${esc(T.wExport)}</button>`
       + `<input type="file" id="wFile" accept=".csv,.txt,text/csv,text/plain" hidden>`)];
-  return listBox + group(T.wShare, share, T.wShareSub);
+  return listBox + drawNames() + group(T.wShare, share, T.wShareSub);
+}
+
+// --- Woorden › Namen (names.py, via /names); ui.name: de naam die bewerkt wordt ---
+function drawNames() {
+  const list = (data.words && data.words.names) || [];
+  const editing = list.find(e => e.id === ui.name);
+  const draft = ui.nameDraft || (editing ? {name: editing.name, note: editing.note} : {name: "", note: ""});
+  const editor = `<div class="wedit">`
+    + `<input type="text" id="nName" maxlength="100" placeholder="${esc(T.nName)}" aria-label="${esc(T.nName)}" value="${esc(draft.name)}">`
+    + `<input type="text" id="nNote" maxlength="100" placeholder="${esc(T.nNote)}" aria-label="${esc(T.nNote)}" value="${esc(draft.note)}">`
+    + `<button class="btn primary" id="nAdd">${esc(editing ? T.nSave : T.nAdd)}</button>`
+    + (editing ? `<button class="btn" id="nNew">${esc(T.wNew)}</button>` : "")
+    + (ui.nameBad ? `<div class="err" style="flex-basis:100%">${esc(T.nBad)}</div>` : "") + `</div>`;
+  const rows = list.map(e => `<div class="wrow" data-name="${esc(e.id)}" aria-selected="${e.id === ui.name}">`
+    + `<div class="w">${esc(e.name)}${e.note ? ` <span class="state">${esc(e.note)}</span>` : ""}</div>`
+    + (e.by ? `<span class="by">${esc(T.wBy(e.by))}</span>` : "")
+    + (e.id === ui.name ? `<button class="btn" id="nRemove">${esc(T.nRemove)}</button>` : "") + `</div>`).join("");
+  const note = ui.nameNote ? `<div class="wtools"><span class="state">${esc(ui.nameNote.text)}</span>`
+    + (ui.nameNote.undo ? ` <button class="link" id="nUndo">${esc(T.wUndo)}</button>` : "") + `</div>` : "";
+  const tools = `<div class="wtools"><span class="state grow">${esc(T.nCount(list.length))}</span>`
+    + `<button class="btn" id="nImport">${esc(T.nImport)}</button><button class="btn" id="nExport">${esc(T.nExport)}</button>`
+    + `<input type="file" id="nFile" accept=".csv,.txt,text/csv,text/plain" hidden></div>`
+    + `<div class="wtools"><span class="state">${esc(T.nCsvHelp)}${ui.nameCsv ? " " + esc(ui.nameCsv) : ""}</span></div>`;
+  return `<div class="gh">${esc(T.nTitle)}</div><div class="gsub">${esc(T.nSub)}</div><div class="grp">${editor}`
+    + `<div class="wlist" id="nList">${rows || `<div class="wrow"><span class="state">${esc(T.nEmpty)}</span></div>`}</div>${tools}${note}</div>`;
+}
+async function namesCall(path, body) {
+  const r = await post(path, body).catch(() => ({ok: false}));
+  if (r.names && data.words) data.words = {...data.words, names: r.names, names_status: r.names_status};
+  return r;
+}
+async function saveName() {
+  const d = {name: $("nName").value, note: $("nNote").value};
+  if (!d.name.trim()) { ui.nameBad = true; ui.nameDraft = d; draw(); $("nName").focus(); return; }
+  const r = await namesCall("/names/save", ui.name ? {...d, id: ui.name} : d);
+  if (!r.ok) { ui.nameBad = true; ui.nameDraft = d; draw(); return; }
+  ui.nameBad = false; ui.nameDraft = null; ui.name = ""; ui.nameNote = null;
+  draw();
+  const row = document.querySelector(`[data-name="${CSS.escape(r.entry.id)}"]`);
+  if (row) row.scrollIntoView({block: "nearest"});
+  $("nName").focus();
+}
+async function removeName() {
+  const gone = ((data.words && data.words.names) || []).find(e => e.id === ui.name);
+  if (!gone) return;
+  const r = await namesCall("/names/delete", {id: gone.id});
+  ui.name = ""; ui.nameDraft = null;
+  ui.nameNote = r.ok ? {text: T.nRemoved(gone.name), undo: gone} : null;
+  draw();
+}
+async function importNames(file) {
+  const text = await file.text().catch(() => null);
+  if (text === null) return;
+  const r = await namesCall("/names/import", {csv: text});
+  ui.nameCsv = r.ok ? T.wImported(r.added, r.changed, r.same, r.skipped_count) : T.failed;
+  draw();
 }
 
 function wordDraft() {
@@ -727,7 +793,7 @@ function wordDraft() {
 }
 async function wordsCall(path, body) {
   const r = await post(path, body).catch(() => ({ok: false}));
-  if (r.entries) data.words = {entries: r.entries, folder: r.folder, status: r.status};
+  if (r.entries) data.words = {...(data.words || {}), entries: r.entries, folder: r.folder, status: r.status};
   return r;
 }
 async function saveWord() {
@@ -783,12 +849,15 @@ function draw() {
 async function load(tab) {
   if (!DRAW[tab]) return;
   if (tab === "words") {   // geen instellingen uit het schema: de lijst zelf (en zo de laatste stand van de gedeelde map)
-    const w = await fetch("/words").then(r => r.ok ? r.json() : null).catch(() => null);
-    if (!w || tab !== current) return;
+    const [w0, n] = await Promise.all([fetch("/words"), fetch("/names")].map(p => p.then(r => r.ok ? r.json() : null).catch(() => null)));
+    if (!w0 || !n || tab !== current) return;
+    const w = {...w0, names: n.names, names_status: n.names_status};
     if (data.words && JSON.stringify(w) === JSON.stringify(data.words)) return;   // niets veranderd: niet opnieuw tekenen (scroll en focus blijven)
     if ($("wWrong") && ($("wWrong").value || $("wRight").value)) ui.wordDraft = wordDraft();   // half ingevuld: blijft staan
     data = {settings: [], values: {}, extra: {}, words: w};
     if (ui.word && !w.entries.some(e => e.id === ui.word)) { ui.word = ""; ui.wordDraft = null; }
+    if ($("nName") && ($("nName").value || $("nNote").value)) ui.nameDraft = {name: $("nName").value, note: $("nNote").value};
+    if (ui.name && !w.names.some(e => e.id === ui.name)) { ui.name = ""; ui.nameDraft = null; }
     draw();
     return;
   }
@@ -823,6 +892,7 @@ function valueOf(el) {
 document.addEventListener("change", e => {
   const el = e.target;
   if (el.id === "wFile") { if (el.files && el.files[0]) importWords(el.files[0]); el.value = ""; return; }
+  if (el.id === "nFile") { if (el.files && el.files[0]) importNames(el.files[0]); el.value = ""; return; }
   if (el.id === "loginOn") { fetch("/login-item?value=" + (el.checked ? "on" : "off"), {method: "POST", headers: HDR}).then(() => load(current)); return; }
   if (el.dataset && el.dataset.sub) {
     fetch(`/folders/watch?path=${encodeURIComponent(el.dataset.sub)}&on=1&subfolders=${el.checked ? 1 : 0}`, {method: "POST", headers: HDR}).then(() => load(current));
@@ -841,6 +911,8 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("keydown", e => {
   if ((e.target.id === "wWrong" || e.target.id === "wRight") && e.key === "Enter") { e.preventDefault(); saveWord(); return; }
+  if ((e.target.id === "nName" || e.target.id === "nNote") && e.key === "Enter") { e.preventDefault(); saveName(); return; }
+  if ((e.target.id === "nName" || e.target.id === "nNote") && e.key === "Escape") { ui.name = ""; ui.nameDraft = null; ui.nameBad = false; draw(); $(e.target.id).focus(); return; }
   if ((e.target.id === "wWrong" || e.target.id === "wRight" || e.target.id === "wFilter") && e.key === "Escape") {
     if (e.target.id === "wFilter") ui.wordFilter = "";
     ui.word = ""; ui.wordDraft = null; ui.wordBad = false; draw(); $(e.target.id).focus(); return;
@@ -885,11 +957,21 @@ document.addEventListener("click", async e => {
   else if (id === "wNew") { ui.word = ""; ui.wordDraft = null; ui.wordBad = false; draw(); $("wWrong").focus(); }
   else if (id === "wRemove") removeWord();
   else if (id === "wUndo") undoRemove();
-  else if (id === "wFolder") { ui.csvNote = ""; await wordsCall("/words/folder"); draw(); }
-  else if (id === "wStop") { await wordsCall("/words/folder", {clear: true}); draw(); }
+  else if (id === "wFolder") { ui.csvNote = ""; await wordsCall("/words/folder"); draw(); data.words = null; load(current); }   // de namen uit de nieuwe map
+  else if (id === "wStop") { await wordsCall("/words/folder", {clear: true}); draw(); data.words = null; load(current); }
   else if (id === "wImport") $("wFile").click();
   else if (id === "wExport") { const r = await post("/words/export").catch(() => ({ok: false})); ui.csvNote = r.ok ? T.wExported(r.path) : r.cancelled ? "" : T.failed; draw(); }
   else if (e.target.closest("[data-word]") && e.target.closest("[data-word]").dataset.word) pickWord(e.target.closest("[data-word]").dataset.word);
+  else if (id === "nAdd") saveName();
+  else if (id === "nNew") { ui.name = ""; ui.nameDraft = null; ui.nameBad = false; draw(); $("nName").focus(); }
+  else if (id === "nRemove") removeName();
+  else if (id === "nUndo") { const e2 = ui.nameNote && ui.nameNote.undo; if (e2) await namesCall("/names/save", {id: e2.id, name: e2.name, note: e2.note}); ui.nameNote = null; draw(); }
+  else if (id === "nImport") $("nFile").click();
+  else if (id === "nExport") { const r = await post("/names/export").catch(() => ({ok: false})); ui.nameCsv = r.ok ? T.wExported(r.path) : r.cancelled ? "" : T.failed; draw(); }
+  else if (e.target.closest("[data-name]") && e.target.closest("[data-name]").dataset.name) {
+    const pick = e.target.closest("[data-name]").dataset.name;
+    ui.name = ui.name === pick ? "" : pick; ui.nameDraft = null; ui.nameBad = false; draw(); if (ui.name) $("nName").focus();
+  }
   else if (id === "chooseTranscriptFolder") { await fetch("/files/folder", {method: "POST", headers: HDR}); load(current); }
   else if (id === "chooseSubtitleFolder") { await fetch("/files/folder?for=subtitles", {method: "POST", headers: HDR}); load(current); }
   else if (id === "addFolder") { await fetch("/folders/choose", {method: "POST", headers: HDR}); load(current); }

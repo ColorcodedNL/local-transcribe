@@ -78,6 +78,8 @@ EXPECTED = {
     "/refine/originals/clear": (P, True, True, "window"), "/refine/originals/remove": (P, True, True, "window"),
     "/words": (W, True, False, "window"),
     **{f"/words/{a}": (P, True, True, "window") for a in ("save", "delete", "import", "export", "folder")},
+    "/names": (W, True, False, "window"),
+    **{f"/names/{a}": (P, True, True, "window") for a in ("save", "delete", "import", "export")},
     "/refine/view": (W, True, False, "window"), "/refine/chunk": (W, True, False, "window"),
     "/refine/waves": (W, True, False, "window"), "/refine/draft": (P, True, True, "window"),
     "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"), "/refine/restore": (P, True, True, "window"),

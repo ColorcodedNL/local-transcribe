@@ -881,9 +881,9 @@ with sync_playwright() as p:
         words = page.locator('[data-panel="words"]')
         words.get_by_text("Nog geen woorden").wait_for(timeout=5000)
         wrong, right = words.get_by_label("Fout, bijvoorbeeld Kafee"), words.get_by_label("Goed, bijvoorbeeld Café")
-        words.get_by_role("button", name="Voeg toe").click()
+        words.get_by_role("button", name="Voeg toe", exact=True).click()
         words.get_by_text("Vul een foute schrijfwijze in").wait_for(timeout=5000)
-        wrong.fill("Kafee"); right.fill("Kafee"); words.get_by_role("button", name="Voeg toe").click()
+        wrong.fill("Kafee"); right.fill("Kafee"); words.get_by_role("button", name="Voeg toe", exact=True).click()
         words.get_by_text("Fout en goed zijn hetzelfde").wait_for(timeout=5000)
         check("Woorden: fout gelijk aan goed wordt niet bewaard", not serve.words.rules())
         wrong.fill(""); right.fill("")
@@ -894,13 +894,13 @@ with sync_playwright() as p:
               serve.words.rules())
         check("Woorden: het veld is weer leeg voor de volgende", wrong.input_value() == "" and wrong.evaluate("e => e === document.activeElement"))
         wrong.fill("panenka"); right.fill("Panenka"); words.get_by_label("Hoofdlettergevoelig").check()
-        words.get_by_role("button", name="Voeg toe").click()
+        words.get_by_role("button", name="Voeg toe", exact=True).click()
         words.locator("[data-word]", has_text="panenka").wait_for(timeout=5000)
         check("Woorden: hoofdlettergevoelig als label", words.locator("[data-word]", has_text="panenka").locator(".tag").inner_text() == "Aa")
         words.locator("[data-word]", has_text="Kafee").click()
         check("Woorden: klikken zet de regel in de velden", wrong.input_value() == "Kafee" and right.input_value() == "Café"
-              and words.get_by_role("button", name="Bewaar").is_visible())
-        right.fill("Café!"); words.get_by_role("button", name="Bewaar").click()
+              and words.get_by_role("button", name="Bewaar", exact=True).is_visible())
+        right.fill("Café!"); words.get_by_role("button", name="Bewaar", exact=True).click()
         words.locator("[data-word]", has_text="Café!").wait_for(timeout=5000)
         check("Woorden: bewerken verandert dezelfde regel", len(serve.words.rules()) == 2
               and {e.right for e in serve.words.rules()} == {"Café!", "Panenka"}, serve.words.rules())
@@ -909,9 +909,9 @@ with sync_playwright() as p:
         check("Woorden: zoeken in de lijst", words.locator("[data-word]").count() == 1 and words.get_by_label("Zoek in de lijst").input_value() == "pan")
         words.get_by_label("Zoek in de lijst").press("Escape")
         words.locator("[data-word]", has_text="panenka").click()
-        check("Woorden: Verwijder staat in de gekozen regel", words.locator("[data-word]", has_text="panenka").get_by_role("button", name="Verwijder").is_visible()
-              and words.get_by_role("button", name="Verwijder").count() == 1)
-        words.get_by_role("button", name="Verwijder").click()
+        check("Woorden: Verwijder staat in de gekozen regel", words.locator("[data-word]", has_text="panenka").get_by_role("button", name="Verwijder", exact=True).is_visible()
+              and words.get_by_role("button", name="Verwijder", exact=True).count() == 1)
+        words.get_by_role("button", name="Verwijder", exact=True).click()
         words.get_by_text("panenka → Panenka verwijderd.").wait_for(timeout=5000)
         check("Woorden: verwijderd", [e.wrong for e in serve.words.rules()] == ["Kafee"])
         words.get_by_role("button", name="Ongedaan maken").click()
@@ -923,7 +923,7 @@ with sync_playwright() as p:
         check("Woorden: CSV importeren", len(serve.words.rules()) == 3)
         exported = TMP / "lijst-uit.csv"
         serve.save_hook = lambda folder, name: str(exported)
-        words.get_by_role("button", name="Exporteer…").click()
+        words.get_by_role("button", name="Exporteer…", exact=True).click()
         words.get_by_text("Bewaard als").wait_for(timeout=5000)
         check("Woorden: CSV exporteren", exported.read_text(encoding="utf-8-sig").splitlines()[0] == "wrong,right,match_case,whole_words"
               and len(exported.read_text(encoding="utf-8-sig").splitlines()) == 4)
@@ -947,6 +947,43 @@ with sync_playwright() as p:
         serve.words.save({"wrong": "Tjar", "right": "Dchar"})   # zoals Voeg toe in Refine: een ander venster
         words.locator("[data-word]", has_text="Tjar").wait_for(timeout=5000)
         check("Woorden: een regel uit Refine verschijnt zonder van venster te wisselen", words.locator("[data-word]").count() == 5)
+
+        # 10c. Namen (de namenlijst) in hetzelfde tabblad: toevoegen, bewerken, verwijderen en terugzetten, CSV.
+        namelist = serve.refine.NAMES
+        words.get_by_text("Nog geen namen").wait_for(timeout=5000)
+        person, remark = words.get_by_label("Naam, bijvoorbeeld Anna de Vries"), words.get_by_label("Notitie (mag leeg), bijvoorbeeld presentator")
+        words.get_by_role("button", name="Voeg naam toe").click()
+        words.get_by_text("Vul een naam in").wait_for(timeout=5000)
+        check("Namen: leeg wordt niet bewaard", not namelist.names())
+        person.fill("Anna de Vries"); remark.fill("presentator"); remark.press("Enter")
+        words.locator("[data-name]", has_text="Anna de Vries").wait_for(timeout=5000)
+        check("Namen: Enter bewaart, met notitie", [(e.name, e.note) for e in namelist.entries() if not e.deleted] == [("Anna de Vries", "presentator")])
+        check("Namen: de correctielijst blijft zoals hij was", len(serve.words.rules()) == 5)
+        person.fill("Bakkerij Smit"); words.get_by_role("button", name="Voeg naam toe").click()
+        words.locator("[data-name]", has_text="Bakkerij Smit").wait_for(timeout=5000)
+        words.locator("[data-name]", has_text="Anna de Vries").click()
+        check("Namen: klikken zet de naam in de velden", person.input_value() == "Anna de Vries" and remark.input_value() == "presentator")
+        person.fill("Anna de Vries-Jansen"); words.get_by_role("button", name="Bewaar naam").click()
+        words.locator("[data-name]", has_text="Anna de Vries-Jansen").wait_for(timeout=5000)
+        check("Namen: bewerken verandert dezelfde naam", sorted(namelist.names()) == ["Anna de Vries-Jansen", "Bakkerij Smit"], namelist.names())
+        words.locator("[data-name]", has_text="Bakkerij Smit").click()
+        words.get_by_role("button", name="Verwijder naam").click()
+        words.get_by_text("Bakkerij Smit verwijderd.").wait_for(timeout=5000)
+        check("Namen: verwijderd", namelist.names() == ["Anna de Vries-Jansen"])
+        words.get_by_role("button", name="Ongedaan maken").click()
+        words.locator("[data-name]", has_text="Bakkerij Smit").wait_for(timeout=5000)
+        check("Namen: terugzetten na verwijderen", sorted(namelist.names()) == ["Anna de Vries-Jansen", "Bakkerij Smit"])
+        words.locator("#nFile").set_input_files(files=[{"name": "namen.csv", "mimeType": "text/csv",
+                                                        "buffer": "naam;notitie\nPiet Pieterse;verslaggever\nBakkerij Smit;\n".encode()}])
+        words.locator("[data-name]", has_text="Piet Pieterse").wait_for(timeout=5000)
+        check("Namen: CSV importeren", sorted(namelist.names()) == ["Anna de Vries-Jansen", "Bakkerij Smit", "Piet Pieterse"], namelist.names())
+        exported = TMP / "namen-uit.csv"
+        serve.save_hook = lambda folder, name: str(exported)
+        words.get_by_role("button", name="Exporteer namen…").click()
+        words.get_by_text("namen-uit.csv").wait_for(timeout=5000)
+        check("Namen: CSV exporteren", exported.read_text(encoding="utf-8-sig").splitlines()[0] == "name,note"
+              and len(exported.read_text(encoding="utf-8-sig").splitlines()) == 4)
+        serve.save_hook = None
 
         # 11. Instellingen, Integraties: Iconik in de lijst, op afstand en automatisch, uit- en inloggen, − en +.
         # De opdrachten uit stap 5 staan nog in de rij (hier draait geen werker); met iets in de rij weigert de app

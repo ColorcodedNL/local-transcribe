@@ -27,6 +27,7 @@ import base as appbase   # (base is hier ook de naam van een bestand zonder exte
 import connectors
 import system
 import transcript as tmodel
+import names
 import vocabulary
 
 CHUNK_SECONDS = 6
@@ -590,6 +591,9 @@ DRAFTS_DIR = appbase.SUPPORT_DIR / "refine"
 # De correctielijst van deze Mac (en zo nodig de gedeelde map): Instellingen › Woorden, de pipeline en Refine.
 WORDS = vocabulary.Store(appbase.SUPPORT_DIR / "words.json", lambda: settings.get("refine.words_folder"),
                          system.computer_name)
+# De namenlijst (names.py): dezelfde gedeelde map; de pipeline stuurt Whisper er per zin mee.
+NAMES = names.Store(appbase.SUPPORT_DIR / "names.json", lambda: settings.get("refine.words_folder"),
+                    system.computer_name)
 DRAFT_LIMIT = 50 * 1024 * 1024
 
 

@@ -43,6 +43,7 @@ import local_files
 import notes
 import transcribe
 import updater
+import names
 import vocabulary
 import worker as remote
 from transcribe import Problem
@@ -2484,6 +2485,58 @@ def _words_export(h, r):
         return h.reply_json({"ok": False, "cancelled": True})
     try:
         Path(path).write_text(vocabulary.to_csv(words.entries()), encoding="utf-8-sig")
+    except OSError as error:
+        return h.reply_json({"ok": False, "error": "write", "detail": str(error)})
+    return h.reply_json({"ok": True, "path": path})
+
+
+# --- Woorden › Namen: de namenlijst (names.py), dezelfde gedeelde map als de correctielijst ---
+
+def names_state():
+    entries = refine.NAMES.entries()
+    return {"names": [names.to_dict(e) for e in names.active(entries)], "names_status": refine.NAMES.status}
+
+
+@route("/names", errors="json")
+def _names(h, r):
+    return h.reply_json(names_state())
+
+
+@route("/names/save", protected=True, errors="json")
+def _names_save(h, r):
+    data = json_body(r)
+    entry = refine.NAMES.save(data) if data is not None else None
+    if entry is None:
+        return h.reply_json({"ok": False, "error": "entry"})
+    return h.reply_json({"ok": True, "entry": names.to_dict(entry), **names_state()})
+
+
+@route("/names/delete", protected=True, errors="json")
+def _names_delete(h, r):
+    data = json_body(r) or {}
+    found = isinstance(data.get("id"), str) and refine.NAMES.delete(data["id"])
+    return h.reply_json({"ok": bool(found), **names_state()})
+
+
+@route("/names/import", protected=True, errors="json")
+def _names_import(h, r):
+    data = json_body(r, limit=4 * 1024 * 1024)
+    if data is None or not isinstance(data.get("csv"), str):
+        return h.reply_json({"ok": False, "error": "csv"})
+    rows, skipped = names.from_csv(data["csv"])
+    added, changed, same = refine.NAMES.add_many(rows)
+    return h.reply_json({"ok": True, "added": added, "changed": changed, "same": same, "skipped": skipped[:20],
+                         "skipped_count": len(skipped), **names_state()})
+
+
+@route("/names/export", protected=True, errors="json")
+def _names_export(h, r):
+    name = transcribe.L("namenlijst.csv", "names.csv")
+    path = save_hook(str(Path.home() / "Desktop"), name) if save_hook else None
+    if not path:
+        return h.reply_json({"ok": False, "cancelled": True})
+    try:
+        Path(path).write_text(names.to_csv(refine.NAMES.entries()), encoding="utf-8-sig")
     except OSError as error:
         return h.reply_json({"ok": False, "error": "write", "detail": str(error)})
     return h.reply_json({"ok": True, "path": path})

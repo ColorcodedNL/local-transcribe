@@ -152,6 +152,16 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
             result = languages.per_sentence(result, samples, engine, model_path, language)
         except Exception as error:   # dan het gewone resultaat, zoals voor 0.13
             print(f"Talen:   per zin lukte niet ({type(error).__name__}: {error}), één taal voor alles")
+    try:
+        wanted = refine.NAMES.names()
+    except Exception as error:   # de lijst is niet te lezen: dan zonder namen
+        wanted = []
+        print(f"Namen:   lijst niet te lezen ({type(error).__name__}: {error})")
+    if wanted:
+        try:
+            result = languages.with_names(result, samples, engine, model_path, language, wanted)
+        except Exception as error:   # dan zoals Whisper het eerst hoorde
+            print(f"Namen:   opnieuw met namen lukte niet ({type(error).__name__}: {error})")
     glued = filters.join_hyphens(result["segments"])
     if glued:
         print(f"Koppeltekens: {glued} samenstellingen aan elkaar gezet")

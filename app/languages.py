@@ -17,7 +17,8 @@ interview; het verschil zit in de hoeveelheid spraak. Daarom drie regels:
 3. Heeft de nieuwe ronde voor een zin minder dan de helft van de woorden, dan blijft de oude zin staan.
 """
 from base import SAMPLE_RATE, print  # noqa: F401
-from filters import expected_languages, split_sentences
+from filters import expected_languages, is_loop, split_sentences
+import names
 
 MIN_CERTAINTY = 0.8   # vanaf deze kans telt de eigen taal van een zin
 DETECT_MARGIN = 0.2   # seconden extra geluid rond een zin bij het bepalen van de taal
@@ -138,6 +139,50 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
     if skipped:
         print(f"Talen:   {skipped} korte wissel(s) overgeslagen, minder dan {MIN_SPEECH:.0f} s zekere spraak")
     print(f"Talen:   {replaced} van {len(sentences)} zinnen vervangen")
+    if not touched:
+        return result
+    return dict(result, segments=rebuild(segments, sentences, touched))
+
+
+def with_names(result, samples, engine, model, language, wanted):
+    """Zinnen waarin iets op een naam uit de namenlijst lijkt, nog een keer door Whisper met alleen die namen als
+    prompt (names.candidates). De nieuwe versie telt alleen als een van die namen er nu in staat, er niet minder
+    dan de helft van de woorden over is, Whisper de prompt niet als tekst teruggaf en het geen lus werd; anders
+    blijft de oude zin. Geeft het resultaat terug (een nieuw dict als er iets veranderde)."""
+    if not wanted:
+        return result
+    segments = result.get("segments") or []
+    sentences = sentences_of(segments)
+    touched, tried, kept = set(), 0, []
+    for number, sentence in enumerate(sentences):
+        old = [w for w in sentence["words"] if w["word"].strip()]
+        found = names.candidates([w["word"] for w in old], wanted)
+        if not found:
+            continue
+        tried += 1
+        code = old[0].get("language") if old else None
+        start = max(sentence["start"] - REDO_MARGIN, 0.0)
+        end = sentence["end"] + REDO_MARGIN
+        prompt = ", ".join(found) + "."
+        new = engine.transcribe(samples[int(start * SAMPLE_RATE): int(end * SAMPLE_RATE)], model, code or language,
+                                prompt=prompt)
+        parts = new.get("segments") or []
+        fresh = [dict(w, start=w["start"] + start, end=w["end"] + start, _group=("naam", number, index),
+                      **({"language": code} if code else {}))
+                 for index, segment in enumerate(parts) for w in segment.get("words") or [] if w.get("word", "").strip()]
+        text = "".join(w["word"] for w in fresh)
+        right = [n for n in found if names.present(text, n)]
+        if (not right or len(fresh) * 2 < len(old) or len(fresh) > 2 * len(old) + 3
+                or (len(found) > 1 and names.present(text, ", ".join(found))) or is_loop(parts)):
+            continue
+        if not fresh[0]["word"].startswith(" "):
+            fresh[0] = dict(fresh[0], word=" " + fresh[0]["word"])
+        sentence["words"] = fresh
+        touched.add(sentence["segment"])
+        kept.append(", ".join(right))
+    if tried:
+        print(f"Namen:   {tried} zinnen opnieuw met namen, {len(kept)} verbeterd"
+              + (f" ({'; '.join(kept[:10])})" if kept else ""))
     if not touched:
         return result
     return dict(result, segments=rebuild(segments, sentences, touched))
