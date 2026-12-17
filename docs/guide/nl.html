@@ -42,6 +42,11 @@
 <li>alleen materiaal dat je mag delen. We gebruiken het alleen om te testen en verwijderen het daarna.</li>
 </ul>
 
+<h3>Meer talen in één opname</h3>
+<p>Spreekt iemand in een Nederlandse opname een stuk Engels, dan blijft dat Engels. De app kijkt na het transcriberen per zin welke taal er gesproken wordt, gekozen uit <b>Te verwachten talen</b> (Instellingen › Transcriptie, standaard Nederlands en Engels), en doet een stuk in de andere taal nog een keer in die taal. Zonder dit zou Whisper het Engels naar Nederlands vertalen. Dit werkt als de gesproken taal op <b>Herken per opdracht</b> staat en je twee of meer talen verwacht.</p>
+<p>De app wisselt pas bij genoeg spraak waar hij zeker van is: een losse "yeah" in een Nederlands gesprek blijft gewoon staan. In Refine staat elke taal op een eigen spoor op de tijdlijn. Wat je bewaart blijft één transcript; elk blok weet zelf in welke taal het is.</p>
+<figure class="shot"><picture><source srcset="images/nl/refine-languages-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/nl/refine-languages.webp" alt="" loading="lazy"></picture></figure>
+
 <h2>Installeren</h2>
 <p>Open het installatiebestand (dmg) en sleep <b>Local Transcribe</b> naar <b>Programma's</b>. Deze handleiding vind je in de app onder <b>Help › Handleiding Local Transcribe</b> (Cmd+?).</p>
 <figure class="shot mini"><img src="images/dmg-contents.webp" style="width:480px" alt=""></figure>
@@ -121,6 +126,15 @@
 <li>De hele lijst staat in Instellingen › Woorden.</li>
 </ul>
 <figure class="shot"><picture><source srcset="images/nl/refine-word-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/nl/refine-word.webp" alt="" loading="lazy"></picture></figure>
+<h3>De namenlijst</h3>
+<p>Namen van mensen, merken en plaatsen spelt Whisper vaak net anders. Zet ze in de namenlijst (Instellingen › Woorden, onder de correctielijst), zoals ze gespeld moeten worden, eventueel met een notitie zoals "presentator".</p>
+<ul>
+<li>Na het transcriberen zoekt de app per zin naar iets dat op een naam uit de lijst lijkt (Whisper schrijft bijvoorbeeld "Anna de Fries" waar "Anna de Vries" bedoeld is).</li>
+<li>Alleen zo'n zin gaat nog een keer door Whisper, met die namen erbij als hint. De nieuwe versie blijft alleen staan als de naam er dan goed in staat en er niets van de zin verloren gaat. Anders blijft de oude zin.</li>
+<li>Een woord dat Whisper altijd op dezelfde manier fout schrijft, hoort in de correctielijst. De namenlijst is voor namen die Whisper steeds net anders hoort.</li>
+<li>Met <b>Importeer namen…</b> laad je een CSV met een kolom naam en eventueel een notitie, bijvoorbeeld een lijst van je website. De namenlijst deelt de map van de correctielijst.</li>
+</ul>
+<figure class="shot settings"><picture><source srcset="images/nl/settings-names-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/nl/settings-names.webp" alt="" loading="lazy"></picture></figure>
 <h3>Sprekers</h3>
 <ul>
 <li>Klik op een naam in de sprekerbalk om hem aan te passen, of voeg een spreker toe met <b>+ Spreker</b>.</li>
@@ -198,9 +212,9 @@
 <p>Open Instellingen met het tandwiel rechtsboven in het venster, met Cmd+, of via het icoon in de menubalk. Wijzigingen gelden meteen.</p>
 <ul>
 <li><b>Algemeen</b>: de taal van de app, <b>Updates automatisch installeren</b> en <b>Opstarten bij inloggen</b>.</li>
-<li><b>Transcriptie</b>: de modellen, de gesproken taal (standaard <b>Herken per opdracht</b>; met herkennen aan verwacht de app de talen die je aanvinkt en een fragment dat als een andere taal wordt herkend met minder dan tien woorden, vaak muziek of geruis, wordt overgeslagen), de grenzen voor gevolgde mappen en automatisch transcriberen (wanneer de Mac ruimte heeft) en bij Refine de originelen op deze Mac.</li>
+<li><b>Transcriptie</b>: de modellen, de gesproken taal (standaard <b>Herken per opdracht</b>; met herkennen aan verwacht de app de talen die je aanvinkt en een fragment dat als een andere taal wordt herkend met minder dan tien woorden, vaak muziek of geruis, wordt overgeslagen; met twee of meer talen krijgt elke zin zijn eigen taal), de grenzen voor gevolgde mappen en automatisch transcriberen (wanneer de Mac ruimte heeft) en bij Refine de originelen op deze Mac.</li>
 <li><b>Bestanden</b>: waar transcripten komen, ook alleen audio, ondertitels bij elke transcriptie, gevolgde mappen en andere plekken.</li>
-<li><b>Woorden</b>: de correctielijst. Toevoegen, een regel aanklikken om hem te wijzigen, verwijderen (met ongedaan maken) en zoeken. Met <b>Kies een map…</b> deel je de lijst met andere Macs: kies een map die ze allemaal zien, zoals Nextcloud, iCloud Drive of een netwerkschijf. Elke Mac die dezelfde map kiest heeft dezelfde lijst, en veranderingen van twee Macs tegelijk raken niet kwijt. Met CSV importeren en exporteren geef je de lijst aan iemand zonder die map.</li>
+<li><b>Woorden</b>: de correctielijst en de namenlijst. Toevoegen, een regel aanklikken om hem te wijzigen, verwijderen (met ongedaan maken) en zoeken. Met <b>Kies een map…</b> deel je de lijst met andere Macs: kies een map die ze allemaal zien, zoals Nextcloud, iCloud Drive of een netwerkschijf. Elke Mac die dezelfde map kiest heeft dezelfde lijst, en veranderingen van twee Macs tegelijk raken niet kwijt. Met CSV importeren en exporteren geef je de lijst aan iemand zonder die map. Hetzelfde geldt voor de namen.</li>
 <li><b>Integraties</b>: Iconik (zie deel 2) en Premiere.</li>
 </ul>
 <figure class="shot settings"><picture><source srcset="images/nl/settings-transcription-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/nl/settings-transcription.webp" alt="" loading="lazy"></picture></figure>

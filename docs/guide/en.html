@@ -42,6 +42,11 @@
 <li>only material you may share. We only use it for testing and delete it afterwards.</li>
 </ul>
 
+<h3>More than one language in a recording</h3>
+<p>When someone speaks a stretch of English in a Dutch recording, it stays English. After transcribing, the app checks per sentence which language is spoken, chosen from <b>Expected languages</b> (Settings › Transcription, Dutch and English by default), and does a stretch in the other language again in that language. Without this, Whisper would translate the English into Dutch. It works when the spoken language is set to <b>Detect per job</b> and you expect two or more languages.</p>
+<p>The app only switches on enough speech it is sure of: a lone "ja" in an English conversation stays as it is. In Refine every language has a lane of its own on the timeline. What you save stays one transcript; every block knows its own language.</p>
+<figure class="shot"><picture><source srcset="images/en/refine-languages-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine-languages.webp" alt="" loading="lazy"></picture></figure>
+
 <h2>Installing</h2>
 <p>Open the installer (dmg) and drag <b>Local Transcribe</b> to <b>Applications</b>. This guide is in the app under <b>Help › Local Transcribe Help</b> (Cmd+?).</p>
 <figure class="shot mini"><img src="images/dmg-contents.webp" style="width:480px" alt=""></figure>
@@ -121,6 +126,15 @@
 <li>The whole list is in Settings › Words.</li>
 </ul>
 <figure class="shot"><picture><source srcset="images/en/refine-word-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine-word.webp" alt="" loading="lazy"></picture></figure>
+<h3>The names list</h3>
+<p>Whisper often spells names of people, brands and places slightly differently. Put them in the names list (Settings › Words, below the correction list) as they should be spelled, with a note such as "presenter" if you like.</p>
+<ul>
+<li>After transcribing, the app looks in every sentence for something that looks like a name on the list (Whisper writes "Anna de Fries", for example, where "Anna de Vries" was meant).</li>
+<li>Only such a sentence goes through Whisper again, with those names as a hint. The new version is kept only if the name is then spelled right and nothing of the sentence is lost. Otherwise the old sentence stays.</li>
+<li>A word Whisper always gets wrong in the same way belongs in the correction list. The names list is for names Whisper hears slightly differently each time.</li>
+<li><b>Import names…</b> loads a CSV with a column name and optionally a note, for example a list from your website. The names list shares the folder of the correction list.</li>
+</ul>
+<figure class="shot settings"><picture><source srcset="images/en/settings-names-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-names.webp" alt="" loading="lazy"></picture></figure>
 <h3>Speakers</h3>
 <ul>
 <li>Click a name in the speaker bar to change it, or add a speaker with <b>+ Speaker</b>.</li>
@@ -198,9 +212,9 @@
 <p>Open Settings with the gear at the top right of the window, with Cmd+, or from the menu bar icon. Changes apply at once.</p>
 <ul>
 <li><b>General</b>: the language of the app, <b>Install updates automatically</b> and <b>Open at login</b>.</li>
-<li><b>Transcription</b>: the models, the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
+<li><b>Transcription</b>: the models, the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped; with two or more languages every sentence gets its own language), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
 <li><b>Files</b>: where transcripts go, audio only too, subtitles with every transcription, watch folders and other places.</li>
-<li><b>Words</b>: the correction list. Add, click a rule to change it, remove (with undo) and search. <b>Choose a folder…</b> shares the list with other Macs: pick a folder they all see, such as Nextcloud, iCloud Drive or a network drive. Every Mac that picks the same folder has the same list, and changes from two Macs at once are not lost. CSV import and export hand the list to someone without that folder.</li>
+<li><b>Words</b>: the correction list and the names list. Add, click a rule to change it, remove (with undo) and search. <b>Choose a folder…</b> shares the list with other Macs: pick a folder they all see, such as Nextcloud, iCloud Drive or a network drive. Every Mac that picks the same folder has the same list, and changes from two Macs at once are not lost. CSV import and export hand the list to someone without that folder. The same goes for the names.</li>
 <li><b>Integrations</b>: Iconik (see part 2) and Premiere.</li>
 </ul>
 <figure class="shot settings"><picture><source srcset="images/en/settings-transcription-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-transcription.webp" alt="" loading="lazy"></picture></figure>
