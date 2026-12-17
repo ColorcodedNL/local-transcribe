@@ -88,10 +88,12 @@ settings.put("transcription.expected_languages", ["nl", "en"])
 # --- de taal kiezen ---
 check("kiezen: zeker genoeg houdt zijn eigen taal, ook kort",
       languages.choose([("nl", 0.9), ("en", 0.99), ("nl", 0.95)], "nl") == ["nl", "en", "nl"])
-check("kiezen: twijfel krijgt de vorige zekere zin",
-      languages.choose([("en", 0.95), ("nl", 0.4), ("nl", 0.9)], "nl") == ["en", "en", "nl"])
-check("kiezen: twijfel aan het begin krijgt de volgende",
-      languages.choose([("en", 0.3), ("en", 0.95)], "nl") == ["en", "en"])
+check("kiezen: twijfel tussen twee zekere Engelse zinnen wordt Engels",
+      languages.choose([("en", 0.95), ("nl", 0.4), ("en", 0.9)], "nl") == ["en", "en", "en"])
+check("kiezen: twijfel met maar aan één kant Engels blijft de taal van de clip",
+      languages.choose([("en", 0.95), ("en", 0.4), ("nl", 0.9)], "nl") == ["en", "nl", "nl"])
+check("kiezen: twijfel aan het begin blijft de taal van de clip",
+      languages.choose([("en", 0.3), ("en", 0.95)], "nl") == ["nl", "en"])
 check("kiezen: alles twijfel wordt de taal van de clip", languages.choose([("en", 0.5)], "nl") == ["nl"])
 check("reeksen: aaneengesloten zinnen in dezelfde andere taal samen",
       languages.runs_of(["nl", "en", "en", "nl", "en", "de", "de"], "nl") == [("en", [1, 2]), ("en", [4]), ("de", [5, 6])])
@@ -127,7 +129,7 @@ check("geen verlies: de zin zonder nieuwe woorden houdt de oude tekst, als eigen
 # --- de blokken volgen de nieuwe ronde: een zin die Whisper eerst over twee segmenten verdeelde, wordt één ---
 split = {"language": "nl", "segments": [
     {"start": 5.2, "end": 6.0, "text": " Korn", "words": [w(" Korn", 5.2, 6)]},
-    {"start": 6.0, "end": 8.0, "text": " is goed.", "words": [w(" is", 6, 7), w(" goed.", 7, 8)]},
+    {"start": 6.0, "end": 8.5, "text": " is goed.", "words": [w(" is", 6, 7), w(" goed.", 7, 8.5)]},
     {"start": 13.0, "end": 16.0, "text": "", "words": [w(" Terug", 13, 14), w(" in", 14, 15), w(" NL.", 15, 16)]}]}
 whole = Engine(redo={"segments": [{"words": [w(" Corn", 0.3, 1.0), w(" is", 1.0, 1.8), w(" great.", 1.8, 3.0)]}]})
 out = languages.per_sentence(split, samples, whole, "model", "nl")
@@ -137,6 +139,26 @@ check("indeling: één segment uit de nieuwe ronde, de rest onaangeroerd",
       [s["text"] for s in out["segments"]])
 empty = Engine(redo={"segments": []})
 check("geen verlies: niets terug is alles houden", languages.per_sentence(result(), samples, empty, "model", "nl") == result())
+
+# --- te weinig zekere spraak: een los "ja" gaat niet opnieuw ---
+short = {"language": "nl", "segments": [
+    {"start": 0.0, "end": 2.0, "text": "", "words": [w(" Hallo", 0, 1), w(" daar.", 1, 2)]},
+    {"start": 6.0, "end": 6.4, "text": " Ja.", "words": [w(" Ja.", 6, 6.4)]},
+    {"start": 13.0, "end": 16.0, "text": "", "words": [w(" Terug", 13, 14), w(" in", 14, 15), w(" NL.", 15, 16)]}]}
+brief = Engine()
+check("kort: een los ja wordt niet opnieuw gedaan", languages.per_sentence(short, samples, brief, "model", "nl") == short
+      and not brief.calls, brief.calls)
+check("kort: de meting noemt hem overgeslagen", languages.last_runs and languages.last_runs[0].get("overgeslagen")
+      and languages.last_runs[0]["zeker_s"] < languages.MIN_SPEECH, languages.last_runs)
+
+# --- minder dan de helft van de woorden terug: de oude zin blijft ---
+thin = Engine(redo={"segments": [{"words": [w(" Corn", 0.5, 1.2), w(" is", 1.2, 1.5), w(" great.", 1.5, 2.6),
+                                            w(" Bye.", 4.0, 4.5)]}]})
+longer = result()
+longer["segments"][1]["words"][3:] = [w(" Stijl", 8.5, 9.5), w(" hier", 9.5, 10.5), w(" nog.", 10.5, 11.5)]
+out = languages.per_sentence(longer, samples, thin, "model", "nl")
+check("dun: 'Stijl hier nog.' wordt geen 'Bye.'", [s["text"].strip() for s in out["segments"]][1:3]
+      == ["Corn is great.", "Stijl hier nog."], [s["text"] for s in out["segments"]])
 
 # --- wanneer het niets doet ---
 none = Engine(english=(99, 100))

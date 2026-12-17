@@ -248,10 +248,12 @@ def main():
             said = " ".join(" ".join(c["lines"]) for c in cues_of[srt]
                             if c["end"] > run["start"] * 1000 and c["start"] < run["end"] * 1000)
             sure = ", ".join(f"{code} {p:.2f}" for code, p in run["zekerheid"])
+            skipped = "  OVERGESLAGEN" if run.get("overgeslagen") else ""
             print(f"  wissel {clock(run['start'])}-{clock(run['end'])} {run['taal']}  {run['zinnen']} zinnen, "
-                  f"{run['spraak_s']:.1f} s spraak, zekerheid {sure}")
+                  f"{run['spraak_s']:.1f} s spraak, {run['zeker_s']:.1f} s zeker, zekerheid {sure}{skipped}")
             print(f"         wij eerst: {run['oud'][:100]!r}")
-            print(f"         opnieuw:   {run['nieuw'][:100]!r}")
+            if not run.get("overgeslagen"):
+                print(f"         opnieuw:   {run['nieuw'][:100]!r}")
             print(f"         ondertitel: {said[:100]!r}")
             switches.append(dict(run, ondertitel=said))
         report["clips"].append({"clip": str(media.relative_to(root)), "taal": language, "seconden": seconds,

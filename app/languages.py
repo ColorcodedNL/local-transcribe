@@ -7,9 +7,14 @@ woorden komen per zin terug, op tijd: een zin waar de nieuwe ronde niets heeft, 
 nooit spraak verdwijnt. Een vervangen woord krijgt "language"; transcript.from_pieces knipt een blok op een
 taalwissel en zet de taal bij het blok.
 
-Gemeten op 17 december (tools/probe_quality.py --per-sentence, drie afleveringen met Engelse interviews):
-korte zinnen worden vaak met 0.9 of meer herkend, dus een zin houdt zijn eigen taal vanaf MIN_CERTAINTY, hoe
-kort ook; minder zeker krijgt hij de taal van de vorige zekere zin (anders van de volgende).
+Gemeten op 17 december (tools/probe_quality.py --per-sentence, drie afleveringen met Engelse interviews, en
+tools/probe_reference.py op handmatig gecontroleerde Nederlandse ondertitels): een zin houdt zijn eigen taal vanaf
+MIN_CERTAINTY. Maar een los "Ja" of "Oké" wordt net zo zeker (0.85 tot 0.97) als Engels gehoord als een echt Engels
+interview; het verschil zit in de hoeveelheid spraak. Daarom drie regels:
+1. Een reeks gaat pas opnieuw met minstens MIN_SPEECH seconden spraak die zelf zeker in die taal is.
+2. Een twijfelzin krijgt een andere taal alleen als de zekere zinnen ervoor en erna allebei die taal hebben;
+   anders de taal van de clip. (Met één kant genoeg trok één zekere zin een hele rij twijfelzinnen mee.)
+3. Heeft de nieuwe ronde voor een zin minder dan de helft van de woorden, dan blijft de oude zin staan.
 """
 from base import SAMPLE_RATE, print  # noqa: F401
 from filters import expected_languages, split_sentences
@@ -17,6 +22,7 @@ from filters import expected_languages, split_sentences
 MIN_CERTAINTY = 0.8   # vanaf deze kans telt de eigen taal van een zin
 DETECT_MARGIN = 0.2   # seconden extra geluid rond een zin bij het bepalen van de taal
 REDO_MARGIN = 0.3     # en bij het opnieuw transcriberen van een stuk
+MIN_SPEECH = 3.0      # seconden zekere spraak in de andere taal voordat een reeks opnieuw gaat
 
 
 # De taalwissels van de laatste per_sentence, voor metingen (tools/probe_reference.py): per reeks de tijden,
@@ -35,14 +41,15 @@ def sentences_of(segments):
 
 
 def choose(found, clip_language, min_certainty=MIN_CERTAINTY):
-    """De taal per zin uit (taal, kans) per zin: zeker genoeg de eigen taal, anders die van de buren."""
+    """De taal per zin uit (taal, kans) per zin: zeker genoeg de eigen taal; een twijfelzin de taal van de zekere
+    buren als die aan beide kanten dezelfde is, anders de taal van de clip."""
     own = [code if probability >= min_certainty else None for code, probability in found]
     chosen = []
     for index, code in enumerate(own):
         if code is None:
             before = next((own[i] for i in range(index - 1, -1, -1) if own[i]), None)
             after = next((own[i] for i in range(index + 1, len(own)) if own[i]), None)
-            code = before or after or clip_language
+            code = before if before is not None and before == after else clip_language
         chosen.append(code)
     return chosen
 
@@ -92,9 +99,19 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
         print(f"Talen:   alles {clip_language} ({len(sentences)} zinnen)")
         return result
 
-    replaced, touched = 0, set()
+    replaced, skipped, touched = 0, 0, set()
     for number, (code, numbers) in enumerate(runs):
         run = [sentences[n] for n in numbers]
+        heard = [found[n] for n in numbers]
+        speech = sum(s["end"] - s["start"] for s in run)
+        certain = sum(s["end"] - s["start"] for s, (c, p) in zip(run, heard) if c == code and p >= min_certainty)
+        if certain < MIN_SPEECH:
+            # Te weinig zekere spraak: een los "ja" of "oké" klinkt voor het model al snel Engels.
+            last_runs.append({"start": run[0]["start"], "end": run[-1]["end"], "taal": code, "zinnen": len(run),
+                              "spraak_s": speech, "zeker_s": certain, "zekerheid": heard, "overgeslagen": True,
+                              "oud": "".join(w["word"] for sentence in run for w in sentence["words"]).strip()})
+            skipped += 1
+            continue
         old = "".join(w["word"] for sentence in run for w in sentence["words"]).strip()
         start = max(run[0]["start"] - REDO_MARGIN, 0.0)
         end = run[-1]["end"] + REDO_MARGIN
@@ -105,20 +122,21 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
                  for index, segment in enumerate(new.get("segments") or [])
                  for w in segment.get("words") or [] if w.get("word", "").strip()]
         for sentence, fresh in zip(run, place(run, words)):
-            if not fresh:
-                continue   # niets op deze plek in de nieuwe ronde: de oude zin blijft
+            if len(fresh) * 2 < len([w for w in sentence["words"] if w["word"].strip()]):
+                continue   # te weinig op deze plek in de nieuwe ronde: de oude zin blijft, er gaat geen spraak verloren
             if not fresh[0]["word"].startswith(" "):
                 fresh[0] = dict(fresh[0], word=" " + fresh[0]["word"])   # een nieuwe zin plakt niet aan de vorige
             sentence["words"] = fresh
             touched.add(sentence["segment"])
             replaced += 1
-        heard = [found[n] for n in numbers]
         sure = [p for c, p in heard if c == code]
-        speech = sum(s["end"] - s["start"] for s in run)
         last_runs.append({"start": start, "end": end, "taal": code, "zinnen": len(run), "spraak_s": speech,
-                          "zekerheid": heard, "oud": old, "nieuw": "".join(w["word"] for w in words).strip()})
+                          "zeker_s": certain, "zekerheid": heard, "oud": old,
+                          "nieuw": "".join(w["word"] for w in words).strip()})
         print(f"Talen:   {start:7.2f}-{end:7.2f}s opnieuw als {code} ({len(run)} zinnen, {speech:.1f} s spraak, "
               f"zekerheid {min(sure, default=0):.2f}-{max(sure, default=0):.2f})")
+    if skipped:
+        print(f"Talen:   {skipped} korte wissel(s) overgeslagen, minder dan {MIN_SPEECH:.0f} s zekere spraak")
     print(f"Talen:   {replaced} van {len(sentences)} zinnen vervangen")
     if not touched:
         return result
