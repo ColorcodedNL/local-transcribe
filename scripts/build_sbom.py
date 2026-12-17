@@ -33,6 +33,15 @@ def search(path, pattern):
     return match.group(1).decode()
 
 
+def search_any(paths, pattern):
+    """Like search, over several files: the first one that has it."""
+    for path in paths:
+        match = re.search(pattern, path.read_bytes())
+        if match:
+            return match.group(1).decode()
+    sys.exit(f"build_sbom: no version found in {', '.join(map(str, paths))} ({pattern!r})")
+
+
 def one(pattern):
     found = sorted(RES.glob(pattern))
     if len(found) != 1:
@@ -79,7 +88,9 @@ def native_components():
     libpython = one("python/lib/libpython3.*.dylib")
     python = search(one("python/include/python3.*/patchlevel.h"), rb'#define PY_VERSION\s+"([^"]+)"')
     openssl = search(libpython, rb"OpenSSL (\d+\.\d+\.\d+)")
-    expat = search(libpython, rb"expat_(\d+\.\d+\.\d+)")
+    # Expat sits in libpython in some Python builds, in the pyexpat module in others
+    pyexpat = sorted(RES.glob("python/lib/python3.*/lib-dynload/pyexpat.*.so"))
+    expat = search_any([libpython, *pyexpat], rb"expat_(\d+\.\d+\.\d+)")
     ffmpeg = search(RES / "licenses" / "ffmpeg-README.txt", rb"FFmpeg (\d+\.\d+(?:\.\d+)?)")
     dav1d = search(RES / "licenses" / "ffmpeg-README.txt", rb"dav1d (\d+\.\d+\.\d+)")
     sparkle = search(RES / "licenses" / "sparkle-VERSION.txt", rb"Sparkle (\d+\.\d+\.\d+)")
@@ -89,7 +100,7 @@ def native_components():
         native("OpenSSL", openssl, f"cpe:2.3:a:openssl:openssl:{openssl}:*:*:*:*:*:*:*",
                "Linked into the bundled Python", "Apache-2.0", "OpenSSL Foundation"),
         native("libexpat", expat, f"cpe:2.3:a:libexpat_project:libexpat:{expat}:*:*:*:*:*:*:*",
-               "Linked into the bundled Python", "MIT"),
+               "Part of the bundled Python (pyexpat)", "MIT"),
         native("FFmpeg", ffmpeg, f"cpe:2.3:a:ffmpeg:ffmpeg:{ffmpeg}:*:*:*:*:*:*:*",
                "ffmpeg and ffprobe, built by scripts/build_ffmpeg.sh with --disable-network "
                "--disable-autodetect --disable-gpl --disable-nonfree --enable-zlib --enable-libdav1d",
