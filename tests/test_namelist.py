@@ -102,7 +102,7 @@ check("CSV heen en terug", sorted(r["name"] for r in back) == sorted(store.names
 
 # --- lijkt een stuk tekst op een naam? ---
 
-wanted = ["Marjen Lamphuis", "Korbeek", "Chiel", "Bergsma", "Anna de Vries", "Waalstad Ziekenhuis", "Bakkerij Smit"]
+wanted = ["Gökmen", "Wendell", "Bijdorp", "Marjen Lamphuis", "Korbeek", "Chiel", "Bergsma", "Anna de Vries", "Waalstad Ziekenhuis", "Bakkerij Smit"]
 cases = [
     ("Ik sprak Marjan Lampuis gisteren.", ["Marjen Lamphuis"]),
     ("Volgens Corbeke is dat zo.", ["Korbeek"]),
@@ -112,6 +112,9 @@ cases = [
     ("Marjen Lamphuis staat er al goed.", []),
     ("We willen graag dat het goed gaat.", []),
     ("Ik ga morgen naar de winkel en dan naar huis.", []),
+    ("We zijn in openbare archieven gedoken.", []),
+    ("Niet wetende dat dat het zaad was.", []),
+    ("Dat was medisch centrum Bijen Dorp.", ["Bijdorp"]),
 ]
 for sentence, expected in cases:
     found = names.candidates(sentence.split(), wanted)

@@ -34,6 +34,8 @@ MIN_LENGTH = 4          # kortere namen lijken op te veel gewone woorden
 MIN_LIKENESS = 0.75     # hoe sterk een stuk tekst op een naam moet lijken (na gelijkmaken van de klank); een zin
                         # die ten onrechte lijkt, kost alleen een extra ronde: de nieuwe versie telt alleen met de naam erin
 SHORT_LIKENESS = 0.85   # voor een naam van hooguit 5 klanken: anders lijkt "willen" al op "Willie"
+LOWER_LIKENESS = 0.9    # voor een stuk in kleine letters midden in een zin: Whisper schrijft een naam vrijwel altijd met
+                        # een hoofdletter, ook verkeerd gespeld ("Carbate"); anders leek "gedoken" al op "Gökmen" (17 dec)
 MAX_PER_SENTENCE = 5    # zoveel namen hooguit in één prompt
 
 
@@ -326,6 +328,8 @@ def candidates(words, wanted):
             continue
         if re.search(rf"(?<![^\W_]){re.escape(name.casefold())}(?![^\W_])", text):
             continue   # staat er al goed
+        need = MIN_LIKENESS if len(target) > 5 else SHORT_LIKENESS
+        capital = name[:1] != name[:1].lower()
         best = 0.0
         for size in {max(len(parts) - 1, 1), len(parts), len(parts) + 1}:
             for start in range(0, max(len(plain) - size + 1, 0)):
@@ -333,8 +337,12 @@ def candidates(words, wanted):
                 if not piece:
                     continue
                 likeness = difflib.SequenceMatcher(None, piece, target).ratio()
-                best = max(best, likeness if piece[0] == target[0] else likeness - 0.1)   # de eerste klank telt zwaar
-        if best >= (MIN_LIKENESS if len(target) > 5 else SHORT_LIKENESS):
+                likeness = likeness if piece[0] == target[0] else likeness - 0.1   # de eerste klank telt zwaar
+                lower = start > 0 and all(w[:1] == w[:1].lower() for w in plain[start:start + size])
+                if capital and lower and likeness < LOWER_LIKENESS:
+                    continue
+                best = max(best, likeness)
+        if best >= need:
             found.append((best, name))
     return [name for _, name in sorted(found, key=lambda f: -f[0])[:MAX_PER_SENTENCE]]
 
