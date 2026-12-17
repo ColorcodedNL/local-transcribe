@@ -102,14 +102,14 @@ check("CSV heen en terug", sorted(r["name"] for r in back) == sorted(store.names
 
 # --- lijkt een stuk tekst op een naam? ---
 
-wanted = ["Arjen Kamphuis", "Karbaat", "Chiel", "Bergsma", "Anna de Vries", "Maasstad Ziekenhuis", "Bakkerij Smit"]
+wanted = ["Marjen Lamphuis", "Korbeek", "Chiel", "Bergsma", "Anna de Vries", "Waalstad Ziekenhuis", "Bakkerij Smit"]
 cases = [
-    ("Ik sprak Arjan Kampuis gisteren.", ["Arjen Kamphuis"]),
-    ("Volgens Carbate is dat zo.", ["Karbaat"]),
+    ("Ik sprak Marjan Lampuis gisteren.", ["Marjen Lamphuis"]),
+    ("Volgens Corbeke is dat zo.", ["Korbeek"]),
     ("Giel komt ook.", ["Chiel"]),
     ("Dat zei Bergsmann.", ["Bergsma"]),
-    ("Naar het Maastradsziekenhuis gebracht.", ["Maasstad Ziekenhuis"]),
-    ("Arjen Kamphuis staat er al goed.", []),
+    ("Naar het Waalstratsziekenhuis gebracht.", ["Waalstad Ziekenhuis"]),
+    ("Marjen Lamphuis staat er al goed.", []),
     ("We willen graag dat het goed gaat.", []),
     ("Ik ga morgen naar de winkel en dan naar huis.", []),
 ]
@@ -120,7 +120,7 @@ check("te korte naam doet niet mee", names.candidates(["Jan"], ["Jan"]) == [] an
 check("hooguit 5 namen", len(names.candidates("Anna Anne Annie Anno Anni Anny".split(),
                                               ["Annabel", "Annabol", "Annabil", "Annabul", "Annabal", "Annabyl"])) <= 5)
 check("present: hele woorden", names.present(" Ik zag Chiel.", "Chiel") and not names.present(" Chielsma.", "Chiel"))
-check("present: spaties en hoofdletters", names.present("ARJEN  KAMPHUIS zei", "Arjen Kamphuis"))
+check("present: spaties en hoofdletters", names.present("MARJEN  LAMPHUIS zei", "Marjen Lamphuis"))
 
 # --- Whisper sturen met namen ---
 
@@ -143,20 +143,20 @@ class Engine:
 def result():
     return {"language": "nl", "segments": [
         {"start": 0.0, "end": 2.0, "text": "", "words": [w(" Hallo", 0, 1), w(" daar.", 1, 2)]},
-        {"start": 3.0, "end": 6.0, "text": "", "words": [w(" Ik", 3, 3.5), w(" sprak", 3.5, 4), w(" Arjan", 4, 4.6),
-                                                          w(" Kampuis.", 4.6, 6)]},
+        {"start": 3.0, "end": 6.0, "text": "", "words": [w(" Ik", 3, 3.5), w(" sprak", 3.5, 4), w(" Marjan", 4, 4.6),
+                                                          w(" Lampuis.", 4.6, 6)]},
     ]}
 
 
 samples = np.zeros(10 * RATE, dtype=np.float32)
-good = [w(" Ik", 0.5, 1), w(" sprak", 1, 1.5), w(" Arjen", 1.5, 2.1), w(" Kamphuis.", 2.1, 3.5)]
+good = [w(" Ik", 0.5, 1), w(" sprak", 1, 1.5), w(" Marjen", 1.5, 2.1), w(" Lamphuis.", 2.1, 3.5)]
 
 engine = Engine(good)
-out = languages.with_names(result(), samples, engine, None, "nl", ["Arjen Kamphuis"])
+out = languages.with_names(result(), samples, engine, None, "nl", ["Marjen Lamphuis"])
 text = "".join(w_["word"] for s in out["segments"] for w_ in s["words"])
-check("met naam: zin verbeterd", text == " Hallo daar. Ik sprak Arjen Kamphuis.", text)
+check("met naam: zin verbeterd", text == " Hallo daar. Ik sprak Marjen Lamphuis.", text)
 check("met naam: alleen die zin opnieuw, met de naam als prompt", len(engine.calls) == 1
-      and engine.calls[0][1] == "nl" and engine.calls[0][2] == "Arjen Kamphuis.", engine.calls)
+      and engine.calls[0][1] == "nl" and engine.calls[0][2] == "Marjen Lamphuis.", engine.calls)
 check("met naam: tijden terug op de klok van de clip",
       abs(out["segments"][-1]["words"][2]["start"] - (max(3.0 - languages.REDO_MARGIN, 0.0) + 1.5)) < 1e-6,
       out["segments"][-1]["words"])
@@ -169,16 +169,16 @@ nothing = Engine(good)
 check("niets dat erop lijkt: geen nieuwe ronde",
       languages.with_names(result(), samples, nothing, None, "nl", ["Bakkerij Smit"]) == result() and not nothing.calls)
 
-still_wrong = [w(" Ik", 0.5, 1), w(" sprak", 1, 1.5), w(" Arjan", 1.5, 2.1), w(" Kampuis.", 2.1, 3.5)]
+still_wrong = [w(" Ik", 0.5, 1), w(" sprak", 1, 1.5), w(" Marjan", 1.5, 2.1), w(" Lampuis.", 2.1, 3.5)]
 check("naam staat er nog steeds niet: oude zin blijft",
-      languages.with_names(result(), samples, Engine(still_wrong), None, "nl", ["Arjen Kamphuis"]) == result())
+      languages.with_names(result(), samples, Engine(still_wrong), None, "nl", ["Marjen Lamphuis"]) == result())
 check("minder dan de helft van de woorden over: oude zin blijft",
-      languages.with_names(result(), samples, Engine([w(" Arjen", 1.5, 2.1)]), None, "nl", ["Arjen Kamphuis"]) == result())
-looping = [w(" Arjen", 0.5 + i * 0.1, 0.6 + i * 0.1) for i in range(20)] + [w(" Kamphuis.", 2.6, 3.0)]
+      languages.with_names(result(), samples, Engine([w(" Marjen", 1.5, 2.1)]), None, "nl", ["Marjen Lamphuis"]) == result())
+looping = [w(" Marjen", 0.5 + i * 0.1, 0.6 + i * 0.1) for i in range(20)] + [w(" Lamphuis.", 2.6, 3.0)]
 check("veel meer woorden (lus): oude zin blijft",
-      languages.with_names(result(), samples, Engine(looping), None, "nl", ["Arjen Kamphuis"]) == result())
+      languages.with_names(result(), samples, Engine(looping), None, "nl", ["Marjen Lamphuis"]) == result())
 check("lege nieuwe ronde: oude zin blijft",
-      languages.with_names(result(), samples, Engine(None), None, "nl", ["Arjen Kamphuis"]) == result())
+      languages.with_names(result(), samples, Engine(None), None, "nl", ["Marjen Lamphuis"]) == result())
 
 
 class LoopEngine(Engine):
@@ -187,10 +187,10 @@ class LoopEngine(Engine):
 
 
 check("nieuwe ronde is een lus (compressie): oude zin blijft",
-      languages.with_names(result(), samples, LoopEngine(good), None, "nl", ["Arjen Kamphuis"]) == result())
+      languages.with_names(result(), samples, LoopEngine(good), None, "nl", ["Marjen Lamphuis"]) == result())
 
-two = ["Arjen Kamphuis", "Arjan Kampuys"]
-found = names.candidates([" Ik", " sprak", " Arjan", " Kampuis."], two)
+two = ["Marjen Lamphuis", "Marjan Lampuys"]
+found = names.candidates([" Ik", " sprak", " Marjan", " Lampuis."], two)
 echoed = [w(" " + found[0].split()[0], 0.5, 1), w(" " + found[0].split()[1] + ",", 1, 1.5),
           w(" " + found[1].split()[0], 1.5, 2), w(" " + found[1].split()[1] + ".", 2, 2.5)]
 check("prompt letterlijk teruggegeven: oude zin blijft",
@@ -201,7 +201,7 @@ for w_ in english["segments"][1]["words"]:
     w_["language"] = "en"
 english["segments"][1]["language"] = "en"
 engine = Engine(good)
-out = languages.with_names(english, samples, engine, None, "nl", ["Arjen Kamphuis"])
+out = languages.with_names(english, samples, engine, None, "nl", ["Marjen Lamphuis"])
 check("zin in een andere taal: opnieuw in die taal, taal blijft", engine.calls[0][1] == "en"
       and out["segments"][-1].get("language") == "en"
       and all(w_.get("language") == "en" for w_ in out["segments"][-1]["words"]), (engine.calls, out["segments"][-1]))
