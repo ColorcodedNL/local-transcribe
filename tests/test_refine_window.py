@@ -111,6 +111,21 @@ with sync_playwright() as p:
         status = lambda: page.locator("#status").inner_text()   # noqa: E731
         check("taal per blok: gelezen en weer meegegeven, alleen bij het afwijkende blok",
               ev("blocks[1].language === 'en' && toDict().segments[1].language === 'en' && !('language' in toDict().segments[0])"))
+        check("taal per blok: een tekstlane per taal, die van het transcript bovenaan",
+              ev("laneTops().langs.join(',')") == "nl,en"
+              and "Transcript · EN" in page.locator("#labels").inner_text(), ev("laneTops().langs"))
+        check("taal per blok: op de tijdlijn telt de lane",
+              ev("(() => { const t = (blocks[1].start + blocks[1].end) / 2, top = laneTops().text; "
+                 "return [blockAtLane(t, top + 5), blockAtLane(t, top + TEXT_H + 5)]; })()") == [-1, 1])
+        check("taal per blok: rechtsklik biedt de talen", ev("langChoices(blocks[1]).includes('data-lang=\"nl\"')"))
+        ev("setLanguage(1, 'nl')")
+        check("taal per blok: terug naar de taal van het transcript, één lane",
+              ev("blocks[1].language === '' && !('language' in toDict().segments[1]) && laneTops().langs.length === 1")
+              and "Transcript ·" not in page.locator("#labels").inner_text())
+        ev("undo()")
+        check("taal per blok: ongedaan maken zet de lane terug", ev("blocks[1].language === 'en' && laneTops().langs.length === 2"))
+        page.wait_for_function("saveTimer === null && saving === 0", timeout=4000)
+        refine._draft_path(A1).unlink(missing_ok=True)   # de proef hierboven telt niet als bewerking voor de stappen hierna
 
         # 1. Start: alleen het transcript. Van ondertitels is niets te zien, behalve de tab om ze te maken.
         check("start: alleen het transcript, geen ondertitels", ev("mode") == "transcript" and ev("layer.subtitles") is None)

@@ -171,6 +171,7 @@ def view(item):
         "transcript": tmodel.to_dict(doc),
         "tracks": [{"n": n, "label": s["labels"][n], "used": n in s["used"]} for n in range(1, len(s["tracks"]) + 1)],
         "chunk": CHUNK_SECONDS, "lang": appbase.app_language(), "draft": load_draft(item),
+        "languages": list(settings.get("transcription.expected_languages")),   # te kiezen bij Taal in het rechtsklikmenu
         "refined": bool(doc.source.get("refined")), "original_kept": _original_path(item).is_file(),
         "export": dict(subtitle_settings(), existing=existing_subtitles(item)), "subtitles": load_subtitles(item),
     }

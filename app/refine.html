@@ -356,6 +356,7 @@ const TEXT = {
     restart: "Herstart de app.", saving: "Bewaren...", saveFail: e => `Concept bewaren lukte niet: ${e}`, draftFrom: t => `Concept van ${t} geopend`,
     speakerWord: "Spreker", addSpeaker: "+ Spreker", rename: "Klik om de naam te wijzigen",
     selected: (n, who) => `${n} ${n === 1 ? "woord" : "woorden"} geselecteerd · nu bij ${who}`, wholeBlock: who => `Hele blok · nu bij ${who}`,
+    languageOf: "Taal", languageName: c => langName(c, "nl"),
     assignTo: "Toewijzen aan", current: "huidig", newSpeaker: "Nieuwe spreker", editText: "Tekst bewerken", addToList: w => `„${w}” aan de correctielijst toevoegen…`, editHint: "Enter splitst · Backspace aan het begin voegt samen · ⌘Enter bewaart · Esc annuleert",
     deleteBlock: "Blok verwijderen",
     split: "Splitsen", merge: "Samenvoegen", newBlock: "Nieuw blok",
@@ -428,6 +429,7 @@ const TEXT = {
     restart: "Restart the app.", saving: "Saving...", saveFail: e => `Saving the draft failed: ${e}`, draftFrom: t => `Draft from ${t} opened`,
     speakerWord: "Speaker", addSpeaker: "+ Speaker", rename: "Click to change the name",
     selected: (n, who) => `${n} ${n === 1 ? "word" : "words"} selected · now with ${who}`, wholeBlock: who => `Whole block · now with ${who}`,
+    languageOf: "Language", languageName: c => langName(c, "en"),
     assignTo: "Assign to", current: "current", newSpeaker: "New speaker", editText: "Edit text", addToList: w => `Add “${w}” to the correction list…`, editHint: "Enter splits · Backspace at the start merges · ⌘Enter keeps · Esc cancels",
     deleteBlock: "Delete block",
     split: "Split", merge: "Merge", newBlock: "New block",
@@ -939,15 +941,30 @@ document.addEventListener("keydown", e => {
 const cv = $("canvas"), ctx = cv.getContext("2d");
 const RULER = 20, TEXT_H = 46, SPK = 14, TRACK = 36;
 let viewStart = 0, span = 60, peaks = {}, waveRate = 50, follow = true, css = {};
+// Taal per blok (languages.py): staat er meer dan één taal in het transcript, dan een tekstlane per taal, de taal van
+// het transcript bovenaan. Een blok zonder eigen taal heeft die van het transcript.
+const langName = (code, ui) => { try { return new Intl.DisplayNames([ui], {type: "language"}).of(code) || code; } catch (e) { return code.toUpperCase(); } };
+const langOf = b => b.language || D.transcript.language || "";
+function textLangs() {
+  const list = mode === "transcript" ? blocks : layer.transcript.blocks, base = D.transcript.language || "", found = [base];
+  for (const b of list) if (!found.includes(langOf(b))) found.push(langOf(b));
+  return found;
+}
 function laneTops() {
   // De ondertitels staan bovenaan zodra ze er zijn: dat is dan de baan waarin gewerkt wordt.
-  const subs = hasSubs(), lanes = subs ? 2 : 1;
-  const tops = {ruler: 0, sub: subs ? RULER : null, text: RULER + (subs ? TEXT_H : 0), spk: RULER + lanes * TEXT_H, tracks: RULER + lanes * TEXT_H + SPK};
+  const subs = hasSubs(), langs = textLangs(), lanes = (subs ? 1 : 0) + langs.length;
+  const tops = {ruler: 0, sub: subs ? RULER : null, text: RULER + (subs ? TEXT_H : 0), langs, spk: RULER + lanes * TEXT_H, tracks: RULER + lanes * TEXT_H + SPK};
   tops.height = tops.tracks + TRACK * D.tracks.length;
   return tops;
 }
-// De lane van de laag die bewerkt wordt: [boven, onder].
-function activeLane() { const tops = laneTops(), top = mode === "transcript" ? tops.text : tops.sub; return [top, top + TEXT_H]; }
+// De lane van de laag die bewerkt wordt: [boven, onder]; bij het transcript alle tekstlanes samen.
+function activeLane() { const tops = laneTops(), top = mode === "transcript" ? tops.text : tops.sub; return [top, mode === "transcript" ? tops.spk : top + TEXT_H]; }
+// Het blok op tijd t in de tekstlane op hoogte y (bij meer talen telt de lane mee), of -1.
+function blockAtLane(t, y) {
+  const i = blockAt(t); if (i < 0 || mode !== "transcript") return i;
+  const tops = laneTops(), k = Math.floor((y - tops.text) / TEXT_H);
+  return tops.langs.length < 2 || tops.langs[k] === langOf(blocks[i]) ? i : -1;
+}
 function readColors() {
   const st = getComputedStyle(document.documentElement);
   ["--line", "--soft", "--head", "--text", "--muted", "--wave", "--wave-off", "--play", "--accent", "--surface", "--pick", "--bad"].forEach(k => css[k] = st.getPropertyValue(k).trim());
@@ -980,7 +997,7 @@ function draw() {
   // lijnen tussen de lanes
   ctx.fillStyle = css["--head"]; ctx.fillRect(0, 0, w, RULER);
   ctx.fillStyle = css["--soft"];
-  [RULER, RULER + TEXT_H, tops.spk, tops.tracks].concat(D.tracks.map((_, i) => tops.tracks + TRACK * (i + 1))).forEach(y => ctx.fillRect(0, y - 1, w, 1));
+  [RULER, RULER + TEXT_H, ...tops.langs.map((_, k) => tops.text + TEXT_H * (k + 1)), tops.spk, tops.tracks].concat(D.tracks.map((_, i) => tops.tracks + TRACK * (i + 1))).forEach(y => ctx.fillRect(0, y - 1, w, 1));
   // liniaal
   const step = niceStep(w);
   ctx.font = "10px ui-monospace, Menlo, monospace"; ctx.textBaseline = "middle";
@@ -992,7 +1009,8 @@ function draw() {
   // blokken: de laag die bewerkt wordt in kleur, de andere gedimd
   ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
   if (tops.sub !== null) drawLane(subList(), tops.sub, mode === "subtitles", w, tops.spk);
-  drawLane(mode === "transcript" ? blocks : layer.transcript.blocks, tops.text, mode === "transcript", w, tops.spk);
+  tops.langs.forEach((code, k) => drawLane(mode === "transcript" ? blocks : layer.transcript.blocks, tops.text + TEXT_H * k,
+    mode === "transcript", w, tops.spk, tops.langs.length > 1 ? code : null));
   // golfvormen
   D.tracks.forEach((tr, k) => {
     const y = tops.tracks + TRACK * k, mid = y + TRACK / 2, data = peaks[tr.n];
@@ -1016,10 +1034,11 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(x - 5, 0); ctx.lineTo(x + 5, 0); ctx.lineTo(x, 8); ctx.fill();
   }
 }
-function drawLane(list, y, active, w, spkY) {
+function drawLane(list, y, active, w, spkY, only = null) {
   let i = list.findIndex(b => b.end >= viewStart);
   for (; i >= 0 && i < list.length; i++) {
     const b = list[i]; if (b.start > viewStart + span) break;
+    if (only !== null && langOf(b) !== only) continue;   // dit blok staat in de lane van zijn eigen taal
     const x0 = xOf(b.start, w), x1 = xOf(b.end, w), bw = Math.max(x1 - x0, 2);
     const sp = speakerOf[b.speaker] || {color: COLORS[0]};
     ctx.globalAlpha = active ? 1 : 0.4;
@@ -1063,7 +1082,7 @@ cv.addEventListener("click", e => {
   if (suppressClick) return;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, tops = laneTops();
   const t = viewStart + x / r.width * span, [top, bottom] = activeLane();
-  if (y >= top && y < bottom) { const i = blockAt(t); if (i >= 0) { pick(i, false); } }
+  if (y >= top && y < bottom) { const i = blockAtLane(t, y); if (i >= 0) { pick(i, false); } }
   else if (hasSubs() && y >= RULER && y < tops.spk) {   // de andere laag: daarheen wisselen
     setMode(mode === "transcript" ? "subtitles" : "transcript").then(() => { const i = blockAt(t); if (i >= 0) pick(i, false); });
   }
@@ -1123,7 +1142,10 @@ function frame() {
 function renderLabels() {
   const tops = laneTops();
   const lane = (m, name) => `<div class="lane-pick" data-mode="${m}" style="height:${TEXT_H}px${m === mode ? ";color:var(--text);font-weight:600" : ""}">${name}</div>`;
-  let html = `<div style="height:${RULER}px"></div>${hasSubs() ? lane("subtitles", T.subLane) : ""}${lane("transcript", T.modeT)}<div style="height:${SPK}px">${T.speakerLane}</div>`;
+  const langs = tops.langs.length > 1 ? tops.langs : [null];
+  let html = `<div style="height:${RULER}px"></div>${hasSubs() ? lane("subtitles", T.subLane) : ""}`
+    + langs.map(code => lane("transcript", code ? `${T.modeT} · ${code.toUpperCase()}` : T.modeT)).join("")
+    + `<div style="height:${SPK}px">${T.speakerLane}</div>`;
   html += D.tracks.map(tr => {
     const state = (tr.label ? note(tr.label) + " · " : "") + (tr.used ? T.used : T.skipped);
     return `<div style="height:${TRACK}px"><button class="listen"${D.offline ? " hidden" : ""} data-n="${tr.n}" aria-pressed="${solo === tr.n}" title="${T.listen}" aria-label="${T.listen}: ${T.track(tr.n)}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 10V8a5.5 5.5 0 0 1 11 0v2"/><rect x="2" y="9.5" width="3" height="4.5" rx="1"/><rect x="11" y="9.5" width="3" height="4.5" rx="1"/></svg></button><span class="lane-name"><b>${T.track(tr.n)}</b><span class="${tr.used ? "used" : ""}">${esc(state)}</span></span></div>`;
@@ -1324,6 +1346,8 @@ function updated(save, keep) {
   const sub = mode === "subtitles";
   if (sub) audit(blocks);
   renderSpeakers(); renderList(); mark("pick", picked, -1);
+  const lanes = laneTops().langs.join(" ");   // een taal erbij of eraf (ook bij ongedaan maken): de tijdlijn wordt hoger of lager
+  if (lanes !== updated.lanes) { if (updated.lanes !== undefined) { sizeCanvas(); renderLabels(); } updated.lanes = lanes; }
   const wordCount = blocks.reduce((n, b) => n + b.words.length, 0);
   const fast = sub ? blocks.filter(b => b.chk.level === 1).length : 0, bad = sub ? blocks.filter(b => b.chk.level === 2).length : 0;
   $("count").innerHTML = !sub ? `<span>${T.blocks(blocks.length)}</span><span>${T.words(wordCount)}</span>`
@@ -1864,6 +1888,7 @@ function openMenu(x, y, i, range, word) {
   menu.innerHTML = `<div class="h">${head}</div><div class="h" style="font-weight:600;padding-top:0">${T.assignTo}</div>`
     + speakers.map(s => `<button data-to="${esc(s.id)}"><i class="sw" style="background:${speakerOf[s.id].color}"></i>${esc(s.name)}${s.id === b.speaker ? `<span class="cur">${T.current}</span>` : ""}</button>`).join("")
     + (mode === "transcript" ? `<button data-to="new"><i class="sw" style="border:1px dashed var(--muted)"></i>${T.newSpeaker}</button>` : "") + "<hr>"
+    + (mode === "transcript" && !range ? langChoices(b) : "")
     + `<button data-act="edit">${T.editText}</button>`
     + (wordText ? `<button data-act="word">${esc(T.addToList(wordText))}</button>` : "")
     + `<button data-act="delete">${T.deleteBlock}</button>`;
@@ -1874,11 +1899,25 @@ function openMenu(x, y, i, range, word) {
     const btn = e.target.closest("button"); if (!btn) return;
     closeMenu();
     if (btn.dataset.to) { assign.keep = null; assign(i, range ? range[0] : null, range ? range[1] : null, btn.dataset.to); }
+    else if (btn.dataset.lang !== undefined) setLanguage(i, btn.dataset.lang);
     else if (btn.dataset.act === "edit") startEdit(i);
     else if (btn.dataset.act === "word") addFromText(wordText);
     else if (btn.dataset.act === "delete") change(() => { blocks.splice(i, 1); });
   };
   (menu.querySelector(`button[data-to]:not([data-to="${CSS.escape(b.speaker)}"])`) || menu.querySelector("button"))?.focus();
+}
+// Taal: het blok naar de lane van een andere taal (de te verwachten talen uit Instellingen, plus wat er al in staat).
+function langChoices(b) {
+  const codes = [];
+  for (const c of [D.transcript.language, ...(D.languages || []), ...textLangs()]) if (c && !codes.includes(c)) codes.push(c);
+  if (codes.length < 2) return "";
+  return `<div class="h" style="font-weight:600">${T.languageOf}</div>`
+    + codes.map(c => `<button data-lang="${esc(c)}">${esc(T.languageName(c))}${c === langOf(b) ? `<span class="cur">${T.current}</span>` : ""}</button>`).join("") + "<hr>";
+}
+function setLanguage(i, code) {
+  const b = blocks[i], value = code === (D.transcript.language || "") ? "" : code;
+  if ((b.language || "") === value) return;
+  change(() => { b.language = value; }, b);
 }
 function closeMenu() { $("menu").hidden = true; }
 document.addEventListener("mousedown", e => { if (!e.target.closest("#menu")) closeMenu(); });
@@ -1897,7 +1936,7 @@ $("list").addEventListener("contextmenu", e => {
 });
 cv.addEventListener("contextmenu", e => {
   const r = cv.getBoundingClientRect(), tops = laneTops(), y = e.clientY - r.top;
-  const i = blockAt(viewStart + (e.clientX - r.left) / r.width * span), [top, bottom] = activeLane();
+  const i = blockAtLane(viewStart + (e.clientX - r.left) / r.width * span, y), [top, bottom] = activeLane();
   if (i < 0 || y < top || y >= bottom) return;
   e.preventDefault(); pick(i, false); openMenu(e.clientX, e.clientY, i, null);   // op de tijdlijn alleen hele blokken
 });
