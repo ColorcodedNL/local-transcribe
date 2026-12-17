@@ -153,7 +153,7 @@ def with_names(result, samples, engine, model, language, wanted):
         return result
     segments = result.get("segments") or []
     sentences = sentences_of(segments)
-    touched, tried, kept = set(), 0, []
+    touched, tried, kept, refused = set(), 0, [], {}
     for number, sentence in enumerate(sentences):
         old = [w for w in sentence["words"] if w["word"].strip()]
         found = names.candidates([w["word"] for w in old], wanted)
@@ -172,8 +172,20 @@ def with_names(result, samples, engine, model, language, wanted):
                  for index, segment in enumerate(parts) for w in segment.get("words") or [] if w.get("word", "").strip()]
         text = "".join(w["word"] for w in fresh)
         right = [n for n in found if names.present(text, n)]
-        if (not right or len(fresh) * 2 < len(old) or len(fresh) > 2 * len(old) + 3
-                or (len(found) > 1 and names.present(text, ", ".join(found))) or is_loop(parts)):
+        if not right:
+            why = "naam niet terug"
+        elif len(fresh) * 2 < len(old):
+            why = "te weinig woorden"
+        elif len(fresh) > 2 * len(old) + 3 or is_loop(parts):
+            why = "lus"
+        elif len(found) > 1 and names.present(text, ", ".join(found)):
+            why = "prompt herhaald"
+        else:
+            why = None
+        if why:
+            # Waarom de nieuwe versie niet bleef, met wat Whisper de tweede keer schreef: zo is te zien of de regels
+            # te streng zijn of dat Whisper de naam echt anders hoort (dan hoort het in de correctielijst).
+            refused.setdefault(why, []).append(f"{', '.join(found)}: \"{text.strip()[:60]}\"")
             continue
         if not fresh[0]["word"].startswith(" "):
             fresh[0] = dict(fresh[0], word=" " + fresh[0]["word"])
@@ -183,6 +195,10 @@ def with_names(result, samples, engine, model, language, wanted):
     if tried:
         print(f"Namen:   {tried} zinnen opnieuw met namen, {len(kept)} verbeterd"
               + (f" ({'; '.join(kept[:10])})" if kept else ""))
+        for why, examples in refused.items():
+            print(f"Namen:   niet gehouden, {why}: {len(examples)}x")
+            for example in examples[:5]:
+                print(f"           {example}")
     if not touched:
         return result
     return dict(result, segments=rebuild(segments, sentences, touched))

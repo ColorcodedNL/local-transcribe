@@ -206,5 +206,12 @@ check("zin in een andere taal: opnieuw in die taal, taal blijft", engine.calls[0
       and out["segments"][-1].get("language") == "en"
       and all(w_.get("language") == "en" for w_ in out["segments"][-1]["words"]), (engine.calls, out["segments"][-1]))
 
+said = []
+languages.print = lambda *a, **k: said.append(" ".join(str(x) for x in a))
+languages.with_names(result(), samples, Engine(still_wrong), None, "nl", ["Marjen Lamphuis"])
+check("log: waarom niet gehouden, met wat Whisper schreef", any("niet gehouden, naam niet terug: 1x" in line for line in said)
+      and any("Marjen Lamphuis" in line and "Marjan Lampuis" in line for line in said), said)
+languages.print = lambda *a, **k: None
+
 print("ALLES OK" if not fails else f"{fails} FOUT")
 sys.exit(1 if fails else 0)
