@@ -7,7 +7,8 @@ Leest alleen, schrijft niets naast de media en niets naar Iconik. Per clip:
   compressieverhouding, temperatuur en de gemiddelde woordzekerheid;
 - wat de huidige filters van de app ermee zouden doen (zonder sprekerherkenning);
 - met --per-sentence: per zin de taal op alleen het geluid van die zin (gekozen uit de te verwachten
-  talen); opeenvolgende zinnen in een andere taal dan de clip gaan samen opnieuw door Whisper met die taal,
+  talen; een zin houdt zijn eigen taal als Whisper daar zeker van is, anders die van zijn buren);
+  opeenvolgende zinnen in een andere taal dan de clip gaan samen opnieuw door Whisper met die taal,
   en de nieuwe tekst staat naast de oude;
 - met --names: dezelfde clip ook met de namen als prompt, één keer zoals Whisper het zelf doet
   (alleen het eerste venster van 30 s) en één keer met de namen vooraan in elk venster. Per naam
@@ -158,7 +159,7 @@ def sentence_language(model, samples, start, end):
     expected = {code: probabilities.get(code, 0.0) for code in expected_languages()}
     best = max(expected, key=expected.get)
     share = expected[best] / max(sum(expected.values()), 1e-9)
-    return {"top": top, "top_kans": probabilities[top], "taal": best, "aandeel": share}
+    return {"top": top, "top_kans": probabilities[top], "taal": best, "kans": expected[best], "aandeel": share}
 
 
 def per_sentence(samples, model_path, language, result, args):
@@ -172,11 +173,10 @@ def per_sentence(samples, model_path, language, result, args):
                 sentences.append({"start": words[0]["start"], "end": words[-1]["end"],
                                   "tekst": "".join(w["word"] for w in words).strip()})
     for sentence in sentences:
-        long_enough = sentence["end"] - sentence["start"] >= args.min_sentence
         found = sentence_language(model, samples, sentence["start"] - 0.2, sentence["end"] + 0.2)
-        sentence.update(found, zelf=long_enough)
+        sentence.update(found, zelf=bool(found["kans"] >= args.min_certainty))
     detect_seconds = time.monotonic() - began
-    # Te korte zinnen krijgen de taal van de vorige zin die lang genoeg was, anders van de volgende.
+    # Bij twijfel: de taal van de vorige zekere zin, anders van de volgende.
     known = [s["taal"] if s["zelf"] else None for s in sentences]
     for index, value in enumerate(known):
         if value is None:
@@ -188,7 +188,7 @@ def per_sentence(samples, model_path, language, result, args):
     print(f"\n-- taal per zin   ({detect_seconds:.0f} s voor {len(sentences)} zinnen)")
     for s in sentences:
         mark = "" if s["gekozen"] == language else "  <=="
-        guess = f"{s['taal']} {s['aandeel']:.2f}" if s["zelf"] else f"({s['gekozen']}, te kort)"
+        guess = f"{s['taal']} {s['kans']:.2f}" if s["zelf"] else f"({s['gekozen']}, twijfel)"
         print(f"  [{s['start']:7.2f}-{s['end']:7.2f}] {guess:16} top {s['top']} {s['top_kans']:.2f}  "
               f"{s['tekst'][:80]}{mark}")
     # Opeenvolgende zinnen in een andere taal: samen opnieuw.
@@ -264,8 +264,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=600, help="hooguit zoveel seconden per clip (0: alles)")
     parser.add_argument("--language", default=None, help="vaste taal; zonder: herkennen zoals de app")
     parser.add_argument("--per-sentence", action="store_true", help="taal per zin bepalen en afwijkende stukken opnieuw")
-    parser.add_argument("--min-sentence", type=float, default=1.5,
-                        help="kortere zinnen krijgen de taal van hun buren (seconden)")
+    parser.add_argument("--min-certainty", type=float, default=0.8,
+                        help="minder zeker: de zin krijgt de taal van zijn buren")
     parser.add_argument("--model", default=whisper_mlx.DEFAULT_MODEL)
     parser.add_argument("--json", default=None, help="alles ook als JSON in dit bestand")
     args = parser.parse_args()
@@ -274,7 +274,7 @@ def main():
         print(f"Namen: {names_prompt(names)}")
     reports = [probe(path, args, names) for path in media_in(args.paths)]
     if args.json:
-        Path(args.json).write_text(json.dumps(reports, ensure_ascii=False, indent=1), encoding="utf-8")
+        Path(args.json).write_text(json.dumps(reports, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
         print(f"\nJSON: {args.json}")
 
 
