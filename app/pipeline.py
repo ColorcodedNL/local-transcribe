@@ -141,9 +141,13 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
     memory_report("taal")
 
     result = engine.transcribe(samples, model_path, language)
+    quiet.append(True)
+    try:
+        result = filters.redo_loops(result, samples, engine, model_path, language)
+    except Exception as error:   # dan het gewone resultaat; de filters hieronder doen wat ze kunnen
+        print(f"Lus:     opnieuw lukte niet ({type(error).__name__}: {error})")
     if language and (not args.language or args.language == "auto"):
         # Een vast gekozen taal is een bewuste keuze: dan geen taal per zin.
-        quiet.append(True)
         try:
             result = languages.per_sentence(result, samples, engine, model_path, language)
         except Exception as error:   # dan het gewone resultaat, zoals voor 0.13

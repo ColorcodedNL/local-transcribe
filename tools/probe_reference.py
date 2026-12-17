@@ -172,6 +172,7 @@ def transcribe_clip(media, args):
     whisper_mlx.start()
     language, _ = whisper_mlx.detect_language(samples, model)
     result = whisper_mlx.transcribe(samples, model, language)
+    result = filters.redo_loops(result, samples, whisper_mlx, model, language)
     languages.last_runs.clear()
     result = languages.per_sentence(result, samples, whisper_mlx, model, language)
     filters.join_hyphens(result["segments"])

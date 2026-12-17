@@ -1,8 +1,9 @@
 """Wat er na Whisper afgaat: zinnen splitsen, herhalingen, hallucinaties en taal die niet klopt.
 """
 import re
+import unicodedata
 
-from base import load_config  # noqa: F401
+from base import SAMPLE_RATE, load_config, print  # noqa: F401
 import settings
 from speakers import speech_share  # noqa: F401
 
@@ -22,6 +23,20 @@ MIN_SPEECH_SHARE = 0.5
 MIN_CONFIDENCE = 0.65
 EXPECTED_LANGUAGES = ("nl", "en")   # standaard; in config.json: expected_languages
 MIN_WORDS_OTHER_LANGUAGE = 10       # minder woorden in een onverwachte taal: waarschijnlijk muziek die Whisper verkeerd hoort
+
+# Een lus van Whisper: hetzelfde zinnetje tientallen keren, of "la la la", meestal op muziek. Whisper meet zelf
+# hoe goed een venster zich laat inpakken (compressieverhouding); boven 2.4 probeert het opnieuw met meer
+# willekeur, tot temperatuur 1.0, en geeft het daarna op met de lus erin. Gemeten 17 december (Nederlandse
+# reportages met muziek): lussen 9 tot 10.5, gewone spraak 1.2 tot 2.3. Zo'n stuk gaat nog één keer door Whisper,
+# los van de tekst ervoor (een lus ontstaat vaak doordat Whisper op zijn eigen vorige zin doorgaat); blijft het
+# een lus, dan gaat het eruit.
+LOOP_RATIO = 2.4   # dezelfde grens als Whisper zelf
+
+# Talen in het Latijnse schrift: een woord met letters uit een ander schrift (gezien: een Chinees teken midden
+# in een Nederlandse zin) is verzonnen.
+LATIN_LANGUAGES = {"nl", "en", "de", "fr", "es", "it", "pt", "da", "sv", "no", "nn", "fi", "is", "pl", "cs", "sk",
+                   "sl", "hr", "bs", "hu", "ro", "tr", "lt", "lv", "et", "ga", "cy", "eu", "ca", "gl", "af", "id",
+                   "ms", "sw", "tl", "vi", "mt", "sq", "lb", "fo", "br", "oc", "la", "haw", "mi", "so", "uz", "az"}
 
 # Bekende verzinsels van Whisper bij stilte of muziek. Vergelijking is hoofdletterongevoelig.
 # Per taal, want een Nederlands patroon mag geen Engelse zin wegfilteren.
@@ -86,6 +101,56 @@ def join_hyphens(segments):
     return fixed
 
 
+def foreign_script(text, language):
+    """True als een tekst in een Latijnse taal letters uit een ander schrift heeft."""
+    if language not in LATIN_LANGUAGES:
+        return False
+    return any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in text)
+
+
+def is_loop(segments):
+    """True als Whisper hier in een lus zat: een te sterk in te pakken venster, of één zin vaak achter elkaar."""
+    if any(segment.get("compression_ratio", 0.0) > LOOP_RATIO for segment in segments):
+        return True
+    pieces = [(None, words) for segment in segments for words in split_sentences(segment.get("words") or [])]
+    return drop_repeats(pieces)[1] > 0
+
+
+def redo_loops(result, samples, engine, model, language):
+    """Het resultaat zonder lussen. Elk stuk tussen de gewone segmenten eromheen gaat nog één keer door Whisper,
+    zonder de tekst ervoor; is het dan nog een lus, dan blijft het leeg. Geeft het resultaat terug (een nieuw
+    dict als er iets veranderde)."""
+    segments = result.get("segments") or []
+    bad = [s.get("compression_ratio", 0.0) > LOOP_RATIO for s in segments]
+    if not any(bad):
+        return result
+    out, index, total = [], 0, len(samples) / SAMPLE_RATE
+    while index < len(segments):
+        if not bad[index]:
+            out.append(segments[index])
+            index += 1
+            continue
+        end_index = index
+        while end_index + 1 < len(segments) and bad[end_index + 1]:
+            end_index += 1
+        # De tijden in een lus kloppen vaak niet: het hele stuk tussen de gewone buren.
+        start = out[-1]["end"] if out else 0.0
+        end = segments[end_index + 1]["start"] if end_index + 1 < len(segments) else total
+        new = engine.transcribe(samples[int(start * SAMPLE_RATE): int(end * SAMPLE_RATE)], model, language)
+        fresh = []
+        for segment in new.get("segments") or []:
+            words = [dict(w, start=w["start"] + start, end=w["end"] + start) for w in segment.get("words") or []]
+            fresh.append(dict(segment, words=words, start=segment["start"] + start, end=segment["end"] + start))
+        fresh = [s for s in fresh if (s.get("text") or "").strip()]
+        if fresh and not is_loop(fresh):
+            print(f"Lus:     {start:7.2f}-{end:7.2f}s opnieuw, {len(fresh)} segmenten")
+            out.extend(fresh)
+        else:
+            print(f"Lus:     {start:7.2f}-{end:7.2f}s weg ({end_index - index + 1} segmenten in een lus)")
+        index = end_index + 1
+    return dict(result, segments=out)
+
+
 def drop_repeats(pieces):
     """Haalt herhalingslussen weg: dezelfde zin vier keer of vaker achter elkaar.
 
@@ -124,6 +189,8 @@ def is_hallucination(segment, turns=None, language="nl"):
     for pattern in HALLUCINATION_PATTERNS.get(language, []):
         if re.search(pattern, text):
             return f"zwarte lijst: {pattern}"
+    if foreign_script(text, language):
+        return "letters uit een ander schrift"
     probability = words[0].get("probability", 1.0)
     if probability < FIRST_WORD_MIN_PROBABILITY and turns is not None:
         share = speech_share(words[0]["start"], words[-1]["end"], turns)
