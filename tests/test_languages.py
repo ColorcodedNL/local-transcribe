@@ -112,6 +112,10 @@ check("opnieuw: het segment krijgt de taal", middle.get("language") == "en")
 check("opnieuw: de rest blijft zoals het was", out["segments"][0] == result()["segments"][0]
       and out["segments"][2] == result()["segments"][2])
 check("opnieuw: het origineel is niet aangeraakt", "language" not in result()["segments"][1])
+run = languages.last_runs[0] if len(languages.last_runs) == 1 else {}
+check("meting: de wissel met kans per zin, oude en nieuwe tekst",
+      run.get("taal") == "en" and run.get("zekerheid") == [("en", 0.95), ("en", 0.95)]
+      and run.get("oud") == "Korn is goed. Stijl hier." and run.get("nieuw") == "Corn is great. Still here.", run)
 
 # --- nooit spraak kwijt: een zin waar de nieuwe ronde niets heeft, blijft ---
 half = Engine(redo={"segments": [{"words": [w(" Corn", 0.5, 1.2), w(" is", 1.2, 1.5), w(" great.", 1.5, 2.6)]}]})

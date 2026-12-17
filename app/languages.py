@@ -19,6 +19,11 @@ DETECT_MARGIN = 0.2   # seconden extra geluid rond een zin bij het bepalen van d
 REDO_MARGIN = 0.3     # en bij het opnieuw transcriberen van een stuk
 
 
+# De taalwissels van de laatste per_sentence, voor metingen (tools/probe_reference.py): per reeks de tijden,
+# de kans per zin, de oude en de nieuwe tekst.
+last_runs = []
+
+
 def sentences_of(segments):
     """De zinnen van Whisper: per zin het segment waar hij uit komt, de woorden en de tijden."""
     found = []
@@ -82,6 +87,7 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
     found = engine.detect_languages(samples, model, spans, candidates)
     chosen = choose(found, clip_language, min_certainty)
     runs = runs_of(chosen, clip_language)
+    last_runs.clear()
     if not runs:
         print(f"Talen:   alles {clip_language} ({len(sentences)} zinnen)")
         return result
@@ -89,6 +95,7 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
     replaced, touched = 0, set()
     for number, (code, numbers) in enumerate(runs):
         run = [sentences[n] for n in numbers]
+        old = "".join(w["word"] for sentence in run for w in sentence["words"]).strip()
         start = max(run[0]["start"] - REDO_MARGIN, 0.0)
         end = run[-1]["end"] + REDO_MARGIN
         new = engine.transcribe(samples[int(start * SAMPLE_RATE): int(end * SAMPLE_RATE)], model, code)
@@ -105,7 +112,13 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
             sentence["words"] = fresh
             touched.add(sentence["segment"])
             replaced += 1
-        print(f"Talen:   {start:7.2f}-{end:7.2f}s opnieuw als {code} ({len(run)} zinnen)")
+        heard = [found[n] for n in numbers]
+        sure = [p for c, p in heard if c == code]
+        speech = sum(s["end"] - s["start"] for s in run)
+        last_runs.append({"start": start, "end": end, "taal": code, "zinnen": len(run), "spraak_s": speech,
+                          "zekerheid": heard, "oud": old, "nieuw": "".join(w["word"] for w in words).strip()})
+        print(f"Talen:   {start:7.2f}-{end:7.2f}s opnieuw als {code} ({len(run)} zinnen, {speech:.1f} s spraak, "
+              f"zekerheid {min(sure, default=0):.2f}-{max(sure, default=0):.2f})")
     print(f"Talen:   {replaced} van {len(sentences)} zinnen vervangen")
     if not touched:
         return result

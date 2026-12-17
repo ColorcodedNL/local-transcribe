@@ -13,7 +13,10 @@ Leest alleen, schrijft niets naast de media. Twee delen:
    en de correctielijst.
 
 Gebruik (op de Mac, in de map van de repo):
-    uv run tools/probe_reference.py "<map>" [--limit 20] [--seconds 600] [--json uit.json]
+    uv run tools/probe_reference.py "<map>" [--limit 20] [--seconds 600] [--match deel-van-pad] [--json uit.json]
+
+Per taalwissel (taal per zin) staat erbij hoe zeker de herkenning was, wat we eerst en opnieuw hoorden en wat
+de ondertitel op die plek zegt: let op, ondertitels vertalen Engels naar Nederlands.
 """
 
 import argparse
@@ -35,6 +38,7 @@ if OWN_FFMPEG.is_dir():  # de eigen build (met dav1d) als die er is, zoals in de
     os.environ["PATH"] = f"{OWN_FFMPEG}:{os.environ.get('PATH', '')}"
 
 import transcribe  # noqa: E402,F401  zet de delen van de app klaar
+import languages  # noqa: E402
 import subtitles  # noqa: E402
 from base import MEDIA_EXTENSIONS, SAMPLE_RATE  # noqa: E402
 
@@ -42,6 +46,11 @@ SENTENCE_END = (".", "?", "!", ":", "…")
 
 
 # --- de .srt's ---
+
+def clock(seconds):
+    """Tijd zoals in een speler: m:ss."""
+    return f"{int(seconds // 60)}:{int(seconds % 60):02d}"
+
 
 def read_srt(path):
     """[{"start", "end", "lines"}] in ms; opmaak weg, de regels zoals ze in beeld staan."""
@@ -153,7 +162,7 @@ def compare(reference, ours):
 
 
 def transcribe_clip(media, args):
-    import languages
+    import filters
     import whisper_mlx
     from audio import load_audio_tracks
     samples, _ = load_audio_tracks(media)
@@ -163,7 +172,9 @@ def transcribe_clip(media, args):
     whisper_mlx.start()
     language, _ = whisper_mlx.detect_language(samples, model)
     result = whisper_mlx.transcribe(samples, model, language)
+    languages.last_runs.clear()
     result = languages.per_sentence(result, samples, whisper_mlx, model, language)
+    filters.join_hyphens(result["segments"])
     whisper_mlx.clear_working_memory()
     words = [w for s in result["segments"] for w in s.get("words") or [] if w.get("word", "").strip()]
     return language, words, len(samples) / SAMPLE_RATE
@@ -188,6 +199,7 @@ def main():
     parser.add_argument("--limit", type=int, default=20, help="zoveel clips door Whisper (0: alleen de stijl)")
     parser.add_argument("--seconds", type=float, default=600, help="hooguit zoveel seconden per clip (0: alles)")
     parser.add_argument("--model", default=None)
+    parser.add_argument("--match", default=None, help="alleen clips met deze tekst in het pad")
     parser.add_argument("--json", default=None, help="alles ook als JSON in dit bestand")
     args = parser.parse_args()
 
@@ -211,6 +223,8 @@ def main():
         print_style(report["stijl"])
 
     names = Counter()
+    if args.match:
+        pairs = [(srt, media) for srt, media in pairs if args.match.lower() in str(media).lower()]
     for srt, media in spread(pairs, args.limit):
         print(f"\n=== {media.relative_to(root)}")
         began = time.monotonic()
@@ -229,7 +243,19 @@ def main():
         for theirs, ours in found["namen"]:
             print(f"  naam?  {theirs!r:40} wij: {ours!r}")
             names[(theirs, ours)] += 1
-        report["clips"].append({"clip": str(media.relative_to(root)), "taal": language, "seconden": seconds, **found})
+        switches = []
+        for run in languages.last_runs:
+            said = " ".join(" ".join(c["lines"]) for c in cues_of[srt]
+                            if c["end"] > run["start"] * 1000 and c["start"] < run["end"] * 1000)
+            sure = ", ".join(f"{code} {p:.2f}" for code, p in run["zekerheid"])
+            print(f"  wissel {clock(run['start'])}-{clock(run['end'])} {run['taal']}  {run['zinnen']} zinnen, "
+                  f"{run['spraak_s']:.1f} s spraak, zekerheid {sure}")
+            print(f"         wij eerst: {run['oud'][:100]!r}")
+            print(f"         opnieuw:   {run['nieuw'][:100]!r}")
+            print(f"         ondertitel: {said[:100]!r}")
+            switches.append(dict(run, ondertitel=said))
+        report["clips"].append({"clip": str(media.relative_to(root)), "taal": language, "seconden": seconds,
+                                "wissels": switches, **found})
 
     done = [c for c in report["clips"] if "gevonden" in c]
     if done:
