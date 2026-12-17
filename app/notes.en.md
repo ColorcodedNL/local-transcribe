@@ -3,12 +3,22 @@ version is also the text of its release on GitHub (scripts/build_update.sh). Kee
 Each version starts with a line "# <version>", newest at the top. Under it: plain text, "## Heading" and "- " lines.
 Text between <!-- github --> and <!-- /github --> only goes on GitHub, not in the app (for example "take the .dmg below").
 
-# 0.12.1
+# 0.13.0
 
-A Help menu with the guide, which is now online with search and new screenshots.<!-- github --> This is a code update: apps on 0.12.0 install it with one click. Older apps take the `.dmg` below.<!-- /github -->
+Better transcripts: language per sentence, fewer things Whisper makes up, and a names list so names are spelled right. Plus a Help menu with the renewed guide.<!-- github --> This is a full release: apps on 0.12.0 install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->
 
 ## New
+- **Language per sentence.** When someone speaks a stretch of English in a Dutch clip, it stays English, instead of Whisper translating it into (poor) Dutch. Every sentence gets the language of its own audio, chosen from **Settings › Transcription › Expected languages** (Dutch and English by default). A lone "yeah" or a short doubtful case does not switch: the app only switches on enough certain speech.
+- **Refine: a lane per language.** When a transcript has more than one language, the text on the timeline sits on a lane of its own per language. The file you save stays one transcript.
+- **Names list** in **Settings › Words**: names of people, brands and places as they should be spelled. When Whisper hears something that looks like one, it does only that sentence again with those names added, and keeps the new version only if the name is then spelled right. Import and export as CSV (name and note); the list shares the folder of the correction list.
 - **Help › Local Transcribe Help** (Cmd+?) opens the guide in your browser, in the language of the app. The guide is renewed: contents and search on the left, new screenshots in light and dark, and a chapter on which languages are tested. The About window links to it too.
+
+## Improved
+- Whisper sometimes keeps repeating one sentence, mostly over music. The app now does such a stretch once more, and if it still repeats, leaves it out. Text in another script (for example Chinese characters in a Dutch transcript) is left out too.
+- Compounds with a hyphen that Whisper splits ("IP -adres") are one word again ("IP-adres").
+- The menu bar menu follows a language change right away, without a restart.
+- The update bar calls the app by its current name.
+- All components updated to their newest minor versions, and an extra safety check in the local receiver.
 
 # 0.12.0
 
