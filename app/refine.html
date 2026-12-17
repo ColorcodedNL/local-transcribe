@@ -1206,7 +1206,7 @@ let speakers = [], history = [], future = [], edits = 0, saveTimer = null, saved
 const HEADERS = {"X-Local-Transcribe": "1", "Content-Type": "application/json"};
 function toBlocks(tr) {
   return tr.segments.map(s => {
-    const b = {start: s.start / 1000, end: s.end / 1000, speaker: String(s.speaker), text: s.text || "",
+    const b = {start: s.start / 1000, end: s.end / 1000, speaker: String(s.speaker), text: s.text || "", language: s.language || "",
       words: (s.words || []).map(w => ({text: w[0], start: w[1] / 1000, end: w[2] / 1000, score: w[3]}))};
     b.display = b.text || b.words.map(w => w.text).join(" ");
     return b;
@@ -1228,7 +1228,7 @@ function toDict(list = blocks) {
   return Object.assign({}, D.transcript, {
     speakers: speakers.map(s => ({id: s.id, name: s.name})),
     segments: list.filter(b => b.words.length || b.text.trim()).map(b => Object.assign({start: ms(b.start), end: ms(b.end), speaker: b.speaker,
-      words: b.words.map(w => [w.text, ms(w.start), ms(w.end), w.score])}, b.text ? {text: b.text} : {})),
+      words: b.words.map(w => [w.text, ms(w.start), ms(w.end), w.score])}, b.text ? {text: b.text} : {}, b.language ? {language: b.language} : {})),
   });
 }
 // De sprekers horen bij het transcript: de ondertitels nemen ze over en zetten ze bij ongedaan maken niet terug.
@@ -1717,7 +1717,7 @@ function startEdit(i, caret) {
   const b = blocks[i];
   el.textContent = b.display;
   el.setAttribute("contenteditable", "plaintext-only"); el.title = T.editHint;
-  el.spellcheck = true; el.lang = D.transcript.language || "";   // spelling in de taal van het transcript
+  el.spellcheck = true; el.lang = b.language || D.transcript.language || "";   // spelling in de taal van het blok
   el.focus();
   placeCaret(el, caret ?? b.display.length);
   let done = false;
@@ -1749,7 +1749,7 @@ function startEdit(i, caret) {
       change(() => {
         b.words = retime(b, before.concat(after).join(" ")); b.text = "";
         const k = before.length, rest = b.words.splice(k);
-        second = {start: rest[0].start, end: b.end, speaker: b.speaker, text: "", words: rest};
+        second = {start: rest[0].start, end: b.end, speaker: b.speaker, text: "", language: b.language || "", words: rest};
         b.end = b.words[b.words.length - 1].end;
         blocks.splice(blocks.indexOf(b) + 1, 0, second);
       }, () => second);
@@ -1845,7 +1845,7 @@ function assign(i, from, to, speaker) {
     if (speaker === "new") speaker = newSpeaker();
     if (from === null || (from <= 0 && to >= last)) { if (b.speaker === speaker) return false; b.speaker = speaker; return; }
     // Splitsen op de woordgrenzen: ervoor en erna houden de oude spreker, de selectie krijgt de nieuwe.
-    const part = (ws, sp) => ({start: ws[0].start, end: ws[ws.length - 1].end, speaker: sp, text: "", words: ws});
+    const part = (ws, sp) => ({start: ws[0].start, end: ws[ws.length - 1].end, speaker: sp, text: "", language: b.language || "", words: ws});
     const pieces = [];
     if (from > 0) pieces.push(part(b.words.slice(0, from), b.speaker));
     const mid = part(b.words.slice(from, to + 1), speaker); pieces.push(mid);
@@ -1911,7 +1911,7 @@ function splitAtPlayhead() {
   let second = null;
   change(() => {
     const rest = b.words.splice(k);
-    second = {start: rest[0].start, end: b.end, speaker: b.speaker, text: "", words: rest};
+    second = {start: rest[0].start, end: b.end, speaker: b.speaker, text: "", language: b.language || "", words: rest};
     b.end = b.words[b.words.length - 1].end; b.text = "";
     blocks.splice(blocks.indexOf(b) + 1, 0, second);
   }, () => second);

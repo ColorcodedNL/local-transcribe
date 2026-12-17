@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 FORMAT = "local-transcribe"
 VERSION = 1
-MINOR = 1        # 1: engine.replacements (de correctielijst, 3 december 2026)
+MINOR = 2        # 1: engine.replacements (de correctielijst, 3 december 2026); 2: language per segment (17 december 2026)
 
 
 @dataclass
@@ -33,6 +33,7 @@ class Segment:
     speaker: str        # id uit Transcript.speakers
     words: list = field(default_factory=list)
     text: str = ""      # leeg: de woorden met spaties ertussen
+    language: str = ""  # leeg: de taal van het transcript; anders de taal van dit blok (taal per zin, languages.py)
 
     def display_text(self):
         return self.text or " ".join(w.text for w in self.words)
@@ -107,12 +108,26 @@ def from_pieces(pieces, language, speaker_label, engine=None, tracks=None, sourc
         speakers=[Speaker(str(n + 1), f"{speaker_label} {n + 1}") for n in numbers],
         engine=dict(engine or {}), tracks=list(tracks or []), source=dict(source or {}))
     for number, words in pieces:
-        if not words:
-            continue
-        start = round(words[0]["start"] * 1000)
-        end = max(round(words[-1]["end"] * 1000), start)
-        transcript.segments.append(Segment(start, end, str(number + 1), words_from_whisper(words)))
+        # Een blok heeft één taal: op een taalwissel (een woord met "language", languages.py) in tweeën.
+        for part in _by_language(words):
+            code = part[0].get("language") or ""
+            start = round(part[0]["start"] * 1000)
+            end = max(round(part[-1]["end"] * 1000), start)
+            transcript.segments.append(Segment(start, end, str(number + 1), words_from_whisper(part),
+                                               language="" if code == language else code))
     return transcript
+
+
+def _by_language(words):
+    """Opeenvolgende Whisper-woorden met dezelfde taal; een stuk zonder spatie ervoor blijft bij zijn woord."""
+    parts = []
+    for word in words:
+        code = word.get("language") or ""
+        if parts and ((parts[-1][0].get("language") or "") == code or not word["word"].startswith(" ")):
+            parts[-1].append(word)
+        else:
+            parts.append([word])
+    return parts
 
 
 def tracks_from_infos(infos):
@@ -189,6 +204,7 @@ def to_dict(transcript):
         "tracks": [{"number": t.number, "label": t.label, "used": t.used, "db": t.db} for t in transcript.tracks],
         "segments": [{"start": s.start, "end": s.end, "speaker": s.speaker,
                       **({"text": s.text} if s.text else {}),
+                      **({"language": s.language} if s.language else {}),
                       "words": [[w.text, w.start, w.end, w.score] for w in s.words]} for s in transcript.segments],
     }
 
@@ -205,5 +221,5 @@ def from_dict(data):
         tracks=[Track(int(t["number"]), str(t.get("label") or ""), bool(t.get("used")), t.get("db")) for t in data.get("tracks") or []],
         segments=[Segment(int(s["start"]), int(s["end"]), str(s["speaker"]),
                           [Word(str(w[0]), int(w[1]), int(w[2]), float(w[3])) for w in s.get("words") or []],
-                          str(s.get("text") or "")) for s in data.get("segments") or []],
+                          str(s.get("text") or ""), str(s.get("language") or "")) for s in data.get("segments") or []],
     )

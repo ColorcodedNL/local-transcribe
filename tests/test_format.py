@@ -77,9 +77,20 @@ if jsonschema:
         check(f"voorbeeld {name}: volgt het schema", not errors, errors)
     errors = [e.message for e in validator(schema).iter_errors(beside)]
     check("wat de app naast de media schrijft volgt het schema", not errors, errors)
+    mixed = json.loads(json.dumps(examples["interview.transcript.json"]))
+    mixed["segments"][1]["language"] = "en"
+    errors = [e.message for e in validator(schema).iter_errors(mixed)]
+    check("schema: een blok met een eigen taal (minor 2) volgt het schema", not errors, errors)
     broken = json.loads(json.dumps(beside))
     del broken["source"]["fingerprint"]
     check("schema: lokaal zonder vingerafdruk wordt geweigerd", any(validator(schema).iter_errors(broken)))
+
+# --- taal per blok (minor 2): heen en terug, en alleen geschreven als hij afwijkt ---
+mixed = json.loads(json.dumps(examples["interview.transcript.json"]))
+mixed["segments"][1]["language"] = "en"
+again = model.to_dict(model.from_dict(mixed))
+check("taal per blok: gelezen en teruggeschreven", again["segments"][1].get("language") == "en"
+      and "language" not in again["segments"][0])
 
 # --- de versieregel ---
 newer_minor = dict(examples["interview.transcript.json"], minor=3, iets_nieuws={"x": 1})

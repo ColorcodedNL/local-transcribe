@@ -102,6 +102,31 @@ def detect_language(samples, model_repo):
     return best, totals[best] / len(chosen)
 
 
+def detect_languages(samples, model_repo, spans, candidates, batch=8):
+    """Per stuk (begin, eind in seconden) de beste taal uit `candidates` met de kans die Whisper erop geeft.
+    Een stuk wordt tot 30 s aangevuld, zoals Whisper het wil; per `batch` stukken tegelijk door het model,
+    want dat aanvullen maakt elk stuk even duur als een heel venster."""
+    import mlx.core as mx
+    import mlx_whisper  # noqa: F401
+    from mlx_whisper.audio import N_FRAMES, log_mel_spectrogram, pad_or_trim
+
+    model = sys.modules["mlx_whisper.transcribe"].ModelHolder.get_model(model_repo, mx.float16)
+    found = []
+    for first in range(0, len(spans), batch):
+        mels = []
+        for start, end in spans[first:first + batch]:
+            piece = samples[max(int(start * SAMPLE_RATE), 0): max(int(end * SAMPLE_RATE), 0)]
+            if len(piece) == 0:
+                piece = samples[:SAMPLE_RATE // 10] * 0
+            mel = log_mel_spectrogram(piece, n_mels=model.dims.n_mels)
+            mels.append(pad_or_trim(mel, N_FRAMES, axis=-2).astype(mx.float16))
+        _, probabilities = model.detect_language(mx.stack(mels))
+        for chance in probabilities:
+            best = max(candidates, key=lambda code: chance.get(code, 0.0))
+            found.append((best, float(chance.get(best, 0.0))))
+    return found
+
+
 # --- de vaste vorm (engine.py) ---
 
 def start(on_progress=None):

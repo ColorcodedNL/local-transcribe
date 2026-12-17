@@ -24,6 +24,7 @@ from filters import (  # noqa: F401
     MIN_CONFIDENCE, MIN_WORDS_OTHER_LANGUAGE, drop_repeats, expected_languages, is_hallucination, split_sentences,
 )
 import engine as engines
+import languages
 import refine
 import vocabulary
 
@@ -123,7 +124,8 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
     print("Transcriberen...")
     tell("stage", name="transcriberen")
     engine = engines.get(getattr(args, "engine", None))
-    engine.start((lambda fraction: tell("progress", fraction=fraction)) if LISTENER else None)
+    quiet = []   # bij het opnieuw doen van stukken in een andere taal begint de balk niet weer bij nul
+    engine.start((lambda fraction: None if quiet else tell("progress", fraction=fraction)) if LISTENER else None)
 
     language = args.language
     if not language or language == "auto":
@@ -138,6 +140,13 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
     memory_report("taal")
 
     result = engine.transcribe(samples, model_path, language)
+    if language and (not args.language or args.language == "auto"):
+        # Een vast gekozen taal is een bewuste keuze: dan geen taal per zin.
+        quiet.append(True)
+        try:
+            result = languages.per_sentence(result, samples, engine, model_path, language)
+        except Exception as error:   # dan het gewone resultaat, zoals voor 0.13
+            print(f"Talen:   per zin lukte niet ({type(error).__name__}: {error}), één taal voor alles")
     memory_report("transcriberen")
     engine.clear_working_memory()  # het model blijft geladen, het losse werkgeheugen gaat terug voor de sprekerherkenning
 
@@ -153,7 +162,7 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
 
     kept, dropped = [], []
     for segment in result["segments"]:
-        reason = is_hallucination(segment, turns, language)
+        reason = is_hallucination(segment, turns, segment.get("language") or language)
         if reason:
             dropped.append((segment, reason))
         else:

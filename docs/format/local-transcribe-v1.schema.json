@@ -73,6 +73,7 @@
           "end": {"type": "integer", "minimum": 0},
           "speaker": {"description": "An id from speakers.", "type": "string"},
           "text": {"description": "Only when the text differs from the words joined with spaces (after a correction in Refine).", "type": "string"},
+          "language": {"description": "Since minor 2. Only when this block is in another language than the transcript; absent means the transcript's language.", "type": "string"},
           "words": {
             "description": "Each word as [text, start, end, score]; score is the recognition confidence from 0 to 1.",
             "type": "array",

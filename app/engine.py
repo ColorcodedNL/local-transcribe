@@ -6,6 +6,9 @@ Een engine is een module met deze namen:
   ensure_model(model)     het model eenmalig binnenhalen op de vaste revisie; geeft wat load nodig heeft
   start(on_progress)      voor een opdracht: geheugengrenzen zetten; on_progress(fractie 0..1) of None
   detect_language(samples, model)   (taalcode, zekerheid 0..1)
+  detect_languages(samples, model, spans, candidates)
+                          optioneel: per stuk (begin, eind in seconden) (taalcode uit candidates, kans 0..1);
+                          zonder deze functie doet languages.per_sentence niets
   transcribe(samples, model, language, prompt=None)
                           {"language": code, "segments": [{"start", "end", "text", "words": [{"word",
                           "start", "end", "probability"}], ...}]}; extra velden zoals no_speech_prob mogen.

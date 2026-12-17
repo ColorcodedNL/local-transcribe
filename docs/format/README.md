@@ -13,13 +13,13 @@ A UTF-8 JSON object:
 |---|---|
 | `format` | Always `"local-transcribe"`. |
 | `version` | The major version, now `1`. |
-| `minor` | Optional, the minor version. Absent means `0`. Local Transcribe writes `1` since `engine.replacements` was added. |
+| `minor` | Optional, the minor version. Absent means `0`. Local Transcribe writes `1` since `engine.replacements` was added, `2` since segments can have their own `language`. |
 | `language` | Language code as Whisper gives it (`nl`, `en`, ...), or empty. |
 | `engine` | What made it. `name` is `mlx-whisper` for a transcription and `local-transcribe-refined` once someone corrected it in Refine; `model`, `revision` and `version` are informative. Since minor 1: `replacements`, how many words the correction list replaced right after transcription (absent when none); the name stays `mlx-whisper`. |
 | `source` | Where it belongs. Next to the media: `connector` `"local"`, `fingerprint` and `media` (the file name, never a path), `title`, and `refined: true` after a correction. |
 | `speakers` | `id` and `name` per speaker. Segments refer to the `id`. |
 | `tracks` | The audio tracks as the track analysis saw them: `number`, `label` (free text for people, in the app's language), `used` (taken into the transcription) and `db`. |
-| `segments` | Blocks of text of one speaker, in order of time: `start`, `end`, `speaker`, `words`, and `text` only when it differs from the words joined with spaces. |
+| `segments` | Blocks of text of one speaker, in order of time: `start`, `end`, `speaker`, `words`, and `text` only when it differs from the words joined with spaces. Since minor 2: `language` when the block is in another language than the transcript (an English answer in a Dutch report); absent means the transcript's `language`. A block has one language: where the language changes, a new block starts. |
 
 Times are whole milliseconds from the start of the media, also for words. A word is an array `[text, start, end, score]`; `score` is the recognition confidence from 0 to 1. Punctuation belongs to the word it follows.
 

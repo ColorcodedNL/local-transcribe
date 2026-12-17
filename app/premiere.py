@@ -111,7 +111,7 @@ def convert(doc, english="en-us"):
         end = max(int(segment.get("end") or 0), words[-1][2]) / 1000
         segments.append({
             "duration": round(end - start, 3),
-            "language": language,
+            "language": language_code(segment.get("language"), english) if segment.get("language") else language,
             "speaker": used[sid],
             "start": round(start, 3),
             "words": [{

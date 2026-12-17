@@ -63,7 +63,8 @@ pieces = []
 for speaker, start, per, text in TEXTS:
     words, at = [], start
     for part in text.split():
-        words.append({"word": " " + part, "start": at, "end": at + per * 0.9, "probability": 0.9})
+        words.append({"word": " " + part, "start": at, "end": at + per * 0.9, "probability": 0.9,
+                      **({"language": "en"} if start == 9.0 else {})})   # taal per blok: dit blok geldt als Engels
         at += per
     pieces.append((speaker, words))
 doc = model.from_pieces(pieces, "nl", "Spreker",
@@ -108,6 +109,8 @@ with sync_playwright() as p:
         page.goto(f"{BASE}/refine?item={quote(A1)}")
         page.wait_for_function("D && blocks.length === 6", timeout=15000)
         status = lambda: page.locator("#status").inner_text()   # noqa: E731
+        check("taal per blok: gelezen en weer meegegeven, alleen bij het afwijkende blok",
+              ev("blocks[1].language === 'en' && toDict().segments[1].language === 'en' && !('language' in toDict().segments[0])"))
 
         # 1. Start: alleen het transcript. Van ondertitels is niets te zien, behalve de tab om ze te maken.
         check("start: alleen het transcript, geen ondertitels", ev("mode") == "transcript" and ev("layer.subtitles") is None)
