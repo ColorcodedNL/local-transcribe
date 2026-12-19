@@ -52,7 +52,8 @@ CLAUDE_URL = "https://api.anthropic.com/v1/messages"
 TIMEOUT = 120
 
 LANGUAGE_NAMES = {"nl": "Dutch", "en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian",
-                  "sv": "Swedish", "pt": "Portuguese", "da": "Danish", "no": "Norwegian", "fi": "Finnish", "pl": "Polish"}
+                  "sv": "Swedish", "pt": "Portuguese", "da": "Danish", "no": "Norwegian", "nb": "Norwegian", "fi": "Finnish", "pl": "Polish",
+                  "tr": "Turkish", "ar": "Arabic", "uk": "Ukrainian", "zh": "Chinese", "ja": "Japanese"}
 
 
 class TranslateError(Exception):

@@ -972,8 +972,9 @@ _help = []  # het doel van het menu-item Help, zodat Python het niet opruimt
 
 
 def add_help_menu():
-    """Op de hoofddraad. Een menu Help als laatste, zoals in elke Mac-app, met de handleiding onder ⌘?. Het opent de
-    online handleiding in de browser; macOS zet er zelf het zoekveld voor de menu's bij (setHelpMenu_)."""
+    """Op de hoofddraad. Een menu Help als laatste, zoals in elke Mac-app, met de handleiding onder ⌘? en de
+    sneltoetsen onder ⌥⌘K. De handleiding opent online in de browser; macOS zet er zelf het zoekveld voor de menu's
+    bij (setHelpMenu_)."""
     import objc
     import AppKit
 
@@ -981,6 +982,10 @@ def add_help_menu():
         @objc.typedSelector(b"v@:@")
         def openHelp_(self, sender):
             serve.system.open_url(help_link())
+
+        @objc.typedSelector(b"v@:@")
+        def openShortcuts_(self, sender):
+            open_settings("shortcuts")
 
     try:
         menu = AppKit.NSApp.mainMenu()
@@ -994,6 +999,10 @@ def add_help_menu():
         item = help_menu.addItemWithTitle_action_keyEquivalent_(
             L("Handleiding Local Transcribe", "Local Transcribe Help"), "openHelp:", "?")
         item.setTarget_(target)
+        # Sneltoetsen: het spiekbriefje in Instellingen, onder ⌥⌘K.
+        keys = help_menu.addItemWithTitle_action_keyEquivalent_(L("Sneltoetsen…", "Keyboard Shortcuts…"), "openShortcuts:", "k")
+        keys.setKeyEquivalentModifierMask_(AppKit.NSEventModifierFlagCommand | AppKit.NSEventModifierFlagOption)
+        keys.setTarget_(target)
         holder = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Help", None, "")
         holder.setSubmenu_(help_menu)
         menu.addItem_(holder)

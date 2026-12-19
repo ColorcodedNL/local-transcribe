@@ -1,0 +1,223 @@
+"""Vertalen in Refine, in een echte browser tegen de echte ontvanger: + Vertaling met de modelkeuze bij de eerste
+keer, de voortgang, de Vertaling-tab met twee kolommen, voorstellen nakijken (⌘Enter, V, bewerken), Tab naar het
+transcript, "origineel gewijzigd", losgekoppeld en Koppel weer, het oog op de tijdlijn, één kolom via de taalkeuze,
+zelf typen en weghalen.
+
+Het taalmodel is hier nep (een vaste vertaling): wat het echte model doet staat in tests/test_translator.py.
+
+Draaien: uv run --no-project --with pynacl --with requests --with numpy --with playwright python -B tests/test_refine_translate.py
+"""
+import json
+import os
+import sys
+import tempfile
+import threading
+import types
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import quote
+
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(Path.home() / ("Library/Caches" if sys.platform == "darwin" else ".cache") / "ms-playwright"))
+TMP = Path(tempfile.mkdtemp(prefix="lt-translate-"))
+os.environ["HOME"] = str(TMP)
+sys.path.insert(0, "app")
+kr = types.ModuleType("keyring")
+kr.get_password = lambda *a: None
+kr.set_password = lambda *a: None
+kr.delete_password = lambda *a: None
+sys.modules["keyring"] = kr
+for name in ("mlx", "mlx_whisper", "torch", "webview"):
+    if name not in sys.modules:
+        try:
+            __import__(name)
+        except Exception:
+            sys.modules[name] = types.ModuleType(name)
+import transcribe, serve, refine, translator  # noqa: E402,E401
+import transcript as model  # noqa: E402
+import items  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+transcribe.print = lambda *a, **k: None
+fails = 0
+
+
+def check(name, cond, detail=""):
+    global fails
+    fails += not cond
+    print(("OK   " if cond else "FOUT ") + name + (f"  [{detail}]" if detail and not cond else ""))
+
+
+# Een tweetalig gesprek: het tweede blok is Engels, de rest Nederlands.
+TEXTS = [
+    (0, 1.0, 0.30, "Dus toen we daar aankwamen was de hele ploeg al vertrokken."),
+    (1, 6.0, 0.30, "Really? That is hard to believe."),
+    (0, 9.0, 0.30, "Nee, en dat was het begin van een vreemd seizoen."),
+]
+pieces = []
+for speaker, start, per, text in TEXTS:
+    words, at = [], start
+    for part in text.split():
+        words.append({"word": " " + part, "start": at, "end": at + per * 0.9, "probability": 0.9, **({"language": "en"} if start == 6.0 else {})})
+        at += per
+    pieces.append((speaker, words))
+doc = model.from_pieces(pieces, "nl", "Spreker", tracks=[model.Track(1, "eigen microfoon", True, -12.0)],
+                        source={"connector": "iconik", "asset_id": "A1", "title": "Tweetalig gesprek", "media": str(TMP / "weg" / "clip.mov")})
+transcribe.save_config({"app_language": "nl"})
+A1 = items.iconik("A1")
+items.path(transcribe.TRANSCRIPTS_DIR, A1, ".json").parent.mkdir(parents=True, exist_ok=True)
+items.path(transcribe.TRANSCRIPTS_DIR, A1, ".json").write_text(json.dumps(model.to_dict(doc)))
+
+asked = []
+
+
+class FakeModel:
+    revision = ""
+
+    def ask(self, prompt, max_tokens=200):
+        asked.append(prompt)
+        return "Echt? Dat is moeilijk te geloven."
+
+
+translator.asker = lambda: FakeModel()
+app = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
+BASE = f"http://localhost:{app.server_address[1]}"
+serve.settings.update(key="sleutel", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+threading.Thread(target=app.serve_forever, daemon=True).start()
+version_file = lambda: json.loads(refine._version_path(A1, "nl").read_text())   # noqa: E731
+
+errors, console = [], []
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("LT_CHROMIUM") or None)
+    try:
+        page = browser.new_page(viewport={"width": 1400, "height": 900})
+        page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.url.startswith(BASE) and r.status >= 400 else None)
+        page.on("pageerror", lambda e: console.append(str(e)))
+        ev = page.evaluate
+        page.goto(f"{BASE}/window/open?t={serve.SESSION}")
+        page.goto(f"{BASE}/refine?item={quote(A1)}")
+        page.wait_for_function("D && blocks.length === 3", timeout=15000)
+
+        # 1. Nog geen vertaling: + Vertaling staat er, de tab niet.
+        check("start: + Vertaling, geen Vertaling-tab", page.locator("#verAdd").is_visible() and not page.locator("#modeV").is_visible())
+        page.click("#verAdd")
+        check("+ Vertaling: venster met taal en (eerste keer) de modelkeuze",
+              page.locator("#trBack").is_visible() and page.locator("#trSetup").is_visible()
+              and "Qwen 3.5 4B (aanbevolen)" in page.locator("#trBox").inner_text())
+        check("+ Vertaling: tweetalig, dus eerst de taal van het transcript (de Engelse stukken erin vertalen)",
+              page.locator("#trLang").input_value() == "nl")
+        check("+ Vertaling: Qwen staat standaard gekozen, Test alleen bij een eigen model",
+              ev("trWith()") == "qwen" and not page.locator("#trTest").is_visible())
+        page.check('input[name="trWith"][value="own"]')
+        check("eigen model: lokale server of Claude", page.locator("#trServerBox").is_visible() and page.locator("#trTest").is_visible())
+        page.check('input[name="trOwnKind"][value="claude"]')
+        check("Claude: melding dat de tekst de Mac verlaat", page.locator("#trLeaves").is_visible() and "verlaat" in page.locator("#trLeaves").inner_text())
+        page.check('input[name="trOwnKind"][value="server"]')
+        page.fill("#trUrl", "http://localhost:1234")
+        page.fill("#trSm", "proefmodel")
+        page.click("#trGo")
+        page.wait_for_function("job === null && mode === 'translation' && openCount() === 1", timeout=20000)
+        check("aanzetten: de keuze staat in de instellingen",
+              translator.enabled() and translator.choice() == "server" and serve.setting.get("refine.translate_server_model") == "proefmodel")
+        check("vertalen: alleen het Engelse blok ging naar het model", len(asked) == 1 and "Really?" in asked[0], asked)
+        check("vertalen: Vertaling-tab met twee kolommen",
+              page.locator("#modeV").is_visible() and "NL" in page.locator("#modeV").inner_text() and ev("document.body.classList.contains('two')")
+              and page.locator(".blk.two").count() == 3)
+        check("vertalen: het voorstel schuin, de rest zoals gesproken",
+              page.locator(".blk.prop").count() == 1 and ev("blocks[1].origin") == "translated" and not ev("blocks[1].approved")
+              and ev("blocks[0].origin") == "spoken" and page.locator(".src.same").count() == 2)
+        check("vertalen: links de gesproken tekst bij het voorstel", "Really?" in page.locator("#b1 .src").inner_text())
+        check("teller: 1 voorstel over", "1 voorstel over" in page.locator("#count").inner_text())
+        check("tijdlijn: een spoor voor de vertaling boven het transcript, met een oog per spoor",
+              ev("laneTops().ver") == 20 and ev("laneTops().text") == 20 + 46 and page.locator("#labels .eye").count() == 2
+              and "Vertaling · NL" in page.locator("#labels").inner_text())
+
+        # 2. Nakijken: V naar het voorstel, ⌘Enter keurt goed.
+        ev("pick(0, false)")
+        page.keyboard.press("v")
+        check("V: naar het volgende voorstel", ev("picked") == 1)
+        page.keyboard.press("Meta+Enter" if sys.platform == "darwin" else "Control+Enter")
+        check("⌘Enter: goedgekeurd, rechte tekst, niets meer over",
+              ev("blocks[1].approved") and page.locator(".blk.prop").count() == 0 and "alles nagekeken" in page.locator("#count").inner_text())
+        page.wait_for_function("saveTimer === null && saving === 0", timeout=4000)
+        seg = version_file()["transcript"]["segments"][1]
+        check("concept: goedgekeurd en de vertaling bewaard op deze Mac",
+              "approved" not in seg and seg["origin"] == "translated" and seg["source_text"].startswith("Really?"), seg)
+        check("Opslaan staat aan (de taalversie is gewijzigd)", not page.locator("#save").is_disabled())
+
+        # 3. Tab: hetzelfde blok in het transcript, en terug.
+        ev("pick(1, false)")
+        page.keyboard.press("Tab")
+        page.wait_for_function("mode === 'transcript' && !switching", timeout=4000)
+        check("Tab: naar het transcript, hetzelfde blok", ev("mode") == "transcript" and ev("picked") == 1)
+        # Het gesproken blok veranderen: de vertaling krijgt "origineel gewijzigd".
+        ev("change(() => { blocks[1].words[0].text = 'Truly?'; blocks[1].text = ''; }, blocks[1])")
+        page.keyboard.press("Tab")
+        page.wait_for_function("mode === 'translation' && !switching", timeout=4000)
+        check("origineel gewijzigd: label bij de vertaling", page.locator("#b1 .lbl.chg").count() == 1 and "Truly?" in page.locator("#b1 .src").inner_text())
+        page.dblclick("#b1 .txt")
+        page.keyboard.press("Enter")
+        check("bewerken en Enter: weer goedgekeurd tegen de nieuwe tekst", page.locator("#b1 .lbl.chg").count() == 0 and ev("blocks[1].source_text").startswith("Truly?"))
+        check("in de vertaling: niet splitsen (S geeft een melding)",
+              (page.keyboard.press("s"), ev("blocks.length"))[1] == 3 and "transcript" in page.locator("#status").inner_text())
+
+        # 4. Losgekoppeld en Koppel weer.
+        ev("change(() => { blocks[1].start += 0.4; blocks[1].unlinked = true; }, blocks[1])")
+        check("losgekoppeld: gele rand en Koppel weer", page.locator("#b1.loose").count() == 1 and page.locator("#b1 [data-relink]").is_visible())
+        page.click("#b1 [data-relink]")
+        check("Koppel weer: de tijden van het gesproken blok", not ev("blocks[1].unlinked") and abs(ev("blocks[1].start") - 6.0) < 0.01)
+
+        # 5. Het oog: welk spoor in beeld staat.
+        page.click('#labels [data-eye="spoken"]')
+        check("oog: het transcript in beeld", ev("shownLane()") == "spoken" and page.locator('#labels [data-eye="spoken"]').get_attribute("aria-pressed") == "true")
+        # 6. Transcript-tab met een taal gekozen: de vertaling in één kolom.
+        page.click("#modeT")
+        page.select_option("#showLang", "nl")
+        page.wait_for_function("mode === 'translation' && oneCol", timeout=4000)
+        check("taalkeuze: één kolom, Transcript-tab blijft gekozen, het oog volgt",
+              page.locator(".blk.two").count() == 0 and page.locator("#modeT").get_attribute("aria-selected") == "true" and ev("shownLane()") == "ver")
+        page.select_option("#showLang", "")
+        page.wait_for_function("mode === 'transcript'", timeout=4000)
+        check("taalkeuze terug naar gesproken", ev("shownLane()") == "spoken")
+
+        # 7. Opslaan: het transcript (via Iconik, hier niet bereikbaar) laten we rusten; de proef van save_versions staat in test_local.
+
+        # 8. Weghalen en opnieuw, nu zelf typen.
+        page.click("#modeV")
+        page.click("#verMore")
+        page.click('#subMenu [data-vact="delete"]')
+        page.click('#subMenu [data-vact="delete"]')
+        page.wait_for_function("vlang === '' && mode === 'transcript'", timeout=4000)
+        check("weghalen: geen tab, geen spoor, + Vertaling terug",
+              not page.locator("#modeV").is_visible() and ev("laneTops().ver") is None and page.locator("#verAdd").is_visible()
+              and not refine._version_path(A1, "nl").exists())
+        page.click("#verAdd")
+        check("tweede keer: geen modelkeuze meer", not page.locator("#trSetup").is_visible() and "Vertaalt met proefmodel" in page.locator("#trIntro").inner_text())
+        page.select_option("#trLang", "en")
+        page.click("#trTyped")
+        page.wait_for_function("mode === 'translation' && vlang === 'en'", timeout=4000)
+        check("zelf typen: lege voorstellen, het Engelse blok zoals gesproken",
+              ev("blocks.filter(b => b.origin === 'translated' && !b.display).length") == 2 and ev("blocks[1].origin") == "spoken"
+              and page.locator(".blk.prop").count() == 2)
+        page.dblclick("#b0 .txt")
+        page.keyboard.type("So when we got there the whole team had left.")
+        page.keyboard.press("Enter")
+        check("zelf getypt: origin typed, goedgekeurd", ev("blocks[0].origin") == "typed" and ev("blocks[0].approved") and page.locator(".blk.prop").count() == 1)
+        # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
+        page.goto(f"{BASE}/settings-window?tab=transcription")
+        page.wait_for_selector("#trWithSel", timeout=8000)
+        check("Instellingen: vertalen aan, model eigen server met de velden",
+              page.locator("#trWithSel").input_value() == "server" and page.locator("#f-refine-translate_server_model").input_value() == "proefmodel")
+        page.click("#trOff")
+        page.wait_for_function("!document.getElementById('trWithSel')", timeout=8000)
+        check("Instellingen: uitgezet", not translator.enabled() and "Uit." in page.locator("[data-panel=transcription]").inner_text())
+        page.goto(f"{BASE}/settings-window?tab=shortcuts")
+        page.wait_for_selector("kbd", timeout=8000)
+        text = page.locator("[data-panel=shortcuts]").inner_text()
+        check("Sneltoetsen: spiekbriefje met de vertaling", "⌥⌘K" in text and "Goedkeuren en door" in text and "Volgende waarschuwing" in text)
+        check("geen fouten in de pagina", not console, console)
+        check("geen mislukte verzoeken", not errors, errors)
+    finally:
+        browser.close()
+
+print("ALLES OK" if not fails else f"{fails} FOUT")
+sys.exit(1 if fails else 0)

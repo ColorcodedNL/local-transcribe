@@ -1324,7 +1324,7 @@ def _transcription_extra():
     local = (transcribe.LOCAL_SPEAKER_MODEL / "config.yaml").is_file()
     return {"model": settings.get("model", ""), "version": transcribe.APP_VERSION,
             "speakers": "lokaal" if local else "huggingface" if settings.get("hf_token") else "uit",
-            "originals": refine.originals_info()}
+            "originals": refine.originals_info(), "translate": translation_state()}
 
 
 # Wat het venster Instellingen per tab ophaalt: het schema (ook wat geavanceerd is), de waarden, wat iemand

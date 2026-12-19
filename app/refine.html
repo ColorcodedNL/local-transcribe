@@ -132,7 +132,7 @@ header { flex-wrap: wrap; row-gap: 2px; }
 .seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); }
 .seg button { all: unset; padding: 3px 12px; font-size: 12.5px; white-space: nowrap; }
 .seg button[aria-selected="true"], .seg button.on { background: var(--accent); color: #fff; font-weight: 550; }
-.seg #subMore { padding: 3px 9px; border-left: 1px solid color-mix(in srgb, #fff 35%, var(--accent)); }
+.seg #subMore, .seg #verMore { padding: 3px 9px; border-left: 1px solid color-mix(in srgb, #fff 35%, var(--accent)); }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #subAdd { flex: none; border: 1px dashed var(--line); background: none; color: var(--accent); border-radius: 7px; padding: 3px 12px; font-size: 12.5px; }
 #count .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 5px; }
@@ -212,6 +212,51 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #findCount.done { color: var(--good, #2e9a48); }
 .hit { background: color-mix(in srgb, #f5c542 45%, transparent); border-radius: 2px; }
 .hit.cur { background: #f5c542; color: #000; }
+/* Vertaling: links het gesproken blok, rechts de taalversie. Een voorstel van het model staat schuin met een
+   grijze stippellijn tot iemand het goedkeurt (bewerken, Enter of ⌘Enter); daarna gewoon recht. */
+body.two #right { width: clamp(380px, 58%, 760px); }
+#verAdd { flex: none; border: 1px dashed var(--line); background: none; color: var(--accent); border-radius: 7px; padding: 3px 12px; font-size: 12.5px; }
+.blk.two { grid-template-columns: 30px 1fr 1fr; }
+.blk.two .meta { grid-column: 2 / 4; }
+.blk.two .src { grid-column: 2; color: var(--muted); font-size: 13px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.blk.two .txt { grid-column: 3; }
+.blk .src.same { font-style: italic; font-size: 11.5px; }
+.blk.prop .txt:not([contenteditable]) { font-style: italic; color: var(--muted); outline: 1px dashed var(--wave-off); outline-offset: 2px; border-radius: 3px; min-height: 1.4em; }
+.blk.prop .txt:not([contenteditable]):empty::before { content: attr(data-empty); opacity: .7; }
+.blk.loose { box-shadow: inset 3px 0 0 #d8a800; }
+.blk.loose .txt:not([contenteditable]) { outline: 1px dashed #d8a800; outline-offset: 2px; border-radius: 3px; }
+.blk .lbl { font-size: 10.5px; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.blk .lbl.chg { color: #1c1f23; background: var(--warm); }
+.blk .lbl.nm { color: var(--warm); border: 1px solid var(--warm); }
+.blk .lbl.loose { color: #9a7800; border: 1px dashed #d8a800; }
+.blk .lbl.tiny { all: unset; font-size: 10.5px; color: var(--accent); cursor: default; }
+#count select { font: inherit; font-size: 12px; margin-left: auto; }
+#count .prop { display: inline-flex; align-items: center; gap: 4px; }
+#count .prop button { all: unset; color: var(--accent); padding: 0 3px; }
+#count .run { color: var(--text); }
+.eye { width: 22px; height: 22px; flex: none; border: 0; background: none; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--muted); padding: 0; }
+.eye[aria-pressed="true"] { color: var(--accent); }
+.eye:hover { background: var(--soft); }
+#trBack { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; padding-top: 6vh; overflow-y: auto; }
+#trBox { width: 520px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.45);
+         padding: 18px 20px 16px; font-size: 13px; margin-bottom: 24px; }
+#trBox h2 { margin: 0; font-size: 16px; font-weight: 650; }
+#trBox p { margin: 4px 0 12px; color: var(--muted); }
+#trBox hr { border: 0; height: 1px; background: var(--soft); margin: 12px 0; }
+#trBox .sect { font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 2px 0 8px; }
+#trBox label.opt { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+#trBox label.opt input { margin: 3px 0 0; }
+#trBox label.opt small { display: block; color: var(--muted); font-size: 11.5px; }
+#trBox .sub { margin: 0 0 10px 24px; display: flex; flex-direction: column; gap: 6px; }
+#trBox .sub .line { display: flex; align-items: center; gap: 8px; }
+#trBox .sub .line > span:first-child { width: 80px; flex: none; color: var(--muted); }
+#trBox input[type=text], #trBox input[type=password], #trBox select { font: inherit; flex: 1; min-width: 0; color: var(--text); background: var(--window);
+         border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; -webkit-user-select: text; user-select: text; }
+#trBox .warnline { color: var(--warm); font-size: 12px; }
+#trBox #trMsg { min-height: 18px; font-size: 12px; margin: 8px 0; }
+#trBox .end { display: flex; justify-content: flex-end; gap: 8px; }
+#trBox .end .btn { padding: 6px 14px; }
+#trBox .end .left { margin-right: auto; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -255,6 +300,36 @@ header { flex-wrap: wrap; row-gap: 2px; }
     <div class="end"><button class="btn" id="mkCancel"></button><button class="btn primary" id="mkGo"></button></div>
   </div>
 </div>
+<div id="trBack" hidden>
+  <div id="trBox" role="dialog" aria-modal="true" aria-labelledby="trTitle">
+    <h2 id="trTitle"></h2>
+    <p id="trIntro"></p>
+    <div class="sect" id="trLangHead"></div>
+    <label class="opt" style="align-items:center"><select id="trLang"></select></label>
+    <div id="trSetup">
+      <hr>
+      <div class="sect" id="trModelHead"></div>
+      <p id="trSetupIntro"></p>
+      <label class="opt"><input type="radio" name="trWith" value="qwen"><span><span id="trQwen"></span><small id="trQwenInfo"></small></span></label>
+      <label class="opt"><input type="radio" name="trWith" value="own"><span><span id="trOwn"></span><small id="trOwnInfo"></small></span></label>
+      <div class="sub" id="trOwnBox">
+        <label class="opt" style="margin:0"><input type="radio" name="trOwnKind" value="server"><span id="trServer"></span></label>
+        <div class="sub" id="trServerBox" style="margin-left:24px">
+          <div class="line"><span id="trUrlL"></span><input type="text" id="trUrl" spellcheck="false" autocomplete="off"></div>
+          <div class="line"><span id="trSmL"></span><input type="text" id="trSm" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <label class="opt" style="margin:0"><input type="radio" name="trOwnKind" value="claude"><span id="trClaude"></span></label>
+        <div class="sub" id="trClaudeBox" style="margin-left:24px">
+          <div class="line"><span id="trCmL"></span><input type="text" id="trCm" spellcheck="false" autocomplete="off"></div>
+          <div class="line"><span id="trKeyL"></span><input type="password" id="trKey" spellcheck="false" autocomplete="off"></div>
+          <div class="warnline" id="trLeaves"></div>
+        </div>
+      </div>
+    </div>
+    <div id="trMsg" aria-live="polite"></div>
+    <div class="end"><button class="btn left" id="trTest"></button><button class="btn" id="trCancel"></button><button class="btn" id="trTyped"></button><button class="btn primary" id="trGo"></button></div>
+  </div>
+</div>
 <div id="subMenu" role="menu" hidden></div>
 <div id="error" hidden></div>
 <div id="upper">
@@ -277,7 +352,8 @@ header { flex-wrap: wrap; row-gap: 2px; }
   </section>
   <section id="right">
     <div id="modebar">
-      <div class="seg" role="tablist"><button id="modeT" role="tab" data-mode="transcript"></button><button id="modeS" role="tab" data-mode="subtitles" hidden></button><button id="subMore" aria-haspopup="menu" hidden>⋯</button></div>
+      <div class="seg" role="tablist"><button id="modeT" role="tab" data-mode="transcript"></button><button id="modeV" role="tab" data-mode="translation" hidden></button><button id="verMore" aria-haspopup="menu" hidden>⋯</button><button id="modeS" role="tab" data-mode="subtitles" hidden></button><button id="subMore" aria-haspopup="menu" hidden>⋯</button></div>
+      <button id="verAdd"></button>
       <button id="subAdd"></button>
       <span class="grow"></span>
       <button class="btn" id="rulesBtn" aria-expanded="false" hidden></button>
@@ -387,6 +463,35 @@ const TEXT = {
     setRules: "Regels", setFit: "Inpassen",
     linger: "Uitloop in de stilte", lingerHelp: "Een ondertitel blijft staan na het laatste woord, tot hij te lezen is. Nooit over de volgende heen.", lingerPre: "max",
     mergeOpt: "Korte zinnen van dezelfde spreker samen", mergeHelp: "Alleen als er geen pauze tussen zit en het binnen de regels past.", mergePre: "pauze tot",
+    modeV: c => `Vertaling · ${c.toUpperCase()}`, verAdd: "+ Vertaling", verLane: c => `Vertaling · ${c.toUpperCase()}`, spoken: "Gesproken", showLang: "Toon",
+    verMore: "Meer over deze vertaling", verAgain: "Lege voorstellen laten vertalen", verDelete: "Weghalen van deze Mac…", verDeleteSure: "Zeker weten? Klik nog eens",
+    proposals: n => `${n} ${n === 1 ? "voorstel" : "voorstellen"} over`, noProposals: "alles nagekeken", propPrev: "Vorig voorstel (⇧V)", propNext: "Volgend voorstel (V)",
+    empty: "nog geen vertaling", sameLang: "gesproken in deze taal",
+    changedSrc: "origineel gewijzigd", changedSrcHint: "Het gesproken blok veranderde nadat dit vertaald werd. Bewerk het, of keur het goed als het nog klopt.",
+    nameMissing: "naam mist", nameMissingHint: "Een naam uit de namenlijst staat in het gesproken blok, maar niet in de vertaling.",
+    sameNote: "niet vertaald?", sameNoteHint: "Het model gaf de tekst terug zoals hij was.",
+    loose: "losgekoppeld ⛓", looseHint: "Dit blok hoort niet meer bij een gesproken blok (de tijden verschillen).", relink: "Koppel weer",
+    relinkTaken: "Bij dit gesproken blok staat al een vertaling. Haal die eerst weg.", relinkNone: "Er is hier geen gesproken blok om aan te koppelen.",
+    approve: "Goedkeuren (⌘Enter)", noBlockEdit: "In de vertaling volgen de blokken het transcript: splitsen, samenvoegen en nieuwe blokken gaan in het transcript.",
+    trNote: "Dubbelklik of Enter om te bewerken, dat keurt goed · ⌘Enter keurt goed en gaat door · V volgend voorstel · Tab naar hetzelfde blok in het transcript",
+    downloading: f => `Model downloaden… ${Math.round(f * 100)}%`, loadingModel: "Model laden…", translating: f => `Vertalen… ${Math.round(f * 100)}%`, stop: "Stop",
+    trDone: "Vertaald. Kijk de schuine voorstellen na.", trStopped: "Vertalen gestopt. Wat klaar was, staat erin.", trFailed: e => `Vertalen mislukte: ${e}`,
+    trBusyEdit: "Even wachten: er wordt vertaald.",
+    trTitle: "Vertaling maken", trIntro: "Een eigen versie van het transcript in een andere taal. Wat al in die taal gezegd is, blijft zoals het is; de rest krijgt een voorstel dat je nakijkt.",
+    trLangHead: "Taal", trModelHead: "Vertalen aanzetten",
+    trSetupIntro: "Vertalen doet een taalmodel. Het aanbevolen model draait op deze Mac en wordt één keer gedownload; daarna gaat er niets over internet.",
+    trQwen: "Qwen 3.5 4B (aanbevolen)", trQwenInfo: (maker, gb, lic) => `Van ${maker} · ${String(gb).replace(".", ",")} GB download · licentie ${lic} · draait op deze Mac`,
+    trOwn: "Eigen model", trOwnInfo: "Een model dat je al gebruikt.", trServer: "Lokale server (LM Studio, Ollama)", trUrlL: "Adres", trSmL: "Model",
+    trClaude: "Claude (Anthropic API)", trCmL: "Model", trKeyL: "API-sleutel", trKeyKept: "staat in de sleutelhanger",
+    trLeaves: "Met Claude gaat de tekst naar Anthropic: hij verlaat deze Mac.",
+    trTest: "Test", trTesting: "Testen…", trTestOk: a => `Werkt: “${a}”`, trTestFail: e => `Werkt niet: ${e}`,
+    trCancel: "Annuleer", trTyped: "Zelf typen", trGo: "Vertalen", trGoSetup: "Aanzetten en vertalen", trUses: m => `Vertaalt met ${m}.`,
+    savedLangs: list => `Ook opgeslagen: ${list.map(c => c.toUpperCase()).join(", ")}.`, savedOnly: list => `Opgeslagen: ${list.map(c => c.toUpperCase()).join(", ")}.`,
+    shorten: "Korter", shortenHint: "Laat het taalmodel een kortere versie maken", shortening: "Inkorten…",
+    shortTooShort: "Dit blok is te kort om in te korten: maak het eerst langer (sleep de rand).", shortDone: "Ingekort. ⌘Z zet het terug.",
+    shortLong: "Het model kreeg het niet kort genoeg. Niets veranderd.", shortWords: "Het voorstel had woorden die er niet in stonden. Niets veranderd.",
+    shortEmpty: "Geen voorstel gekregen.", shortSetup: "Zet eerst vertalen aan (+ Vertaling).",
+    eye: "In beeld tonen",
     modeT: "Transcript", modeS: "Ondertitels", subLane: "Ondertitels", subAdd: "+ Ondertitels", subMore: "Meer over deze ondertitels",
     settings: "Instellingen", fit: "Inpassen", fitTitle: "Past samenvoegen en uitloop opnieuw toe. Wat je met de hand aanpaste blijft staan.",
     fitDone: "Opnieuw ingepast. Bewaar om het bestand bij te werken.", fitNothing: "Inpassen veranderde niets.",
@@ -459,6 +564,35 @@ const TEXT = {
     setRules: "Rules", setFit: "Fitting",
     linger: "Linger in the silence", lingerHelp: "A subtitle stays after the last word until it can be read. Never over the next one.", lingerPre: "max",
     mergeOpt: "Short sentences of the same speaker together", mergeHelp: "Only when there is no pause between them and it fits the rules.", mergePre: "pause up to",
+    modeV: c => `Translation · ${c.toUpperCase()}`, verAdd: "+ Translation", verLane: c => `Translation · ${c.toUpperCase()}`, spoken: "Spoken", showLang: "Show",
+    verMore: "More about this translation", verAgain: "Translate the empty proposals", verDelete: "Remove from this Mac…", verDeleteSure: "Are you sure? Click again",
+    proposals: n => `${n} ${n === 1 ? "proposal" : "proposals"} left`, noProposals: "all checked", propPrev: "Previous proposal (⇧V)", propNext: "Next proposal (V)",
+    empty: "no translation yet", sameLang: "spoken in this language",
+    changedSrc: "original changed", changedSrcHint: "The spoken block changed after this was translated. Edit it, or approve it if it is still right.",
+    nameMissing: "name missing", nameMissingHint: "A name from the names list is in the spoken block, but not in the translation.",
+    sameNote: "not translated?", sameNoteHint: "The model gave the text back as it was.",
+    loose: "unlinked ⛓", looseHint: "This block no longer belongs to a spoken block (the times differ).", relink: "Link again",
+    relinkTaken: "This spoken block already has a translation. Remove that one first.", relinkNone: "There is no spoken block here to link to.",
+    approve: "Approve (⌘Enter)", noBlockEdit: "In the translation the blocks follow the transcript: split, merge and new blocks happen in the transcript.",
+    trNote: "Double-click or Enter to edit, which approves · ⌘Enter approves and moves on · V next proposal · Tab to the same block in the transcript",
+    downloading: f => `Downloading the model… ${Math.round(f * 100)}%`, loadingModel: "Loading the model…", translating: f => `Translating… ${Math.round(f * 100)}%`, stop: "Stop",
+    trDone: "Translated. Check the slanted proposals.", trStopped: "Translating stopped. What was done is in.", trFailed: e => `Translating failed: ${e}`,
+    trBusyEdit: "One moment: translating.",
+    trTitle: "Make a translation", trIntro: "A version of the transcript in another language. What was already said in that language stays as it is; the rest gets a proposal for you to check.",
+    trLangHead: "Language", trModelHead: "Turn on translating",
+    trSetupIntro: "A language model does the translating. The recommended model runs on this Mac and is downloaded once; after that nothing goes over the internet.",
+    trQwen: "Qwen 3.5 4B (recommended)", trQwenInfo: (maker, gb, lic) => `By ${maker} · ${gb} GB download · ${lic} license · runs on this Mac`,
+    trOwn: "Bring your own model", trOwnInfo: "A model you already use.", trServer: "Local server (LM Studio, Ollama)", trUrlL: "Address", trSmL: "Model",
+    trClaude: "Claude (Anthropic API)", trCmL: "Model", trKeyL: "API key", trKeyKept: "kept in the keychain",
+    trLeaves: "With Claude the text goes to Anthropic: it leaves this Mac.",
+    trTest: "Test", trTesting: "Testing…", trTestOk: a => `Works: “${a}”`, trTestFail: e => `Does not work: ${e}`,
+    trCancel: "Cancel", trTyped: "Type it myself", trGo: "Translate", trGoSetup: "Turn on and translate", trUses: m => `Translates with ${m}.`,
+    savedLangs: list => `Also saved: ${list.map(c => c.toUpperCase()).join(", ")}.`, savedOnly: list => `Saved: ${list.map(c => c.toUpperCase()).join(", ")}.`,
+    shorten: "Shorter", shortenHint: "Let the language model make a shorter version", shortening: "Shortening…",
+    shortTooShort: "This block is too short to shorten: make it longer first (drag the edge).", shortDone: "Shortened. ⌘Z puts it back.",
+    shortLong: "The model could not make it short enough. Nothing changed.", shortWords: "The proposal had words that were not in it. Nothing changed.",
+    shortEmpty: "No proposal came back.", shortSetup: "Turn on translating first (+ Translation).",
+    eye: "Show on screen",
     modeT: "Transcript", modeS: "Subtitles", subLane: "Subtitles", subAdd: "+ Subtitles", subMore: "More about these subtitles",
     settings: "Settings", fit: "Fit", fitTitle: "Applies merging and lingering again. What you changed by hand stays.",
     fitDone: "Fitted again. Save to update the file.", fitNothing: "Fitting changed nothing.",
@@ -503,7 +637,11 @@ let T = TEXT.en, lang = "en", D = null, blocks = [], speakerOf = {}, fps = 25, d
 let mode = "transcript", R = null, subStale = false, subTarget = null, switching = false, rulesOpen = false;
 const emptyLayer = () => ({blocks: [], history: [], future: [], edits: 0, savedAt: ""});
 // Ondertitels zijn er pas als iemand ze maakt: tot dan is layer.subtitles leeg (null).
-const layer = {transcript: emptyLayer(), subtitles: null};
+const layer = {transcript: emptyLayer(), subtitles: null, translation: null};
+// Taalversies (+ Vertaling): één tegelijk als laag geladen (vlang), de andere staan in D.versions. oneCol: de
+// taalversie in één kolom (Transcript met een taal gekozen), anders twee kolommen naast het gesproken blok.
+let vlang = "", V = null, oneCol = false, eye = null, job = null, spokenGen = 0, versionGen = -1;
+const tra = () => mode === "translation";
 const hasSubs = () => mode === "subtitles" || layer.subtitles !== null;
 const subList = () => mode === "subtitles" ? blocks : layer.subtitles ? layer.subtitles.blocks : [];
 // Met de hand aangepast: de ondertitel is niet meer zoals het maken of inpassen hem achterliet (b.o).
@@ -669,6 +807,7 @@ function blockAt(t, list = blocks) {
   return hit >= 0 && t <= list[hit].end ? hit : -1;
 }
 function renderList() {
+  if (tra()) { renderVersion(); return; }
   const sub = mode === "subtitles";
   const html = blocks.map((b, i) => {
     const sp = speakerOf[b.speaker] || {name: b.speaker, color: COLORS[0]};
@@ -681,7 +820,8 @@ function renderList() {
     const fast = sub && b.chk.warn.find(x => x === "fast" || x === "unreadable");
     const extra = !sub ? "" : `<span${fast ? ` class="${tone[fast === "fast" ? 1 : 2]}"` : ""}>${Math.round(b.chk.cps)} ${T.cpsUnit}</span>`
       + b.chk.warn.map(x => `<span class="${tone[x === "fast" || x === "short" || x === "long" ? 1 : 2]}">${T.warnNames[x]}</span>`).join("")
-      + (b.chk.linger >= 0.1 ? `<span>${T.lingered(secs(b.chk.linger))}</span>` : "");
+      + (b.chk.linger >= 0.1 ? `<span>${T.lingered(secs(b.chk.linger))}</span>` : "")
+      + (D.translate && b.chk.warn.some(x => x === "fast" || x === "unreadable" || x === "wide") ? `<button class="lbl tiny" data-shorten="${i}" title="${esc(T.shortenHint)}">${T.shorten}</button>` : "");
     return `<div class="blk${level ? " warn" + level : ""}" id="b${i}" data-i="${i}"><span class="nr${level ? " " + tone[level] : ""}">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span>${extra}<span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span></span><span class="txt">${words}</span></div>`;
   }).join("");
   $("list").innerHTML = html;
@@ -699,6 +839,8 @@ function pick(i, jump) {
 }
 $("list").addEventListener("click", e => {
   if (e.target.closest("[contenteditable]")) return;
+  const act = e.target.closest("[data-relink], [data-shorten]");
+  if (act) { if (act.dataset.relink !== undefined) relink(+act.dataset.relink); else shorten(+act.dataset.shorten); return; }
   if (window.getSelection().toString()) return;   // tekst selecteren mag zonder te springen
   const el = e.target.closest(".blk"); if (el) pick(+el.dataset.i, true);
 });
@@ -932,7 +1074,7 @@ $("listNo").onclick = closeList;
 // ⌘F, ⌥⌘F (met vervangen), ⌘G en ⇧⌘G overal in Refine, ook in een invulveld. In de app vangt de menubalk (Wijzig › Zoek) ze eerst
 // en roept dezelfde functies aan; dit is voor als het menu er niet is (de browsertest).
 document.addEventListener("keydown", e => {
-  if (!(e.metaKey || e.ctrlKey) || !$("makeBack").hidden) return;
+  if (!(e.metaKey || e.ctrlKey) || !$("makeBack").hidden || !$("trBack").hidden) return;
   if (e.code === "KeyF") { e.preventDefault(); e.stopPropagation(); openFind(e.altKey); }
   else if (e.code === "KeyG") { e.preventDefault(); e.stopPropagation(); findStep(e.shiftKey ? -1 : 1); }
 }, true);
@@ -952,13 +1094,22 @@ function textLangs() {
 }
 function laneTops() {
   // De ondertitels staan bovenaan zodra ze er zijn: dat is dan de baan waarin gewerkt wordt.
-  const subs = hasSubs(), langs = textLangs(), lanes = (subs ? 1 : 0) + langs.length;
-  const tops = {ruler: 0, sub: subs ? RULER : null, text: RULER + (subs ? TEXT_H : 0), langs, spk: RULER + lanes * TEXT_H, tracks: RULER + lanes * TEXT_H + SPK};
+  // Daaronder de taalversie, als die er is, en dan het gesproken transcript.
+  const subs = hasSubs(), ver = !!vlang, langs = textLangs(), above = (subs ? 1 : 0) + (ver ? 1 : 0), lanes = above + langs.length;
+  const tops = {ruler: 0, sub: subs ? RULER : null, ver: ver ? RULER + (subs ? TEXT_H : 0) : null, text: RULER + above * TEXT_H, langs,
+    spk: RULER + lanes * TEXT_H, tracks: RULER + lanes * TEXT_H + SPK};
   tops.height = tops.tracks + TRACK * D.tracks.length;
   return tops;
 }
 // De lane van de laag die bewerkt wordt: [boven, onder]; bij het transcript alle tekstlanes samen.
-function activeLane() { const tops = laneTops(), top = mode === "transcript" ? tops.text : tops.sub; return [top, mode === "transcript" ? tops.spk : top + TEXT_H]; }
+function activeLane() { const tops = laneTops(), top = mode === "transcript" ? tops.text : tra() ? tops.ver : tops.sub; return [top, mode === "transcript" ? tops.spk : top + TEXT_H]; }
+// Welke laag op hoogte y staat (om er met een klik heen te gaan), of null.
+function laneModeAt(y) {
+  const t = laneTops();
+  if (t.sub !== null && y >= t.sub && y < t.sub + TEXT_H) return "subtitles";
+  if (t.ver !== null && y >= t.ver && y < t.ver + TEXT_H) return "translation";
+  return y >= t.text && y < t.spk ? "transcript" : null;
+}
 // Het blok op tijd t in de tekstlane op hoogte y (bij meer talen telt de lane mee), of -1.
 function blockAtLane(t, y) {
   const i = blockAt(t); if (i < 0 || mode !== "transcript") return i;
@@ -997,7 +1148,7 @@ function draw() {
   // lijnen tussen de lanes
   ctx.fillStyle = css["--head"]; ctx.fillRect(0, 0, w, RULER);
   ctx.fillStyle = css["--soft"];
-  [RULER, RULER + TEXT_H, ...tops.langs.map((_, k) => tops.text + TEXT_H * (k + 1)), tops.spk, tops.tracks].concat(D.tracks.map((_, i) => tops.tracks + TRACK * (i + 1))).forEach(y => ctx.fillRect(0, y - 1, w, 1));
+  [RULER, RULER + TEXT_H, ...(tops.ver !== null ? [tops.ver + TEXT_H] : []), ...tops.langs.map((_, k) => tops.text + TEXT_H * (k + 1)), tops.spk, tops.tracks].concat(D.tracks.map((_, i) => tops.tracks + TRACK * (i + 1))).forEach(y => ctx.fillRect(0, y - 1, w, 1));
   // liniaal
   const step = niceStep(w);
   ctx.font = "10px ui-monospace, Menlo, monospace"; ctx.textBaseline = "middle";
@@ -1009,6 +1160,7 @@ function draw() {
   // blokken: de laag die bewerkt wordt in kleur, de andere gedimd
   ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
   if (tops.sub !== null) drawLane(subList(), tops.sub, mode === "subtitles", w, tops.spk);
+  if (tops.ver !== null) drawLane(tra() ? blocks : layer.translation.blocks, tops.ver, tra(), w, tops.spk);
   tops.langs.forEach((code, k) => drawLane(mode === "transcript" ? blocks : layer.transcript.blocks, tops.text + TEXT_H * k,
     mode === "transcript", w, tops.spk, tops.langs.length > 1 ? code : null));
   // golfvormen
@@ -1045,9 +1197,14 @@ function drawLane(list, y, active, w, spkY, only = null) {
     const level = b.chk ? b.chk.level : 0;    // voldoet niet aan de regels: het hele blok oranje (snel) of rood (niet te lezen)
     // Ondertitels: grijs is goed, oranje snel, rood niet te lezen. De spreker staat in de baan eronder; zijn
     // kleur hier zou op een waarschuwing lijken (spreker 2 is oranje).
-    const fill = !b.chk ? sp.color : level === 2 ? css["--bad"] : level === 1 ? ORANGE : SLATE;
+    const emptyProp = b.origin && !b.display.trim();
+    const fill = emptyProp ? css["--wave-off"] : !b.chk ? sp.color : level === 2 ? css["--bad"] : level === 1 ? ORANGE : SLATE;
     ctx.fillStyle = fill;
     roundRect(x0, y + 6, bw, TEXT_H - 12, 4); ctx.fill();
+    if (b.origin && !b.approved) hatch(x0, y + 6, bw, TEXT_H - 12);         // een voorstel: gearceerd tot het goedgekeurd is
+    if (b.unlinked) {                                                          // losgekoppeld: gele stippelrand
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d8a800"; ctx.lineWidth = 2; roundRect(x0 + 1, y + 7, bw - 2, TEXT_H - 14, 4); ctx.stroke(); ctx.restore();
+    }
     if (b.chk && b.chk.linger >= 0.1) {       // de uitloop: het stuk na het laatste woord, iets donkerder
       const xl = Math.max(x0, xOf(b.end - b.chk.linger, w));
       ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(xl, y + 6, x0 + bw - xl, TEXT_H - 12);
@@ -1068,6 +1225,12 @@ function drawLane(list, y, active, w, spkY, only = null) {
     ctx.globalAlpha = 1;
   }
 }
+function hatch(x, y, w, h) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 2;
+  for (let k = -h; k < w; k += 7) { ctx.beginPath(); ctx.moveTo(x + k, y + h); ctx.lineTo(x + k + h, y); ctx.stroke(); }
+  ctx.restore();
+}
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function wrap(text, x, y, maxW, lineH, maxLines) {
   const words = text.split(" "); let line = "", n = 0;
@@ -1083,8 +1246,8 @@ cv.addEventListener("click", e => {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, tops = laneTops();
   const t = viewStart + x / r.width * span, [top, bottom] = activeLane();
   if (y >= top && y < bottom) { const i = blockAtLane(t, y); if (i >= 0) { pick(i, false); } }
-  else if (hasSubs() && y >= RULER && y < tops.spk) {   // de andere laag: daarheen wisselen
-    setMode(mode === "transcript" ? "subtitles" : "transcript").then(() => { const i = blockAt(t); if (i >= 0) pick(i, false); });
+  else if (laneModeAt(y) && y < tops.spk) {   // een andere laag: daarheen wisselen
+    setMode(laneModeAt(y)).then(() => { const i = blockAt(t); if (i >= 0) pick(i, false); });
   }
   follow = true; seek(t);
 });
@@ -1130,9 +1293,11 @@ function frame() {
       if (i >= 0 && !v.paused) $("b" + i)?.scrollIntoView({block: "nearest"});
     }
     // In beeld staat de ondertitel zoals hij in het bestand komt; zonder ondertitels het blok van het transcript.
-    const list = subList(), k = hasSubs() ? blockAt(t, list) : -1;
-    const shown = hasSubs() ? (k >= 0 ? (list[k].chk ? list[k].chk.lines.join("\n") : list[k].display) : "") : (i >= 0 ? blocks[i].display : "");
-    if (shown !== subShown) { subShown = shown; $("sub").hidden = !shown; $("sub").textContent = shown; $("sub").classList.toggle("lines", hasSubs()); }
+    // Met een oog op de tijdlijn kies je zelf welk spoor in beeld staat (ondertitels, vertaling of transcript).
+    const see = shownLane(), list = see === "sub" ? subList() : see === "ver" ? (tra() ? blocks : layer.translation.blocks) : (mode === "transcript" ? blocks : layer.transcript.blocks);
+    const k = blockAt(t, list), lines = see === "sub";
+    const shown = k >= 0 ? (lines && list[k].chk ? list[k].chk.lines.join("\n") : list[k].display) : "";
+    if (shown !== subShown) { subShown = shown; $("sub").hidden = !shown; $("sub").textContent = shown; $("sub").classList.toggle("lines", lines); }
     if (!v.paused || running) draw();
   }
   requestAnimationFrame(frame);
@@ -1141,10 +1306,13 @@ function frame() {
 // --- sporen ---
 function renderLabels() {
   const tops = laneTops();
-  const lane = (m, name) => `<div class="lane-pick" data-mode="${m}" style="height:${TEXT_H}px${m === mode ? ";color:var(--text);font-weight:600" : ""}">${name}</div>`;
+  // Een oog per tekstspoor (zoals in een NLE) zodra er meer dan één is: dat spoor staat in beeld.
+  const eyes = (hasSubs() ? 1 : 0) + (vlang ? 1 : 0) > 0, see = shownLane();
+  const eyeBtn = k => !eyes || !k ? "" : `<button class="eye" data-eye="${k}" aria-pressed="${see === k}" title="${T.eye}" aria-label="${T.eye}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/>${see === k ? '<circle cx="8" cy="8" r="2" fill="currentColor"/>' : '<path d="M2.5 13.5l11-11"/>'}</svg></button>`;
+  const lane = (m, name, k) => `<div class="lane-pick" data-mode="${m}" style="height:${TEXT_H}px${m === mode ? ";color:var(--text);font-weight:600" : ""}">${eyeBtn(k)}${name}</div>`;
   const langs = tops.langs.length > 1 ? tops.langs : [null];
-  let html = `<div style="height:${RULER}px"></div>${hasSubs() ? lane("subtitles", T.subLane) : ""}`
-    + langs.map(code => lane("transcript", code ? `${T.modeT} · ${code.toUpperCase()}` : T.modeT)).join("")
+  let html = `<div style="height:${RULER}px"></div>${hasSubs() ? lane("subtitles", T.subLane, "sub") : ""}${vlang ? lane("translation", T.verLane(vlang), "ver") : ""}`
+    + langs.map((code, n) => lane("transcript", code ? `${T.modeT} · ${code.toUpperCase()}` : T.modeT, n ? "" : "spoken")).join("")
     + `<div style="height:${SPK}px">${T.speakerLane}</div>`;
   html += D.tracks.map(tr => {
     const state = (tr.label ? note(tr.label) + " · " : "") + (tr.used ? T.used : T.skipped);
@@ -1155,6 +1323,7 @@ function renderLabels() {
   $("hear").textContent = D.offline ? T.noSound : solo ? T.solo(solo) : T.mix(used);
 }
 $("labels").addEventListener("click", e => {
+  const eyeB = e.target.closest("[data-eye]"); if (eyeB) { eye = eyeB.dataset.eye; subShown = null; renderLabels(); return; }
   const lanePick = e.target.closest("[data-mode]"); if (lanePick) { setMode(lanePick.dataset.mode); return; }
   const b = e.target.closest(".listen"); if (!b || D.offline) return;
   const n = +b.dataset.n; solo = solo === n ? 0 : n;
@@ -1183,7 +1352,11 @@ document.addEventListener("keydown", e => {
   if (e.target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return;
   const t = now();
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && tra()) { e.preventDefault(); approveAndNext(); return; }
   if (e.key === "Enter" && picked >= 0) { e.preventDefault(); startEdit(picked); return; }
+  if (e.key === "Tab" && vlang && (e.target === document.body || e.target.closest("#list")) && !e.metaKey && !e.altKey && !e.ctrlKey) { e.preventDefault(); otherLanguage(); return; }
+  if ((e.key === "v" || e.key === "V") && tra() && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); nextProposal(e.shiftKey ? -1 : 1); return; }
+  if (tra() && !e.metaKey && !e.ctrlKey && !e.altKey && "smnSMN".includes(e.key) && e.key.length === 1) { e.preventDefault(); flash(T.noBlockEdit); return; }
   if (!e.metaKey && !e.ctrlKey && !e.altKey) {
     if (e.key === "s" || e.key === "S") { e.preventDefault(); splitAtPlayhead(); return; }
     if (e.key === "m" || e.key === "M") { e.preventDefault(); mergeNext(); return; }
@@ -1230,6 +1403,7 @@ function toBlocks(tr) {
   return tr.segments.map(s => {
     const b = {start: s.start / 1000, end: s.end / 1000, speaker: String(s.speaker), text: s.text || "", language: s.language || "",
       words: (s.words || []).map(w => ({text: w[0], start: w[1] / 1000, end: w[2] / 1000, score: w[3]}))};
+    if (s.origin) Object.assign(b, {origin: s.origin, approved: s.approved !== false, unlinked: s.unlinked === true, source_text: s.source_text || ""});
     b.display = b.text || b.words.map(w => w.text).join(" ");
     return b;
   });
@@ -1245,16 +1419,19 @@ function subBlocks(state) {
   audit(list);
   return list;
 }
-function toDict(list = blocks) {
-  const ms = x => Math.round(x * 1000);
-  return Object.assign({}, D.transcript, {
+function toDict(list = blocks, base = D.transcript) {
+  const ms = x => Math.round(x * 1000), version = base !== D.transcript;
+  // Een taalversie houdt ook lege voorstellen: die dragen de gesproken tekst die nog vertaald moet worden.
+  return Object.assign({}, base, {
     speakers: speakers.map(s => ({id: s.id, name: s.name})),
-    segments: list.filter(b => b.words.length || b.text.trim()).map(b => Object.assign({start: ms(b.start), end: ms(b.end), speaker: b.speaker,
-      words: b.words.map(w => [w.text, ms(w.start), ms(w.end), w.score])}, b.text ? {text: b.text} : {}, b.language ? {language: b.language} : {})),
+    segments: list.filter(b => version || b.words.length || b.text.trim()).map(b => Object.assign({start: ms(b.start), end: ms(b.end), speaker: b.speaker,
+      words: b.words.map(w => [w.text, ms(w.start), ms(w.end), w.score])}, b.text ? {text: b.text} : {}, b.language ? {language: b.language} : {},
+      b.origin ? {origin: b.origin} : {}, b.origin && !b.approved ? {approved: false} : {}, b.unlinked ? {unlinked: true} : {},
+      b.source_text ? {source_text: b.source_text} : {})),
   });
 }
 // De sprekers horen bij het transcript: de ondertitels nemen ze over en zetten ze bij ongedaan maken niet terug.
-const snapshot = () => JSON.stringify(mode === "subtitles" ? {blocks} : {speakers, blocks});
+const snapshot = () => JSON.stringify(mode !== "transcript" ? {blocks} : {speakers, blocks});
 function restore(text) { const o = JSON.parse(text); if (o.speakers) speakers = o.speakers; blocks = o.blocks; }
 // --- correcties in beide lagen: een woord dat in het transcript verandert, verandert ook in de ondertitels.
 // Andersom alleen via zoeken en vervangen: tekst bewerken in een ondertitel is vaak inkorten voor de leessnelheid,
@@ -1269,6 +1446,7 @@ const wcopy = w => ({text: w.text, start: w.start, end: w.end});
 const sameWord = (w, x) => w.text === x.text && Math.abs(w.start - x.start) < 0.002;
 // De andere laag: [blokken, het laag-object waar edits in telt], of null als die er niet is.
 function otherLayer() {
+  if (tra()) return null;                     // een vertaling verandert het gesproken transcript nooit
   if (mode === "subtitles") return [layer.transcript.blocks, layer.transcript];
   return layer.subtitles ? [layer.subtitles.blocks, layer.subtitles] : null;
 }
@@ -1319,6 +1497,7 @@ const entrySync = h => typeof h === "string" ? null : h.sync;
 const blocksSig = list => JSON.stringify(list.map(b => [b.start, b.end, b.speaker]));
 // Elke wijziging gaat hierdoorheen: vooraf een momentopname voor ongedaan maken, daarna alles bijwerken.
 function change(fn, keep) {
+  if (tra() && job) { flash(T.trBusyEdit); return; }     // het model schrijft straks deze versie
   const before = snapshot(), shape = blocksSig(blocks);
   textLog = [];
   let result;
@@ -1335,7 +1514,8 @@ function change(fn, keep) {
 }
 function updated(save, keep) {
   // Lege blokken weg, tijden uit de woorden, op volgorde.
-  blocks = blocks.filter(b => b.words.length || b.text.trim() || b.fresh);
+  if (!tra()) blocks = blocks.filter(b => b.words.length || b.text.trim() || b.fresh);   // een leeg voorstel blijft
+  if (save && mode === "transcript") spokenGen++;
   blocks.forEach(b => {
     if (b.words.length) { b.start = Math.min(b.start, b.words[0].start); b.end = Math.max(b.end, b.words[b.words.length - 1].end); }
     b.display = b.text || b.words.map(w => w.text).join(" ");
@@ -1345,21 +1525,25 @@ function updated(save, keep) {
   picked = keep ? blocks.indexOf(keep) : Math.min(picked, blocks.length - 1); nowAt = -1;
   const sub = mode === "subtitles";
   if (sub) audit(blocks);
+  document.body.classList.toggle("two", tra() && !oneCol);
   renderSpeakers(); renderList(); mark("pick", picked, -1);
-  const lanes = laneTops().langs.join(" ");   // een taal erbij of eraf (ook bij ongedaan maken): de tijdlijn wordt hoger of lager
+  const lanes = laneTops().langs.join(" ") + "|" + vlang + "|" + hasSubs();   // een taal erbij of eraf (ook bij ongedaan maken): de tijdlijn wordt hoger of lager
   if (lanes !== updated.lanes) { if (updated.lanes !== undefined) { sizeCanvas(); renderLabels(); } updated.lanes = lanes; }
   const wordCount = blocks.reduce((n, b) => n + b.words.length, 0);
   const fast = sub ? blocks.filter(b => b.chk.level === 1).length : 0, bad = sub ? blocks.filter(b => b.chk.level === 2).length : 0;
-  $("count").innerHTML = !sub ? `<span>${T.blocks(blocks.length)}</span><span>${T.words(wordCount)}</span>`
+  $("count").innerHTML = tra() ? versionCount() : !sub ? `<span>${T.blocks(blocks.length)}</span><span>${T.words(wordCount)}</span>${langPicker()}`
     : `<span>${T.subs(blocks.length)}</span>` + (fast ? `<span><i class="dot" style="background:${ORANGE}"></i>${T.countFast(fast)}</span>` : "")
       + (bad ? `<span><i class="dot" style="background:var(--bad)"></i>${T.countBad(bad)}</span>` : "")
       + (fast + bad ? `<button id="warnNext">${T.warnNext}</button>` : `<span>${T.noWarn}</span>`);
   $("undo").disabled = !history.length; $("redo").disabled = !future.length;
   // Opslaan in Iconik, weggooien en terugzetten gaan over het transcript; Bewaren over het bestand van de ondertitels.
-  $("discard").hidden = sub || !edits; $("discard").textContent = T.discard; discardArmed = 0;
-  $("status").textContent = sub ? (edits ? T.subUnsaved(edits) : subTarget ? T.subSaved(subTarget.names.join(", ")) : "") : edits ? T.changes(edits) : (D.refined ? T.refinedState : T.clean);
-  $("save").hidden = sub; $("save").disabled = !edits || busy; $("save").textContent = T.save;
-  $("restore").hidden = sub || !(D.refined && D.original_kept) || edits > 0; $("restore").textContent = T.restore; restoreArmed = 0;
+  // In de vertaling: Opslaan zet het transcript (als dat veranderde) en elke gewijzigde taalversie weg.
+  const toSave = tra() ? edits + layer.transcript.edits + (V && V.changed ? 1 : 0) : edits + (layer.translation ? layer.translation.edits : 0) + (V && V.changed ? 1 : 0);
+  $("discard").hidden = sub || tra() || !edits; $("discard").textContent = T.discard; discardArmed = 0;
+  if (!job) $("status").textContent = sub ? (edits ? T.subUnsaved(edits) : subTarget ? T.subSaved(subTarget.names.join(", ")) : "")
+    : toSave ? T.changes(toSave) : (D.refined ? T.refinedState : T.clean);
+  $("save").hidden = sub; $("save").disabled = !toSave || busy || !!job; $("save").textContent = T.save;
+  $("restore").hidden = sub || tra() || !(D.refined && D.original_kept) || edits > 0; $("restore").textContent = T.restore; restoreArmed = 0;
   $("writeBtn").hidden = !sub; $("writeBtn").textContent = T.write; $("writeBtn").disabled = busy;
   modeUi();
   draw();
@@ -1370,6 +1554,13 @@ let saving = 0;   // concepten die onderweg zijn naar de app
 let otherDirty = false;   // de andere laag kreeg correcties mee en moet ook bewaard worden
 async function saveDraft() {
   clearTimeout(saveTimer); saveTimer = null;
+  if (tra()) {
+    saving++;
+    try { const j = await call(`/refine/version/draft?language=${vlang}`, versionDict(blocks)); savedAt = j.saved_at; V.changed = true; }
+    catch (e) { $("status").textContent = T.saveFail(e.message || e); }
+    finally { saving--; }
+    return;
+  }
   const sub = mode === "subtitles";
   // Wat er te bewaren is: het transcript en/of de ondertitels. Altijd eerst het transcript, want de ondertitels
   // krijgen de stempel van het transcript zoals het dan is.
@@ -1393,24 +1584,34 @@ async function saveDraft() {
 }
 // Een verzoek aan de app dat JSON terugstuurt. Geen JSON: meestal een app die nog met oudere code draait.
 async function call(path, body) {
-  const r = await fetch(`${path}?${REF}`, {method: "POST", headers: HEADERS, body: JSON.stringify(body || {})});
+  const r = await fetch(`${path}${path.includes("?") ? "&" : "?"}${REF}`, {method: "POST", headers: HEADERS, body: JSON.stringify(body || {})});
   if (!(r.headers.get("Content-Type") || "").startsWith("application/json")) throw new Error(`HTTP ${r.status}. ${T.restart}`);
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
 
 // --- de twee lagen: wisselen ---
-async function setMode(m) {
-  if (m === mode || busy || switching || !layer[m]) return;
+async function setMode(m, one = false) {
+  if (busy || switching) return;
+  if (m === mode) {                                   // binnen de vertaling: één of twee kolommen
+    if (tra() && oneCol !== one) { oneCol = one; eye = one ? "ver" : eye; updated(false); renderLabels(); }
+    return;
+  }
+  if (!layer[m]) return;
   switching = true;
   try {
     if (document.activeElement?.isContentEditable) document.activeElement.blur();
     await new Promise(r => setTimeout(r, 0));          // een open tekstveld rondt eerst af
     if (saveTimer) await saveDraft();
     closeMenu(); closeSubMenu();
+    // Het transcript veranderde sinds de taalversie geladen werd: eerst opnieuw ophalen, zodat de koppeling klopt.
+    if (m === "translation" && versionGen !== spokenGen && !job) {
+      try { const j = await (await fetch(`/refine/version?${REF}&language=${vlang}`)).json(); if (j.version) takeVersion(j.version); } catch (e) { /* dan de laag zoals hij was */ }
+    }
     layer[mode] = {blocks, history, future, edits, savedAt};
-    mode = m;
+    mode = m; oneCol = m === "translation" && one;
     ({blocks, history, future, edits, savedAt} = layer[m]);
     layer[m] = m === "subtitles" ? null : layer[m];   // de ondertitels staan nu in blocks; hasSubs() kijkt naar mode
+    if (oneCol) eye = "ver";
     picked = -1;
     updated(false); renderLabels();
     const i = blockAt(now()); if (i >= 0) pick(i, false);
@@ -1433,14 +1634,17 @@ function fileStatus(files) {
   $("status").innerHTML = `<span class="${good ? "ok" : "bad"}" style="white-space:normal">${esc(parts.join(" · "))}</span>`;
 }
 function modeUi() {
-  const sub = mode === "subtitles", subs = hasSubs();
-  $("modeT").setAttribute("aria-selected", !sub); $("modeS").setAttribute("aria-selected", sub);
+  const sub = mode === "subtitles", subs = hasSubs(), two = tra() && !oneCol;
+  $("modeT").setAttribute("aria-selected", mode === "transcript" || (tra() && oneCol)); $("modeS").setAttribute("aria-selected", sub);
+  $("modeV").setAttribute("aria-selected", two); $("modeV").hidden = !vlang; $("modeV").textContent = vlang ? T.modeV(vlang) : "";
+  $("verMore").hidden = !vlang; $("verMore").classList.toggle("on", two); $("verAdd").hidden = !!vlang || !D.translate;
+  ["splitBtn", "mergeBtn", "newBtn"].forEach(id => $(id).disabled = tra());
   $("modeS").hidden = !subs; $("subMore").hidden = !subs; $("subMore").classList.toggle("on", sub); $("subAdd").hidden = subs;
   $("rulesBtn").hidden = !sub; $("fitBtn").hidden = !sub; $("rules").hidden = !sub || !rulesOpen;
   $("rulesBtn").setAttribute("aria-expanded", rulesOpen); $("rulesBtn").textContent = `${T.settings} ${rulesOpen ? "▾" : "▸"}`;
   $("subNote").textContent = !sub ? "" : subStale ? T.subStale : T.subSettingsNote;
   $("subNote").className = "foot" + (sub && subStale ? " bad" : "");
-  $("note").textContent = sub ? T.subNote : T.note;
+  $("note").textContent = sub ? T.subNote : tra() ? T.trNote : T.note;
   if (R) $("exPreset").value = presetName();
 }
 function nextWarning() {
@@ -1620,7 +1824,7 @@ $("subMore").onclick = () => {
   menu.style.top = at.bottom + 4 + "px"; menu.style.left = Math.max(8, Math.min(at.left, innerWidth - menu.offsetWidth - 8)) + "px";
   menu.querySelector("button").focus();
 };
-document.addEventListener("mousedown", e => { if (!e.target.closest("#subMenu, #subMore")) closeSubMenu(); });
+document.addEventListener("mousedown", e => { if (!e.target.closest("#subMenu, #subMore, #verMore")) closeSubMenu(); });
 $("subMenu").addEventListener("keydown", e => { if (e.key === "Escape") closeSubMenu(); e.stopPropagation(); });
 $("subMenu").onclick = async e => {
   const act = e.target.closest("button")?.dataset.act; if (!act || busy) return;
@@ -1681,10 +1885,16 @@ $("save").onclick = async () => {
   busy = true; $("save").disabled = true; $("save").textContent = T.saving2; $("discard").hidden = true;
   try {
     if (saveTimer) await saveDraft();
-    await post("/refine/save");
-    history = []; future = []; edits = 0; D.refined = true; D.original_kept = true; D.draft = null;
+    const spokenEdits = tra() ? layer.transcript.edits : edits;
+    const j = await post("/refine/save");
+    // Opgeslagen is opgeslagen: in beide lagen begint de telling opnieuw (de ondertitels hebben hun eigen bestand).
+    const other = tra() ? layer.transcript : layer.translation;
+    if (other) Object.assign(other, {history: [], future: [], edits: 0});
+    history = []; future = []; edits = 0; if (V) V.changed = false;
+    if (spokenEdits) { D.refined = true; D.original_kept = true; D.draft = null; }
     busy = false; updated(false);
-    $("status").innerHTML = `<span class="ok">${esc(T.saved(new Date().toTimeString().slice(0, 5)))}</span>`;
+    $("status").innerHTML = `<span class="ok">${esc(T.saved(new Date().toTimeString().slice(0, 5)) + (j.languages && j.languages.length ? " " + T.savedLangs(j.languages) : ""))}</span>`;
+    if (!spokenEdits && j.languages && j.languages.length) $("status").innerHTML = `<span class="ok">${esc(T.savedOnly(j.languages))}</span>`;
   } catch (e) { busy = false; updated(false); $("status").textContent = T.failed(e.message || e); }
 };
 $("restore").onclick = async () => {
@@ -1735,13 +1945,14 @@ function placeCaret(el, at) {
   if (node) range.setStart(node, Math.min(at, node.textContent.length)); else range.setStart(el, 0);
   range.collapse(true); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
 }
-function startEdit(i, caret) {
+function startEdit(i, caret, thenNext) {
   const el = $("b" + i)?.querySelector(".txt"); if (!el || el.isContentEditable) return;
+  if (tra() && job) return flash(T.trBusyEdit);       // het model schrijft straks deze versie
   pick(i, false);
   const b = blocks[i];
   el.textContent = b.display;
-  el.setAttribute("contenteditable", "plaintext-only"); el.title = T.editHint;
-  el.spellcheck = true; el.lang = b.language || D.transcript.language || "";   // spelling in de taal van het blok
+  el.setAttribute("contenteditable", "plaintext-only"); el.title = tra() ? T.trNote : T.editHint;
+  el.spellcheck = true; el.lang = tra() ? vlang : b.language || D.transcript.language || "";   // spelling in de taal van het blok
   el.focus();
   placeCaret(el, caret ?? b.display.length);
   let done = false;
@@ -1756,13 +1967,21 @@ function startEdit(i, caret) {
       else { restore(entrySnap(history.pop())); edits = Math.max(0, edits - 1); updated(true); }
       return;
     }
+    if (tra()) {                            // bewerken is goedkeuren, ook als de tekst gelijk bleef
+      const typed = !b.display.trim();
+      if (ok && (text() !== b.display || !b.approved || srcChanged(b))) change(() => { apply(); approve(b, typed); }, b);
+      else { renderList(); mark("pick", picked, -1); }
+      if (ok && thenNext) nextProposal(1);
+      return;
+    }
     if (ok && text() !== b.display) change(apply, b);
     else { renderList(); mark("pick", picked, -1); }
   };
   el.onkeydown = ev => {
     ev.stopPropagation();
     if (ev.key === "Escape") { finish(false); return; }
-    if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); finish(true); return; }
+    if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); finish(true); if (tra() && !thenNext) nextProposal(1); return; }
+    if (tra()) { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } return; }   // blokken volgen het transcript: niet splitsen
     const c = caretIn(el), full = el.textContent;
     if (ev.key === "Enter") {
       ev.preventDefault();
@@ -1884,6 +2103,7 @@ function openMenu(x, y, i, range, word) {
   const ws = blocks[i].words, wordText = (range && ws.length ? ws.slice(range[0], range[1] + 1).map(w => w.text).join(" ") : (word || ""))
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
   const b = blocks[i], cur = speakerOf[b.speaker]?.name || b.speaker, menu = $("menu");
+  if (tra()) { versionMenu(x, y, i, wordText); return; }
   const head = range ? T.selected(range[1] - range[0] + 1, esc(cur)) : T.wholeBlock(esc(cur));
   menu.innerHTML = `<div class="h">${head}</div><div class="h" style="font-weight:600;padding-top:0">${T.assignTo}</div>`
     + speakers.map(s => `<button data-to="${esc(s.id)}"><i class="sw" style="background:${speakerOf[s.id].color}"></i>${esc(s.name)}${s.id === b.speaker ? `<span class="cur">${T.current}</span>` : ""}</button>`).join("")
@@ -2020,7 +2240,7 @@ cv.addEventListener("mousemove", e => {
 cv.addEventListener("mousedown", e => {
   if (e.button !== 0) return;
   const r = cv.getBoundingClientRect(), hit = edgeAt(e.clientX - r.left, e.clientY - r.top);
-  if (!hit) return;
+  if (!hit || (tra() && job)) return;
   e.preventDefault();
   drag = Object.assign(hit, {block: blocks[hit.i], before: snapshot(), moved: false});
   pick(hit.i, false);
@@ -2040,9 +2260,316 @@ window.addEventListener("mouseup", () => {
   const b = d.block;
   // Woorden binnen het blok houden: Iconik rekent woordtijden vanaf het begin van het blok.
   b.words.forEach(w => { w.start = Math.min(Math.max(w.start, b.start), b.end); w.end = Math.min(Math.max(w.end, w.start), b.end); });
+  if (tra() && b.origin) b.unlinked = !spokenMap().has(timeKey(b));   // andere tijden dan het gesproken blok: losgekoppeld
   history.push(d.before); if (history.length > 300) history.shift();
   future = []; edits++; updated(true, b);
 });
+
+// --- vertalen: taalversies naast het gesproken transcript ---
+// Een blok van de taalversie hoort bij het gesproken blok met dezelfde tijden (gekoppeld). origin: spoken (al in deze
+// taal gezegd), translated (van het model) of typed (zelf getypt). Een voorstel (approved false) staat schuin tot
+// iemand het bewerkt of goedkeurt. notes per blok: wat het model opviel (names: een naam mist, same: niet vertaald).
+const timeKey = b => Math.round(b.start * 1000) + "|" + Math.round(b.end * 1000);
+const spokenList = () => mode === "transcript" ? blocks : layer.transcript.blocks;
+function spokenMap() { const m = new Map(); for (const b of spokenList()) m.set(timeKey(b), b); return m; }
+function srcChanged(b, map = spokenMap()) {
+  const s = map.get(timeKey(b));
+  return !!(b.origin && b.origin !== "spoken" && !b.unlinked && b.source_text && s && s.display !== b.source_text);
+}
+function approve(b, typed) {
+  const s = spokenMap().get(timeKey(b));
+  if (typed && b.origin === "translated" && b.words.length) b.origin = "typed";      // een leeg voorstel zelf ingevuld
+  b.approved = true; delete b.notes;
+  if (s && b.origin !== "spoken") b.source_text = s.display;    // goedgekeurd tegen het gesproken blok van nu
+}
+function versionDict(list) {
+  const notes = {};
+  list.forEach((b, i) => { if (b.notes && b.notes.length) notes[i] = b.notes; });
+  return {transcript: toDict(list, V.transcript), notes};
+}
+function takeVersion(found) {
+  V = {transcript: found.transcript, changed: !!found.changed};
+  vlang = found.language; D.versions[vlang] = found;
+  const list = toBlocks(found.transcript);
+  list.forEach((b, i) => { const n = found.notes && found.notes[i]; if (n && n.length) b.notes = n; });
+  versionGen = spokenGen;
+  if (tra()) { blocks = list; history = []; future = []; edits = 0; picked = -1; }
+  else layer.translation = Object.assign(emptyLayer(), {blocks: list});
+}
+function openCount() { return (tra() ? blocks : layer.translation ? layer.translation.blocks : []).filter(b => b.origin && !b.approved).length; }
+function versionCount() {
+  const n = openCount(), langs = Object.keys(D.versions || {});
+  const pickLang = langs.length > 1 && !oneCol ? `<select id="verLang" aria-label="${T.languageOf}">${langs.map(c => `<option value="${c}"${c === vlang ? " selected" : ""}>${esc(T.languageName(c))}</option>`).join("")}</select>` : "";
+  return `<span>${T.blocks(blocks.length)}</span>` + (n ? `<span class="prop"><button data-prop="-1" title="${T.propPrev}" aria-label="${T.propPrev}">‹</button>${T.proposals(n)}<button data-prop="1" title="${T.propNext}" aria-label="${T.propNext}">›</button></span>`
+    : `<span class="ok">${T.noProposals}</span>`) + (oneCol ? langPicker() : pickLang);
+}
+// Transcript in één kolom: welke taal je ziet (gesproken of een taalversie), gekoppeld aan het oog op de tijdlijn.
+function langPicker() {
+  const langs = Object.keys(D.versions || {}); if (!langs.length) return "";
+  const cur = tra() ? vlang : "";
+  return `<select id="showLang" aria-label="${T.showLang}"><option value="">${T.spoken}</option>${langs.map(c => `<option value="${c}"${c === cur ? " selected" : ""}>${esc(T.languageName(c))}</option>`).join("")}</select>`;
+}
+$("count").addEventListener("change", async e => {
+  if (e.target.id === "showLang") {
+    const code = e.target.value;
+    if (!code) { eye = "spoken"; await setMode("transcript"); renderLabels(); return; }
+    if (code !== vlang) await switchVersion(code);
+    await setMode("translation", true);
+  } else if (e.target.id === "verLang") await switchVersion(e.target.value);
+});
+$("count").addEventListener("click", e => { const b = e.target.closest("[data-prop]"); if (b) nextProposal(+b.dataset.prop); });
+async function switchVersion(code) {
+  if (code === vlang || job) return;
+  if (saveTimer) await saveDraft();
+  const j = await (await fetch(`/refine/version?${REF}&language=${code}`)).json();
+  if (!j.version) return;
+  takeVersion(j.version);
+  updated(false); renderLabels(); draw();
+}
+function renderVersion() {
+  const src = spokenMap();
+  $("list").innerHTML = blocks.map((b, i) => {
+    const sp = speakerOf[b.speaker] || {name: b.speaker, color: COLORS[0]}, s = src.get(timeKey(b));
+    const prop = b.origin && !b.approved, notes = b.notes || [];
+    const labels = (srcChanged(b, src) ? `<span class="lbl chg" title="${esc(T.changedSrcHint)}">${T.changedSrc}</span>` : "")
+      + (notes.includes("names") ? `<span class="lbl nm" title="${esc(T.nameMissingHint)}">${T.nameMissing}</span>` : "")
+      + (notes.includes("same") ? `<span class="lbl nm" title="${esc(T.sameNoteHint)}">${T.sameNote}</span>` : "")
+      + (b.unlinked ? `<span class="lbl loose" title="${esc(T.looseHint)}">${T.loose}</span><button class="lbl tiny" data-relink="${i}">${T.relink}</button>` : "");
+    const left = oneCol ? "" : b.origin === "spoken" ? `<span class="src same">${T.sameLang}</span>`
+      : `<span class="src">${esc(s && !b.unlinked ? s.display : b.source_text)}</span>`;
+    const words = b.text && !b.words.length ? esc(b.text) : b.words.map((w, k) => `${k ? " " : ""}<span class="w" data-w="${k}">${esc(w.text)}</span>`).join("");
+    return `<div class="blk${oneCol ? "" : " two"}${prop ? " prop" : ""}${b.unlinked ? " loose" : ""}" id="b${i}" data-i="${i}"><span class="nr">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span><span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span>${labels}</span>${left}<span class="txt" data-empty="${esc(T.empty)}">${words}</span></div>`;
+  }).join("");
+  if (finder.open) { findScan(); paintFind(); }
+}
+function nextProposal(dir) {
+  if (!tra() || !blocks.length) return;
+  const from = picked >= 0 ? picked : blockAt(now());
+  for (let n = 1; n <= blocks.length; n++) {
+    const i = ((from < 0 ? (dir > 0 ? -1 : 0) : from) + dir * n + blocks.length * 2) % blocks.length;
+    if (blocks[i].origin && (!blocks[i].approved || srcChanged(blocks[i]))) { follow = true; pick(i, true); return; }
+  }
+}
+function approveAndNext() {
+  if (job) return flash(T.trBusyEdit);
+  const i = picked >= 0 ? picked : blockAt(now()); if (i < 0) return;
+  const b = blocks[i];
+  if (b.origin && (!b.approved || srcChanged(b))) change(() => approve(b), b);
+  nextProposal(1);
+}
+// Tab: hetzelfde stuk in de andere taal (transcript <-> vertaling).
+async function otherLanguage() {
+  const t = picked >= 0 ? blocks[picked].start + 0.001 : now();
+  await setMode(tra() ? "transcript" : "translation", false);
+  const i = blockAt(t); if (i >= 0) pick(i, false);
+}
+// Koppel weer: het blok krijgt de tijden van het gesproken blok waar het het meest mee overlapt.
+function relink(i) {
+  const b = blocks[i]; let best = null, most = 0;
+  for (const s of spokenList()) { const o = Math.min(s.end, b.end) - Math.max(s.start, b.start); if (o > most) { most = o; best = s; } }
+  if (!best) return flash(T.relinkNone);
+  const partner = blocks.find(x => x !== b && !x.unlinked && timeKey(x) === timeKey(best));
+  if (partner && partner.display.trim()) return flash(T.relinkTaken);
+  change(() => {
+    if (partner) blocks.splice(blocks.indexOf(partner), 1);
+    const text = b.display;
+    b.start = best.start; b.end = best.end; b.speaker = best.speaker; b.unlinked = false; b.text = "";
+    b.words = retime({words: [], start: b.start, end: b.end}, text);
+    if (b.origin !== "spoken") b.source_text = best.display;
+  }, b);
+}
+function versionMenu(x, y, i, wordText) {
+  const b = blocks[i], menu = $("menu");
+  menu.innerHTML = `<button data-act="edit">${T.editText}</button>`
+    + (b.origin && (!b.approved || srcChanged(b)) ? `<button data-act="approve">${T.approve}</button>` : "")
+    + (b.unlinked ? `<button data-act="relink">${T.relink}</button><button data-act="delete">${T.deleteBlock}</button>` : "")
+    + (wordText ? `<hr><button data-act="word">${esc(T.addToList(wordText))}</button>` : "");
+  menu.hidden = false;
+  menu.style.left = Math.min(x, innerWidth - menu.offsetWidth - 8) + "px"; menu.style.top = Math.min(y, innerHeight - menu.offsetHeight - 8) + "px";
+  menu.onclick = e => {
+    const act = e.target.closest("button")?.dataset.act; if (!act) return;
+    closeMenu();
+    if (act === "edit") startEdit(i);
+    else if (act === "approve") change(() => approve(b), b);
+    else if (act === "relink") relink(i);
+    else if (act === "delete") change(() => { blocks.splice(i, 1); });
+    else if (act === "word") addFromText(wordText);
+  };
+  menu.querySelector("button")?.focus();
+}
+// Het spoor in beeld: wat iemand met het oog koos, anders de ondertitels, anders wat er bewerkt wordt.
+function shownLane() {
+  if (eye === "sub" && hasSubs()) return "sub";
+  if (eye === "ver" && vlang) return "ver";
+  if (eye === "spoken") return "spoken";
+  return hasSubs() ? "sub" : tra() ? "ver" : "spoken";
+}
+
+// + Vertaling: taal kiezen, en de eerste keer het model (Qwen of een eigen model)
+const COMMON = ["nl", "en", "de", "fr", "es", "it", "pt", "da", "sv", "nb", "fi", "pl", "tr", "ar", "uk", "zh", "ja"];
+const trWith = () => picked_("trWith") === "own" ? (picked_("trOwnKind") || "server") : "qwen";
+function openTranslate() {
+  if (busy || job) return;
+  closeMenu(); closeSubMenu();
+  const st = D.translate, have = Object.keys(D.versions || {}), base = D.transcript.language || "";
+  const found = textLangs(), codes = [];
+  for (const c of [...found, ...(D.languages || []), ...COMMON]) if (c && !codes.includes(c) && !have.includes(c)) codes.push(c);
+  // Tweetalig: eerst de taal van het transcript (de andere stukken erin vertalen), anders de eerste andere taal.
+  const wanted = found.length > 1 && !have.includes(base) ? base : codes.find(c => c !== base) || codes[0];
+  $("trLang").innerHTML = codes.map(c => `<option value="${c}"${c === wanted ? " selected" : ""}>${esc(T.languageName(c))} (${c.toUpperCase()})</option>`).join("");
+  $("trTitle").textContent = T.trTitle; $("trIntro").textContent = T.trIntro + (st.enabled ? " " + T.trUses(st.with === "qwen" ? st.recommended.title : st.model) : "");
+  $("trLangHead").textContent = T.trLangHead; $("trModelHead").textContent = T.trModelHead; $("trSetupIntro").textContent = T.trSetupIntro;
+  $("trQwen").textContent = T.trQwen; $("trQwenInfo").textContent = T.trQwenInfo(st.recommended.maker, st.recommended.size_gb, st.recommended.license);
+  $("trOwn").textContent = T.trOwn; $("trOwnInfo").textContent = T.trOwnInfo; $("trServer").textContent = T.trServer;
+  $("trUrlL").textContent = T.trUrlL; $("trSmL").textContent = T.trSmL; $("trClaude").textContent = T.trClaude; $("trCmL").textContent = T.trCmL;
+  $("trKeyL").textContent = T.trKeyL; $("trKey").placeholder = st.has_key ? T.trKeyKept : ""; $("trLeaves").textContent = T.trLeaves;
+  $("trUrl").value = st.server || ""; $("trSm").value = st.server_model || ""; $("trCm").value = st.claude_model || ""; $("trKey").value = "";
+  for (const r of document.getElementsByName("trWith")) r.checked = r.value === (st.with === "qwen" ? "qwen" : "own");
+  for (const r of document.getElementsByName("trOwnKind")) r.checked = r.value === (st.with === "claude" ? "claude" : "server");
+  $("trTest").textContent = T.trTest; $("trCancel").textContent = T.trCancel; $("trTyped").textContent = T.trTyped;
+  $("trMsg").textContent = ""; $("trSetup").hidden = st.enabled;
+  $("trBack").hidden = false; trUi(); $("trGo").focus();
+}
+function trUi() {
+  const setup = !D.translate.enabled, w = trWith();
+  $("trOwnBox").hidden = picked_("trWith") !== "own";
+  $("trServerBox").hidden = w !== "server"; $("trClaudeBox").hidden = w !== "claude";
+  $("trTest").hidden = !setup || w === "qwen";
+  $("trGo").textContent = setup ? T.trGoSetup : T.trGo; $("trGo").disabled = false; $("trTest").disabled = false;
+}
+function closeTr() { $("trBack").hidden = true; }
+function trChoice() {
+  const w = trWith();
+  return {with: w, server: $("trUrl").value.trim(), server_model: $("trSm").value.trim(), claude_model: $("trCm").value.trim(), key: $("trKey").value.trim()};
+}
+$("trBack").addEventListener("change", trUi);
+$("trBack").addEventListener("mousedown", e => { if (e.target === $("trBack")) closeTr(); });
+$("trBack").addEventListener("keydown", e => { if (e.key === "Escape") closeTr(); e.stopPropagation(); });
+$("trCancel").onclick = closeTr;
+$("verAdd").onclick = openTranslate;
+$("trTest").onclick = async () => {
+  $("trTest").disabled = true; $("trMsg").className = ""; $("trMsg").textContent = T.trTesting;
+  try {
+    const j = await call("/translate/test", trChoice());
+    $("trMsg").className = j.ok ? "ok" : "bad"; $("trMsg").textContent = j.ok ? T.trTestOk(j.answer) : T.trTestFail(j.error || "?");
+  } catch (e) { $("trMsg").className = "bad"; $("trMsg").textContent = T.trTestFail(e.message || e); }
+  $("trTest").disabled = false;
+};
+// Een nieuwe taalversie: de blokken die al in die taal gezegd zijn staan er meteen, de rest als lege voorstellen.
+async function startVersion(code) {
+  if (saveTimer) await saveDraft();
+  const found = await call(`/refine/version/start?language=${code}`);
+  takeVersion(found);
+  sizeCanvas(); renderLabels();
+  if (tra()) updated(false); else await setMode("translation");
+}
+$("trTyped").onclick = async () => {
+  try { await startVersion($("trLang").value); closeTr(); }
+  catch (e) { $("trMsg").className = "bad"; $("trMsg").textContent = T.failed(e.message || e); }
+};
+$("trGo").onclick = async () => {
+  const code = $("trLang").value;
+  $("trGo").disabled = true; $("trMsg").className = ""; $("trMsg").textContent = "";
+  try {
+    if (!D.translate.enabled) {
+      const j = await call("/translate/setup", trChoice());
+      if (!j.ok) { $("trMsg").className = "bad"; $("trMsg").textContent = j.error || "?"; $("trGo").disabled = false; return; }
+      D.translate = j.state;
+    }
+    await startVersion(code);
+    closeTr();
+    runTranslate(code);
+  } catch (e) { $("trMsg").className = "bad"; $("trMsg").textContent = T.failed(e.message || e); $("trGo").disabled = false; }
+};
+// Vertalen loopt in de app; het venster volgt de voortgang. Eerst eventueel het downloaden van het model.
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function jobStatus(st) {
+  const text = st.state === "download" ? T.downloading(st.fraction || 0) : st.state === "running" ? T.translating(st.fraction || 0) : T.loadingModel;
+  $("status").innerHTML = `<span class="run">${esc(text)}</span> <button class="btn" id="trStop">${T.stop}</button>`;
+}
+document.addEventListener("click", e => { if (e.target.id === "trStop") { e.target.disabled = true; call("/translate/stop").catch(() => {}); } });
+async function runTranslate(code, resume) {
+  job = {language: code}; updated(false);
+  let message = "";
+  try {
+    for (let st = D.translate.job; !resume && st && st.kind === "download" && ["loading", "download"].includes(st.state); ) {   // het model komt nog binnen
+      jobStatus(st); await pause(800);
+      st = (await (await fetch("/translate")).json()).job;
+      if (st.state === "failed") throw new Error(st.error || "?");
+    }
+    if (!resume) {
+      const j = await call(`/refine/version/translate?language=${code}`);
+      if (!j.ok) throw new Error(j.error || "?");
+    }
+    for (;;) {
+      await pause(800);
+      const j = await (await fetch(`/refine/version?${REF}&language=${code}`)).json(), st = j.job || {};
+      if (["done", "stopped", "failed"].includes(st.state) || st.kind !== "translate") {
+        if (j.version && code === vlang) {
+          const mine = tra();
+          takeVersion(j.version);
+          if (!mine) layer.translation.history = [];
+        }
+        message = st.state === "failed" ? T.trFailed(st.error || "?") : st.state === "stopped" ? T.trStopped : T.trDone;
+        break;
+      }
+      jobStatus(st);
+    }
+  } catch (e) { message = T.trFailed(e.message || e); }
+  job = null; updated(false); renderLabels(); draw();
+  $("status").textContent = message;
+}
+// ⋯ bij de vertaling: lege voorstellen laten vertalen, een andere taal, weghalen.
+let verDeleteArmed = 0;
+$("verMore").onclick = () => {
+  const menu = $("subMenu");
+  if (!menu.hidden) { closeSubMenu(); return; }
+  menu.innerHTML = (D.translate ? `<button role="menuitem" data-vact="again">${T.verAgain}</button><button role="menuitem" data-vact="add">${T.verAdd}…</button><hr>` : "")
+    + `<button role="menuitem" class="danger" data-vact="delete">${T.verDelete}</button>`;
+  menu.hidden = false;
+  const at = $("verMore").getBoundingClientRect();
+  menu.style.top = at.bottom + 4 + "px"; menu.style.left = Math.max(8, Math.min(at.left, innerWidth - menu.offsetWidth - 8)) + "px";
+  menu.querySelector("button").focus();
+};
+$("subMenu").addEventListener("click", async e => {
+  const act = e.target.closest("button")?.dataset.vact; if (!act || busy || job) return;
+  e.stopImmediatePropagation();
+  if (act === "delete" && !verDeleteArmed) { e.target.textContent = T.verDeleteSure; verDeleteArmed = setTimeout(() => { verDeleteArmed = 0; closeSubMenu(); }, 4000); return; }
+  clearTimeout(verDeleteArmed); verDeleteArmed = 0; closeSubMenu();
+  if (act === "add") { openTranslate(); return; }
+  if (act === "again") {
+    if (saveTimer) await saveDraft();
+    if (!D.translate.enabled) { openTranslate(); return; }
+    runTranslate(vlang); return;
+  }
+  clearTimeout(saveTimer); saveTimer = null;
+  try {
+    await call(`/refine/version/discard?language=${vlang}`);
+    if (tra()) await setMode("transcript");
+    delete D.versions[vlang]; layer.translation = null; vlang = ""; V = null; eye = null;
+    const rest = Object.keys(D.versions);
+    if (rest.length) { const j = await (await fetch(`/refine/version?${REF}&language=${rest[0]}`)).json(); if (j.version) takeVersion(j.version); }
+    sizeCanvas(); renderLabels(); updated(false);
+  } catch (err) { $("status").textContent = T.failed(err.message || err); }
+}, true);
+
+// Korter: het taalmodel maakt een kortere versie van een te snelle ondertitel, met controles (translator.shorten).
+async function shorten(i) {
+  if (busy || job) return;
+  const b = blocks[i]; if (!b || !b.chk) return;
+  if (b.end - b.start <= 1.0) return flash(T.shortTooShort);   // te kort: dan ligt het aan de tijd, niet aan de tekst
+  const max = Math.max(4, Math.min(Math.floor(R.cps * (b.end - b.start)), R.max_chars * R.max_lines));
+  busy = true; flash(T.shortening);
+  try {
+    const j = await call("/refine/shorten", {text: b.display, language: langOf(b) || D.transcript.language || "", max});
+    busy = false;
+    if (j.setup) return flash(T.shortSetup);
+    if (j.error) return flash(T.failed(j.error));
+    if (!j.ok) return flash(j.reason === "long" ? T.shortLong : j.reason === "words" ? T.shortWords : j.reason === "short" ? T.shortTooShort : T.shortEmpty);
+    change(() => { b.words = retime(b, j.text.replace(/\s+/g, " ").trim()); b.text = ""; }, b);
+    flash(T.shortDone);
+  } catch (e) { busy = false; flash(T.failed(e.message || e)); }
+}
 
 // --- start ---
 async function start() {
@@ -2060,6 +2587,7 @@ async function start() {
   $("replOne").textContent = T.replOne; $("replOne").title = T.replOneHint; $("replAll").textContent = T.replAll; $("replAll").title = T.replAllHint; $("addWord").textContent = T.addWord;
   $("splitBtn").innerHTML = `${T.split}<kbd>S</kbd>`; $("mergeBtn").innerHTML = `${T.merge}<kbd>M</kbd>`; $("newBtn").innerHTML = `${T.newBlock}<kbd>N</kbd>`;
   $("splitBtn").title = `${T.split} (S)`; $("mergeBtn").title = `${T.merge} (M)`; $("newBtn").title = `${T.newBlock} (N)`;
+  $("verAdd").textContent = T.verAdd; $("verMore").title = T.verMore; $("verMore").setAttribute("aria-label", T.verMore);
   $("hearLabel").textContent = T.hear; $("zoomLabel").textContent = T.zoom; $("note").textContent = T.note;
   if (D.error) { $("title").textContent = ITEM || QUERY.get("asset") || ""; showError(D.error); return; }
   document.title = D.title + " · Refine"; $("title").textContent = D.title;
@@ -2070,6 +2598,9 @@ async function start() {
   // Ondertitels zijn er alleen als iemand ze voor dit asset heeft gemaakt.
   R = D.export.rules;
   if (D.subtitles) takeSubs(D.subtitles);
+  D.versions = D.versions || {};
+  const firstLang = Object.keys(D.versions)[0];
+  if (firstLang) takeVersion(D.versions[firstLang]);
   rulesSetup();
   updated(false);
   if (D.draft) $("status").textContent = T.draftFrom(D.draft.saved_at.replace("T", " ").slice(0, 16)) + " · " + T.changes(edits);
@@ -2089,6 +2620,12 @@ async function start() {
   new MutationObserver(() => { $("status").title = $("status").textContent; }).observe($("status"), {childList: true, characterData: true, subtree: true});
   // Vanuit de opdrachtenlijst op het label Ondertitels geklikt: meteen naar die tab.
   if (new URLSearchParams(location.search).get("tab") === "subtitles" && layer.subtitles) setMode("subtitles");
+  // Liep er nog een vertaling van dit item (venster opnieuw geopend): de voortgang weer volgen.
+  const running = D.translate && D.translate.job;
+  if (running && running.kind === "translate" && running.item === D.item && ["loading", "running"].includes(running.state)) {
+    if (running.language !== vlang && D.versions[running.language]) takeVersion(D.versions[running.language]);
+    runTranslate(running.language, true);
+  }
 }
 start();
 </script>

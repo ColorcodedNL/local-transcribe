@@ -45,6 +45,7 @@ main { flex: 1; overflow-y: auto; padding: 20px 26px 28px; }
 .err { color: var(--bad); font-size: 12px; margin-top: 3px; }
 .ctl { display: flex; align-items: center; gap: 8px; flex: none; }
 .state { color: var(--muted); font-size: 12px; }
+kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 7px; white-space: pre; background: var(--surface); }
 code { font: 12px ui-monospace, Menlo, monospace; -webkit-user-select: text; user-select: text; }
 input[type=text], input[type=password], input[type=number], select {
   font: inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--window); color: var(--text);
@@ -127,6 +128,9 @@ button.link { all: unset; color: var(--accent-text); cursor: pointer; }
   <button role="tab" data-tab="integrations" aria-selected="false">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5"/></svg>
     <span data-t="integrations"></span></button>
+  <button role="tab" data-tab="shortcuts" aria-selected="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>
+    <span data-t="shortcuts"></span></button>
 </nav>
 <main>
   <section role="tabpanel" data-panel="general"></section>
@@ -134,12 +138,31 @@ button.link { all: unset; color: var(--accent-text); cursor: pointer; }
   <section role="tabpanel" data-panel="files"></section>
   <section role="tabpanel" data-panel="words"></section>
   <section role="tabpanel" data-panel="integrations"></section>
+  <section role="tabpanel" data-panel="shortcuts"></section>
 </main>
 <div class="back" id="sheet" hidden></div>
 <script>
 const LANG = "__LANG__";
 const TEXT = {
   nl: {
+    shortcuts: "Sneltoetsen",
+    trTitle: "Vertalen en inkorten", trSub: "Voorstellen voor vertalingen (Refine › + Vertaling) en kortere ondertitels, gemaakt door een taalmodel.",
+    trState: "Vertalen en inkorten", trOn: "Aan", trOff: "Uit. Aanzetten gaat in Refine bij + Vertaling: daar kies je ook het model.", trTurnOff: "Zet uit",
+    trModel: "Model", trWith: {qwen: "Qwen 3.5 4B op deze Mac (aanbevolen)", server: "Eigen model: lokale server", claude: "Eigen model: Claude (Anthropic API)"},
+    trQwenState: (d, gb) => d ? "Gedownload, draait op deze Mac." : `Nog niet gedownload (${num(gb)} GB). Kies het model opnieuw om te downloaden.`,
+    trDownloading: f => `Downloaden… ${Math.round(f * 100)}%`, trKey: "API-sleutel", trKeyKept: "Staat in de sleutelhanger.", trKeyNone: "Nog geen sleutel.",
+    trKeySave: "Bewaar sleutel", trLeaves: "Met Claude gaat de tekst naar Anthropic: hij verlaat deze Mac.",
+    trServerAddr: "Adres van de server", trServerModel: "Model op de server", trClaudeModel: "Claude-model",
+    keys: {
+      app: ["App", [["⌘,", "Instellingen"], ["⌘?", "Handleiding"], ["⌥⌘K", "Sneltoetsen"]]],
+      play: ["Refine: afspelen", [["Spatie", "Afspelen en stoppen"], ["J K L", "Terug, stop, vooruit"], ["← →", "Eén frame"], ["⇧ ← →", "Eén seconde"],
+             ["↑ ↓", "Vorig of volgend blok"], ["+ −", "In- en uitzoomen"], ["\\", "Alles in beeld"]]],
+      edit: ["Refine: bewerken", [["Enter", "Blok bewerken; tijdens bewerken splitsen"], ["⌘Enter", "Bewerken afronden"], ["Esc", "Bewerken annuleren"],
+             ["S", "Splitsen bij de afspeelkop"], ["M", "Samenvoegen met het volgende blok"], ["N", "Nieuw blok"], ["⌘Z  ⇧⌘Z", "Ongedaan maken, opnieuw"],
+             ["⌘F", "Zoeken"], ["⌥⌘F", "Zoeken en vervangen"], ["⌘G  ⇧⌘G", "Volgende, vorige treffer"]]],
+      subs: ["Refine: ondertitels", [["W", "Volgende waarschuwing"]]],
+      trans: ["Refine: vertaling", [["V  ⇧V", "Volgend, vorig voorstel"], ["Enter", "Bewerken (keurt goed)"], ["⌘Enter", "Goedkeuren en door"], ["Tab", "Hetzelfde blok in de andere taal"]]],
+    },
     general: "Algemeen", transcription: "Transcriptie", files: "Bestanden", words: "Woorden", integrations: "Integraties",
     wTitle: "Correctielijst", wSub: "Woorden die Whisper steeds verkeerd schrijft, vervangen na elke transcriptie. Dezelfde regels als Zoek en vervang in Refine.",
     wWrong: "Fout, bijvoorbeeld Kafee", wRight: "Goed, bijvoorbeeld Café", wCase: "Hoofdlettergevoelig", wWhole: "Hele woorden",
@@ -246,6 +269,24 @@ const TEXT = {
     cancel: "Annuleer", removeConfirm: "Verwijder",
   },
   en: {
+    shortcuts: "Shortcuts",
+    trTitle: "Translate and shorten", trSub: "Proposals for translations (Refine › + Translation) and shorter subtitles, made by a language model.",
+    trState: "Translate and shorten", trOn: "On", trOff: "Off. Turn it on in Refine under + Translation: that is also where you choose the model.", trTurnOff: "Turn off",
+    trModel: "Model", trWith: {qwen: "Qwen 3.5 4B on this Mac (recommended)", server: "Your own model: local server", claude: "Your own model: Claude (Anthropic API)"},
+    trQwenState: (d, gb) => d ? "Downloaded, runs on this Mac." : `Not downloaded yet (${num(gb)} GB). Choose the model again to download it.`,
+    trDownloading: f => `Downloading… ${Math.round(f * 100)}%`, trKey: "API key", trKeyKept: "Kept in the keychain.", trKeyNone: "No key yet.",
+    trKeySave: "Save key", trLeaves: "With Claude the text goes to Anthropic: it leaves this Mac.",
+    trServerAddr: "Server address", trServerModel: "Model on the server", trClaudeModel: "Claude model",
+    keys: {
+      app: ["App", [["⌘,", "Settings"], ["⌘?", "Help"], ["⌥⌘K", "Shortcuts"]]],
+      play: ["Refine: playing", [["Space", "Play and stop"], ["J K L", "Back, stop, forward"], ["← →", "One frame"], ["⇧ ← →", "One second"],
+             ["↑ ↓", "Previous or next block"], ["+ −", "Zoom in and out"], ["\\", "Show everything"]]],
+      edit: ["Refine: editing", [["Enter", "Edit a block; while editing, split"], ["⌘Enter", "Finish editing"], ["Esc", "Cancel editing"],
+             ["S", "Split at the playhead"], ["M", "Merge with the next block"], ["N", "New block"], ["⌘Z  ⇧⌘Z", "Undo, redo"],
+             ["⌘F", "Find"], ["⌥⌘F", "Find and replace"], ["⌘G  ⇧⌘G", "Next, previous match"]]],
+      subs: ["Refine: subtitles", [["W", "Next warning"]]],
+      trans: ["Refine: translation", [["V  ⇧V", "Next, previous proposal"], ["Enter", "Edit (approves)"], ["⌘Enter", "Approve and move on"], ["Tab", "The same block in the other language"]]],
+    },
     general: "General", transcription: "Transcription", files: "Files", words: "Words", integrations: "Integrations",
     wTitle: "Correction list", wSub: "Words Whisper keeps getting wrong, replaced after every transcription. The same rules as Find and replace in Refine.",
     wWrong: "Wrong, for example Kafee", wRight: "Right, for example Café", wCase: "Match case", wWhole: "Whole words",
@@ -352,7 +393,7 @@ const TEXT = {
     cancel: "Cancel", removeConfirm: "Remove",
   },
 };
-const TABS = ["general", "transcription", "files", "words", "integrations"];
+const TABS = ["general", "transcription", "files", "words", "integrations", "shortcuts"];
 const lang = LANG === "nl" ? "nl" : "en";
 const T = TEXT[lang];
 const KEY = "settings.tab";   // de laatste tab; het venster bewaart zijn opslag tussen starts
@@ -440,8 +481,35 @@ function drawTranscription() {
     + group(T.refine, [row(esc(T.originals(x.originals.count, mb)), esc(T.originalsHelp),
         `<button class="btn" id="showList" ${x.originals.count ? "" : "disabled"}>${esc(T.showList)}</button>` +
         `<button class="btn" id="clearOriginals" ${x.originals.count ? "" : "disabled"}>${esc(ui.clearArmed ? T.clearSure : T.clear)}</button>`)], T.refineSub)
+    + drawTranslate()
     + `<button class="fold" id="advanced" aria-expanded="${ui.advanced}"><span>${ui.advanced ? "▾" : "▸"}</span>${esc(T.advanced)}</button>`
     + (ui.advanced ? group("", advanced.filter(s => s.advanced).map(settingRow)) : "");
+}
+
+// Vertalen en inkorten: aanzetten gebeurt in Refine (+ Vertaling); hier zie je het model, kies je een ander of zet je het uit.
+function drawTranslate() {
+  const st = data.extra.translate; if (!st) return "";
+  if (!st.enabled) return group(T.trTitle, [row(esc(T.trState), esc(T.trOff), `<span class="state">${esc(T.short.uit)}</span>`)], T.trSub);
+  const job = st.job || {}, downloading = job.kind === "download" && ["loading", "download"].includes(job.state);
+  const opts = ["qwen", "server", "claude"].map(k => `<option value="${k}" ${k === st.with ? "selected" : ""}>${esc(T.trWith[k])}</option>`).join("");
+  const help = st.with === "qwen" ? (downloading ? T.trDownloading(job.fraction || 0) : T.trQwenState(st.downloaded, st.recommended.size_gb)) : st.with === "claude" ? T.trLeaves : "";
+  const rows = [row(esc(T.trState), "", `<span class="state">${esc(T.trOn)}</span><button class="btn" id="trOff">${esc(T.trTurnOff)}</button>`),
+    row(esc(T.trModel), esc(help) + (ui.trError ? `<div class="err">${esc(ui.trError)}</div>` : ""), `<select id="trWithSel" aria-label="${esc(T.trModel)}">${opts}</select>`)];
+  const text = (key, label, value) => row(esc(label), "", `<input type="text" id="f-${key.replace(/\./g, "-")}" data-key="${key}" value="${esc(value)}" aria-label="${esc(label)}">`, key);
+  if (st.with === "server") rows.push(text("refine.translate_server", T.trServerAddr, st.server), text("refine.translate_server_model", T.trServerModel, st.server_model));
+  if (st.with === "claude") rows.push(text("refine.translate_claude_model", T.trClaudeModel, st.claude_model),
+    row(esc(T.trKey), esc(st.has_key ? T.trKeyKept : T.trKeyNone), `<input type="password" id="trKeyIn" aria-label="${esc(T.trKey)}"><button class="btn" id="trKeySave">${esc(T.trKeySave)}</button>`));
+  return group(T.trTitle, rows, T.trSub);
+}
+async function translateSetup(body) {
+  const st = data.extra.translate || {};
+  const r = await post("/translate/setup", Object.assign({with: st.with, server: st.server, server_model: st.server_model, claude_model: st.claude_model}, body)).catch(() => ({ok: false, error: T.failed}));
+  ui.trError = r.ok ? (r.error || "") : (r.error || T.failed);
+  load(current);
+}
+// Sneltoetsen: een spiekbriefje, niet aan te passen.
+function drawShortcuts() {
+  return Object.values(T.keys).map(([title, list]) => group(title, list.map(([k, what]) => row(esc(what), "", `<kbd>${esc(k)}</kbd>`)))).join("");
 }
 
 // Bestanden: waar het transcript komt, ook alleen audio, en de gevolgde mappen (+ en −, per map ook submappen).
@@ -836,7 +904,7 @@ async function importWords(file) {
   draw();
 }
 
-const DRAW = {general: drawGeneral, transcription: drawTranscription, files: drawFiles, words: drawWords, integrations: drawIntegrations};
+const DRAW = {general: drawGeneral, transcription: drawTranscription, files: drawFiles, words: drawWords, integrations: drawIntegrations, shortcuts: drawShortcuts};
 
 function draw() {
   const panel = document.querySelector(`[data-panel="${current}"]`);
@@ -848,6 +916,7 @@ function draw() {
 
 async function load(tab) {
   if (!DRAW[tab]) return;
+  if (tab === "shortcuts") { data = {settings: [], values: {}, extra: {}}; draw(); return; }   // vast: niets op te halen
   if (tab === "words") {   // geen instellingen uit het schema: de lijst zelf (en zo de laatste stand van de gedeelde map)
     const [w0, n] = await Promise.all([fetch("/words"), fetch("/names")].map(p => p.then(r => r.ok ? r.json() : null).catch(() => null)));
     if (!w0 || !n || tab !== current) return;
@@ -907,6 +976,7 @@ document.addEventListener("change", e => {
     fetch("/files/folder?for=subtitles", {method: "POST", headers: HDR}).then(() => load(current));
     return;
   }
+  if (el.id === "trWithSel") { translateSetup({with: el.value}); return; }
   if (el.dataset && el.dataset.key) save(el.dataset.key, valueOf(el));
 });
 document.addEventListener("keydown", e => {
@@ -934,6 +1004,8 @@ document.addEventListener("click", async e => {
   const id = e.target.closest("button") && e.target.closest("button").id;
   if (ui.clearArmed && id !== "clearOriginals") { ui.clearArmed = false; draw(); }   // Leegmaken vraagt twee klikken achter elkaar
   if (id === "adjust") { ui.adjust = true; draw(); }
+  else if (id === "trOff") { await post("/translate/off"); ui.trError = ""; load(current); }
+  else if (id === "trKeySave") { const key = $("trKeyIn").value.trim(); if (key) translateSetup({with: "claude", key}); }
   else if (id === "backRecommended") { ui.adjust = false; await post("/settings/reset", {keys: AUTO}); AUTO.forEach(k => delete errors[k]); load(current); }
   else if (id === "advanced") { ui.advanced = !ui.advanced; draw(); }
   else if (id === "showList") openSheet();
@@ -1050,6 +1122,8 @@ const typing = () => editing() && !!document.activeElement.value;
 setInterval(() => {
   if (!$("sheet").hidden) return;
   if ((current === "integrations" && !editing()) || (current === "words" && !typing())) load(current);
+  else if (current === "transcription" && !editing() && data.extra && data.extra.translate && (data.extra.translate.job || {}).kind === "download"
+           && ["loading", "download"].includes(data.extra.translate.job.state)) load(current);
 }, 3000);
 window.addEventListener("focus", () => { if ($("sheet").hidden && !(current === "words" ? typing() : editing())) load(current); });   // het hoofdvenster kan intussen iets veranderd hebben
 show(new URLSearchParams(location.search).get("tab") || remembered());
