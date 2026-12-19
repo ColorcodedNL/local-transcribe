@@ -34,7 +34,8 @@ REINDEX_REALMS = ["TRANSCRIPTIONS", "SEGMENTS"]   # de namen die Iconik voor tra
 PRODUCER = "local-transcribe"
 OWN_NAMES = (base.ENGINE_NAME, PRODUCER)
 REFINED_NAMES = (base.REFINED_ENGINE,)
-ALL_OWN_NAMES = OWN_NAMES + REFINED_NAMES   # alles wat de app zelf schreef
+ALL_OWN_NAMES = OWN_NAMES + REFINED_NAMES   # alles wat de app zelf schreef, behalve taalversies
+LANGUAGE_NAMES = (tmodel.TRANSLATION_ENGINE,)   # een taalversie (één per taal, naast het gesproken transcript)
 
 
 def engine_name(transcription):
@@ -42,8 +43,11 @@ def engine_name(transcription):
 
 
 def kind(transcription):
-    """"own" (een transcript van deze app), "refined" (gecorrigeerd in Refine) of "foreign" (andere bron)."""
+    """"own" (een transcript van deze app), "refined" (gecorrigeerd in Refine), "language" (een taalversie van deze
+    app) of "foreign" (andere bron)."""
     name = engine_name(transcription)
+    if name in LANGUAGE_NAMES:
+        return "language"
     if name in REFINED_NAMES:
         return "refined"
     if name in OWN_NAMES:
@@ -100,13 +104,14 @@ class IconikConnector:
 
     # --- schrijven ---
 
-    def write(self, info, doc, engine_info, still_ours=None, replaces=OWN_NAMES):
+    def write(self, info, doc, engine_info, still_ours=None, replaces=OWN_NAMES, language=""):
         """Schrijft het transcript naar Iconik en geeft het id van het nieuwe transcript.
 
         Eerst het nieuwe helemaal neerzetten, pas daarna het oude weghalen. Mislukt het schrijven halverwege,
         dan blijft het oude staan en gaat het halve nieuwe weer weg. Daarna gaan ook eigen transcripten weg
         die een andere Mac intussen op dit asset zette, zodat er precies één van deze app overblijft.
-        `replaces`: welke eigen transcripten (engine-namen) wijken; Refine vervangt ook een eerdere correctie (ALL_OWN_NAMES)."""
+        `replaces`: welke eigen transcripten (engine-namen) wijken; Refine vervangt ook een eerdere correctie (ALL_OWN_NAMES).
+        `language`: een taalversie; die vervangt alleen de eigen taalversie in dezelfde taal."""
         L, fail, print_ = base.L, base.fail, base.print
         asset_id, version_id = info["asset_id"], info["version_id"]
         if still_ours is not None and not still_ours():
@@ -133,7 +138,11 @@ class IconikConnector:
         except base.Problem:
             existing = (info.get("own") or []) + (info.get("refined") or [])
         replaced = False
+        if language:
+            replaces = LANGUAGE_NAMES
         for old in existing:
+            if language and (old.get("language") or "") != language:
+                continue
             if engine_name(old) in replaces and old["id"] != transcription_id:
                 removed = iconik_api.delete_transcription(self.client, asset_id, version_id, old["id"])
                 print_(f"Oud transcript {old['id']} verwijderd ({removed} segmenten).")
@@ -158,14 +167,14 @@ class IconikConnector:
 
     # --- lezen ---
 
-    def read(self, info, names=OWN_NAMES):
+    def read(self, info, names=OWN_NAMES, language=""):
         """Het transcript van deze app op het asset, terug in het eigen model, of None als er geen is.
         `names`: welke eigen transcripten (een naam of een rij namen), bijvoorbeeld REFINED_NAMES voor de correctie."""
         wanted = (names,) if isinstance(names, str) else tuple(names)
         asset_id, version_id = info["asset_id"], info["version_id"]
         listing = self.client.get(
             f"assets/v1/assets/{asset_id}/versions/{version_id}/transcriptions/properties/").get("objects", [])
-        matches = [t for t in listing if engine_name(t) in wanted]
+        matches = [t for t in listing if engine_name(t) in wanted and (not language or (t.get("language") or "") == language)]
         if not matches:
             return None
         properties = matches[-1]
@@ -226,18 +235,31 @@ def find_media(instance, info, mount=None, ask_mount=False, interactive=False):
     return [str(path) for path in _connector(instance).find_media(info, mount, ask_mount, interactive)]
 
 
-def write(instance, info, doc, engine_info, from_queue=False, replace="own"):
+def write(instance, info, doc, engine_info, from_queue=False, replace="own", language=""):
     """Schrijft het transcript (als dict) naar Iconik. `replace`: "own" vervangt het eerdere transcript van de app,
     "all" ook een correctie uit Refine. Met `from_queue` schrijft hij niets als een andere Mac het asset intussen
-    heeft overgenomen."""
+    heeft overgenomen. `language`: een taalversie, als eigen transcript in die taal naast het gesproken transcript."""
     import iconik_queue
     still_ours = (lambda: info["asset_id"] not in iconik_queue.lost) if from_queue else None
     replaces = ALL_OWN_NAMES if replace == "all" else OWN_NAMES
-    transcription_id, written = _connector(instance).write(info, tmodel.from_dict(doc), engine_info, still_ours, replaces)
+    model = tmodel.from_dict(doc)
+    if language:
+        model.language = language
+        engine_info = dict(engine_info, name=tmodel.TRANSLATION_ENGINE)
+    transcription_id, written = _connector(instance).write(info, model, engine_info, still_ours, replaces, language)
     return {"id": transcription_id, "segments": written}
 
 
-def read(instance, info, which="own"):
+def read(instance, info, which="own", language=""):
+    if language:
+        found = _connector(instance).read(info, LANGUAGE_NAMES, language)
+        if found is None:
+            return None
+        found.translation = {"of": "iconik"}
+        found.language = language
+        for segment in found.segments:
+            segment.origin = "typed"    # Iconik bewaart niet waar een blok vandaan kwam
+        return tmodel.to_dict(found)
     found = _connector(instance).read(info, REFINED_NAMES if which == "refined" else OWN_NAMES)
     return tmodel.to_dict(found) if found is not None else None
 

@@ -14,7 +14,7 @@
       "description": "What made the transcript. Informative; readers do not depend on it, except for name.",
       "type": "object",
       "properties": {
-        "name": {"description": "mlx-whisper for a transcription, local-transcribe-refined for a transcript corrected in Refine.", "type": "string"},
+        "name": {"description": "mlx-whisper for a transcription, local-transcribe-refined for a transcript corrected in Refine, local-transcribe-translation for a language version (since minor 3).", "type": "string"},
         "type": {"type": "string"},
         "model": {"type": "string"},
         "revision": {"type": ["string", "null"]},
@@ -36,6 +36,15 @@
       },
       "allOf": [{"if": {"properties": {"connector": {"const": "local"}}, "required": ["connector"]},
                  "then": {"required": ["fingerprint", "media"]}}]
+    },
+    "translation": {
+      "description": "Since minor 3. Only in a language version: a complete transcript in one language next to the transcript as spoken (clip.transcript.en.json next to clip.transcript.json). Absent in the transcript as spoken.",
+      "type": "object",
+      "properties": {
+        "of": {"description": "File name of the transcript as spoken that this version belongs to.", "type": "string"},
+        "model": {"description": "What proposed the translations. Informative.", "type": "string"},
+        "revision": {"description": "Revision of that model. Informative.", "type": "string"}
+      }
     },
     "speakers": {
       "type": "array",
@@ -74,6 +83,10 @@
           "speaker": {"description": "An id from speakers.", "type": "string"},
           "text": {"description": "Only when the text differs from the words joined with spaces (after a correction in Refine).", "type": "string"},
           "language": {"description": "Since minor 2. Only when this block is in another language than the transcript; absent means the transcript's language.", "type": "string"},
+          "origin": {"description": "Since minor 3, only in a language version. spoken: said like this, with the real word times; translated: a translation by a model; typed: typed by someone.", "enum": ["spoken", "translated", "typed"]},
+          "approved": {"description": "Since minor 3, only in a language version. false while a translation is a proposal nobody has looked at yet. Absent means approved.", "type": "boolean"},
+          "unlinked": {"description": "Since minor 3, only in a language version. true when someone gave this block its own times. Absent means linked: the same start and end as a block of the transcript as spoken.", "type": "boolean"},
+          "source_text": {"description": "Since minor 3, only in a language version. The spoken text this block was translated from; when the spoken block now says something else, the translation may be out of date.", "type": "string"},
           "words": {
             "description": "Each word as [text, start, end, score]; score is the recognition confidence from 0 to 1.",
             "type": "array",

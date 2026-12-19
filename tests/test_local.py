@@ -187,6 +187,29 @@ check("lezen: het eigen transcript, met het pad en item van deze Mac", read and 
       and read["source"]["item"] == item)
 check("lezen: geen correctie", connectors.call("local", "read", info=info, which="refined") is None)
 
+# --- taalversie (minor 3): clip.transcript.en.json naast het gesproken transcript ---
+check("taalversie: pad met de taalcode voor .json", local_files.language_path(media_dir / "clip.transcript.json", "en").name
+      == "clip.transcript.en.json" and local_files.language_path(media_dir / "clip.mxf.transcript.json", "en").name
+      == "clip.mxf.transcript.en.json")
+check("taalversie: geen taalcode, geen pad", raises(lambda: local_files.language_path(media_dir / "clip.transcript.json", "../x"), ValueError) is not None)
+english = model.language_version(doc, "en", "clip.transcript.json")
+connectors.call("local", "write", info=info, doc=model.to_dict(english), engine_info={"name": "mlx-whisper", "version": "1"}, language="en")
+beside_en = media_dir / "clip.transcript.en.json"
+written_en = json.loads(beside_en.read_text()) if beside_en.is_file() else {}
+check("taalversie: geschreven naast het gesproken transcript, met engine en translation",
+      written_en.get("engine", {}).get("name") == model.TRANSLATION_ENGINE and written_en.get("language") == "en"
+      and written_en.get("translation", {}).get("of") == "clip.transcript.json", written_en)
+check("taalversie: het gesproken transcript bleef zoals het was", json.loads((media_dir / "clip.transcript.json").read_text())["language"] == "nl")
+check("taalversie: in sidecars.json, dus Verwijder ook naast de media neemt hem mee",
+      subtitles.unchanged(beside_en, base.SIDECARS_FILE) and local_files.language_files(media_dir / "clip.transcript.json") == [beside_en])
+back = connectors.call("local", "read", info=info, language="en")
+check("taalversie: terug te lezen, met de voorstellen", back and model.open_proposals(model.from_dict(back)) == len(doc.segments))
+check("taalversie: een taal die er niet is geeft niets", connectors.call("local", "read", info=info, language="de") is None)
+beside_en.write_text('{"iemand": "anders"}')
+error = raises(lambda: connectors.call("local", "write", info=info, doc=model.to_dict(english), engine_info={"name": "x"}, language="en"))
+check("taalversie: een vreemd bestand met die naam wordt niet overschreven", error is not None and "iemand" in beside_en.read_text())
+beside_en.unlink()
+
 # --- alleen neerzetten wat deze Mac al heeft ---
 items.save_transcript(model.from_dict(model.to_dict(doc)), item)
 local_files.remember(big)

@@ -38,7 +38,7 @@ def check(name, cond, detail=""):
 DOCS = Path("docs/format")
 schema = json.loads((DOCS / "local-transcribe-v1.schema.json").read_text())
 examples = {p.name: json.loads(p.read_text()) for p in sorted((DOCS / "examples").glob("*.json"))}
-check("voorbeelden: er zijn er twee", len(examples) == 2, list(examples))
+check("voorbeelden: er zijn er drie", len(examples) == 3, list(examples))
 
 # --- het schema volgt de code ---
 check("schema: format en versie van de code", schema["properties"]["format"]["const"] == model.FORMAT
@@ -92,8 +92,21 @@ again = model.to_dict(model.from_dict(mixed))
 check("taal per blok: gelezen en teruggeschreven", again["segments"][1].get("language") == "en"
       and "language" not in again["segments"][0])
 
+# --- taalversie (minor 3) ---
+english = examples["interview.transcript.en.json"]
+version = model.from_dict(english)
+check("taalversie: voorbeeld heeft translation en een engine voor vertalen",
+      english["translation"]["of"] == "interview.transcript.json" and english["engine"]["name"] == model.TRANSLATION_ENGINE)
+check("taalversie: geen blok met een eigen taal, wel origin", all("language" not in s and s.get("origin") for s in english["segments"]))
+check("taalversie: een voorstel telt mee als open", model.open_proposals(version) == 1)
+spoken = model.from_dict(examples["interview.refined.transcript.json"])
+check("taalversie: blokken gekoppeld aan het gesproken transcript (zelfde tijden)",
+      [(s.start, s.end) for s in version.segments] == [(s.start, s.end) for s in spoken.segments])
+check("taalversie: source_text is de gesproken tekst, dus niets gewijzigd", model.changed_sources(version, spoken) == [])
+check("uitleg: noemt de taalversie met de taalcode voor .json", "clip.transcript.en.json" in (DOCS / "README.md").read_text())
+
 # --- de versieregel ---
-newer_minor = dict(examples["interview.transcript.json"], minor=3, iets_nieuws={"x": 1})
+newer_minor = dict(examples["interview.transcript.json"], minor=model.MINOR + 1, iets_nieuws={"x": 1})
 check("versieregel: een hogere minor met onbekende velden wordt gelezen", len(model.from_dict(newer_minor).segments) == 2)
 try:
     model.from_dict(dict(examples["interview.transcript.json"], version=2))

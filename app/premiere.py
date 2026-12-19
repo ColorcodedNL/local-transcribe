@@ -141,15 +141,16 @@ def wanted(instance, origin):
     return bool(_setting(instance, "premiere.iconik" if origin == "iconik" else "premiere.local"))
 
 
-def target_path(base_path):
-    return Path(str(base_path) + SUFFIX)
+def target_path(base_path, language=""):
+    """clip.premiere.json, of voor een taalversie clip.premiere.en.json."""
+    return Path(str(base_path) + (SUFFIX[:-len(".json")] + f".{language}.json" if language else SUFFIX))
 
 
-def export(instance, doc, base_path, origin):
+def export(instance, doc, base_path, origin, language=""):
     """Schrijft het Premiere-bestand bij base_path (een pad zonder achtervoegsel). Geeft {"state", "path"}:
     "written", "off" (staat uit voor deze herkomst), "empty" (geen tekst), "kept" (een bestand dat de app niet
-    schreef of dat veranderde) of "failed" (met "detail")."""
-    target = target_path(base_path)
+    schreef of dat veranderde) of "failed" (met "detail"). `language`: de taalversie in die taal."""
+    target = target_path(base_path, language)
     if not wanted(instance, origin):
         return {"state": "off", "path": str(target)}
     try:

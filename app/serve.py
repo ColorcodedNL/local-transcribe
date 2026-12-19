@@ -3179,14 +3179,15 @@ def export_base(item, doc):
     return Path(media).with_name(Path(media).stem)
 
 
-def export_transcript(item):
+def export_transcript(item, language=""):
     """Na een klare transcriptie en na opslaan in Refine: elke koppeling met export krijgt het transcript van deze Mac.
-    Gaat het mis, dan blijft alles verder zoals het is; alleen dat bestand ontbreekt. Geeft de uitkomsten."""
+    Gaat het mis, dan blijft alles verder zoals het is; alleen dat bestand ontbreekt. Geeft de uitkomsten.
+    `language`: de taalversie in die taal (clip.premiere.en.json)."""
     instances = connectors.instances("export")
     if not instances:
         return []
     try:
-        doc = json.loads(items.path(transcribe.TRANSCRIPTS_DIR, item, ".json").read_text())
+        doc = json.loads(items.path(transcribe.TRANSCRIPTS_DIR, item, f".{language}.json" if language else ".json").read_text())
         place = export_base(item, doc)
     except (OSError, ValueError, Problem) as error:
         print(f"Premiere-bestand niet gemaakt: {type(error).__name__}")
@@ -3198,7 +3199,8 @@ def export_transcript(item):
     results = []
     for instance in instances:
         try:
-            result = connectors.call(instance, "export", doc=doc, base_path=str(place), origin=origin)
+            result = connectors.call(instance, "export", doc=doc, base_path=str(place), origin=origin,
+                                     **({"language": language} if language else {}))
         except Exception as error:   # een koppeling mag de opdracht niet laten mislukken
             result = {"state": "failed", "detail": f"{type(error).__name__}: {error}"}
         if result.get("state") == "written":

@@ -1,0 +1,136 @@
+{
+ "format": "local-transcribe",
+ "version": 1,
+ "minor": 3,
+ "language": "en",
+ "engine": {
+  "name": "local-transcribe-translation"
+ },
+ "source": {
+  "connector": "local",
+  "fingerprint": "3f2a9c0d41e87b6a5c1d0e9f8a7b6c5d",
+  "media": "interview.mov",
+  "title": "interview.mov"
+ },
+ "translation": {
+  "of": "interview.transcript.json",
+  "model": "Qwen/Qwen3.5-4B"
+ },
+ "speakers": [
+  {
+   "id": "1",
+   "name": "Anna de Vries"
+  },
+  {
+   "id": "2",
+   "name": "Interviewer"
+  }
+ ],
+ "tracks": [
+  {
+   "number": 1,
+   "label": "zender",
+   "used": true,
+   "db": -23.4
+  },
+  {
+   "number": 2,
+   "label": "zelfde signaal als spoor 1",
+   "used": false,
+   "db": -23.6
+  },
+  {
+   "number": 3,
+   "label": "tijdcode",
+   "used": false,
+   "db": -12.0
+  }
+ ],
+ "segments": [
+  {
+   "start": 1200,
+   "end": 3480,
+   "speaker": "2",
+   "origin": "translated",
+   "source_text": "Hoe begon het?",
+   "words": [
+    [
+     "How",
+     1200,
+     1706,
+     0.0
+    ],
+    [
+     "did",
+     1706,
+     2213,
+     0.0
+    ],
+    [
+     "it",
+     2213,
+     2593,
+     0.0
+    ],
+    [
+     "start?",
+     2593,
+     3480,
+     0.0
+    ]
+   ]
+  },
+  {
+   "start": 3900,
+   "end": 7350,
+   "speaker": "1",
+   "origin": "translated",
+   "approved": false,
+   "source_text": "Met een oude camera, op zolder.",
+   "words": [
+    [
+     "With",
+     3900,
+     4407,
+     0.0
+    ],
+    [
+     "an",
+     4407,
+     4711,
+     0.0
+    ],
+    [
+     "old",
+     4711,
+     5117,
+     0.0
+    ],
+    [
+     "camera,",
+     5117,
+     5929,
+     0.0
+    ],
+    [
+     "in",
+     5929,
+     6233,
+     0.0
+    ],
+    [
+     "the",
+     6233,
+     6639,
+     0.0
+    ],
+    [
+     "attic.",
+     6639,
+     7350,
+     0.0
+    ]
+   ]
+  }
+ ]
+}

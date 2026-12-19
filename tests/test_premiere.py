@@ -125,6 +125,9 @@ check("geen tijdelijk bestand achtergelaten", not list(folder.glob(".*.tmp")))
 result = connectors.call(instance, "export", doc=doc("en"), base_path=str(spot), origin="local")
 check("een eigen, onveranderd bestand wordt bijgewerkt", result["state"] == "written"
       and json.loads(target.read_text())["language"] == "en-us")
+result = connectors.call(instance, "export", doc=doc("en"), base_path=str(spot), origin="local", language="en")
+check("taalversie: clip.premiere.en.json naast clip.premiere.json", result["state"] == "written"
+      and result["path"] == str(folder / "clip.premiere.en.json") and target.is_file())
 target.write_text(target.read_text().replace("en-us", "en-gb"))
 result = connectors.call(instance, "export", doc=doc(), base_path=str(spot), origin="local")
 check("een veranderd bestand blijft staan", result["state"] == "kept" and "en-gb" in target.read_text())

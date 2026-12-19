@@ -1,7 +1,7 @@
 {
  "format": "local-transcribe",
  "version": 1,
- "minor": 2,
+ "minor": 3,
  "language": "nl",
  "engine": {
   "name": "local-transcribe-refined",

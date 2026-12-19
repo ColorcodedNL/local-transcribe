@@ -129,6 +129,24 @@ check("write: eerst schrijven, dan weghalen", last_bulk < first_delete)
 check("write: na vervangen wordt de zoekindex bijgewerkt", client.reindexed == [["TRANSCRIPTIONS", "SEGMENTS"]]
       and [c for c in client.calls if c[1].endswith("/reindex/")] == client.calls[-1:], client.reindexed)
 
+# --- taalversie: een eigen transcript per taal, naast het gesproken ---
+LANG = {"engine_info": {"name": model.TRANSLATION_ENGINE}}
+client = FakeIconik([dict(OWN, id="GESPROKEN", language="nl"), dict(LANG, id="EN-OUD", language="en"), dict(LANG, id="DE", language="de")])
+connector = iconik.IconikConnector(client)
+info = connector.open("A", push=True, replace=True)
+check("taalversie: blokkeert niet als transcript uit een andere bron", info["foreign"] == [])
+english = model.language_version(doc_with(2), "en")
+english.language = "en"
+tid, _ = connector.write(info, english, {"name": model.TRANSLATION_ENGINE}, language="en")
+check("taalversie: vervangt alleen de eigen versie in dezelfde taal",
+      sorted(t["id"] for t in client.transcriptions) == sorted(["GESPROKEN", "DE", tid]), [t["id"] for t in client.transcriptions])
+check("taalversie: met de taal erbij", next(t for t in client.transcriptions if t["id"] == tid)["language"] == "en")
+found = connector.read(info, iconik.LANGUAGE_NAMES, "en")
+check("taalversie: terug te lezen per taal", found is not None and found.source["transcription_id"] == tid)
+tid3, _ = connector.write(info, doc_with(1), {"name": transcribe.ENGINE_NAME})
+check("taalversie: een nieuw gesproken transcript laat de taalversies staan",
+      {t["id"] for t in client.transcriptions} == {"DE", tid, tid3})
+
 client = FakeIconik(fail_reindex=True)
 connector = iconik.IconikConnector(client)
 info = connector.open("A", push=True)

@@ -99,5 +99,37 @@ try:
 except ValueError:
     check("ander bestand: nette fout", True)
 
+# --- taalversies (minor 3) ---
+W = model.Word
+spoken = model.Transcript(language="nl", speakers=[model.Speaker("1", "Spreker 1")], segments=[
+    model.Segment(0, 2000, "1", [W("Goedemorgen", 0, 900, 0.9)]),
+    model.Segment(2000, 4000, "1", [W("Good", 2000, 2400, 0.9), W("morning!", 2400, 3000, 0.9)], language="en"),
+    model.Segment(4000, 6000, "1", [W("Tot", 4000, 4500, 0.9), W("zo.", 4500, 5000, 0.9)])])
+english = model.language_version(spoken, "en", "clip.transcript.json")
+check("taalversie: gesproken Engels zoals het is, met echte woordtijden",
+      english.segments[1].origin == "spoken" and english.segments[1].words[1].start == 2400 and english.segments[1].approved)
+check("taalversie: Nederlandse blokken zijn lege voorstellen met de bron erbij",
+      [s.origin for s in english.segments] == ["translated", "spoken", "translated"] and not english.segments[0].approved
+      and english.segments[0].source_text == "Goedemorgen" and not english.segments[0].words)
+check("taalversie: drie blokken, twee open voorstellen", model.open_proposals(english) == 2)
+check("taalversie: heen en terug door het bestand", model.from_dict(model.to_dict(english)) == english)
+words = model.spread_words("Good morning to you", 1000, 3000)
+check("woorden verdeeld: binnen het blok, oplopend, score 0",
+      words[0].start == 1000 and words[-1].end == 3000 and all(a.end <= b.start for a, b in zip(words, words[1:]))
+      and all(w.score == 0 for w in words))
+check("woorden verdeeld: lege tekst geeft geen woorden", model.spread_words("  ", 0, 100) == [])
+english.segments[0].words = model.spread_words("Good morning", 0, 2000)
+english.segments[0].approved = True
+spoken.segments[0].words = [W("Goeiemorgen", 0, 900, 0.9)]
+check("origineel gewijzigd: het eerste blok", model.changed_sources(english, spoken) == [0])
+# Iemand splitst het laatste gesproken blok: de vertaling ervan blijft, losgekoppeld, en de nieuwe blokken krijgen voorstellen.
+english.segments[2].words = model.spread_words("See you.", 4000, 6000)
+spoken.segments[2:] = [model.Segment(4000, 5000, "1", [W("Tot", 4000, 4500, 0.9)]), model.Segment(5000, 6000, "1", [W("zo.", 5000, 5600, 0.9)])]
+synced = model.sync(english, spoken)
+check("sync: oude vertaling blijft als los blok, twee nieuwe lege voorstellen",
+      sum(1 for s in synced.segments if s.unlinked) == 1 and [s.start for s in synced.segments if not s.unlinked] == [0, 2000, 4000, 5000]
+      and not any(s.display_text() for s in synced.segments if not s.unlinked and s.start >= 4000))
+check("sync: goedgekeurde vertaling met dezelfde tijden blijft staan", synced.segments[0].display_text() == "Good morning")
+
 print("ALLES OK" if not fails else f"{fails} FOUT")
 sys.exit(1 if fails else 0)

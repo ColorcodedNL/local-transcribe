@@ -12,9 +12,13 @@ beschreven in docs/format/ (uitleg, JSON Schema, voorbeelden); verander die mee,
 """
 from dataclasses import dataclass, field
 
+TRANSLATION_ENGINE = "local-transcribe-translation"   # engine.name van een taalversie (en in Iconik engine_info)
+
 FORMAT = "local-transcribe"
 VERSION = 1
-MINOR = 2        # 1: engine.replacements (de correctielijst, 3 december 2026); 2: language per segment (17 december 2026)
+MINOR = 3        # 1: engine.replacements (de correctielijst, 3 december 2026); 2: language per segment (17 december 2026);
+                 # 3: transcript per taal (translation, en per blok origin, approved, unlinked, source_text; 19 december 2026)
+ORIGINS = ("spoken", "translated", "typed")   # waar een blok in een taalversie vandaan komt
 
 
 @dataclass
@@ -34,6 +38,11 @@ class Segment:
     words: list = field(default_factory=list)
     text: str = ""      # leeg: de woorden met spaties ertussen
     language: str = ""  # leeg: de taal van het transcript; anders de taal van dit blok (taal per zin, languages.py)
+    # Alleen in een taalversie (Transcript.translation niet leeg):
+    origin: str = ""        # spoken (zo gezegd), translated (voorstel of vertaling van het model), typed (zelf getypt)
+    approved: bool = True   # False: een voorstel dat nog niemand heeft bekeken (schuin in Refine)
+    unlinked: bool = False  # losgekoppeld: eigen tijden, niet meer die van het gesproken blok
+    source_text: str = ""   # de gesproken tekst waaruit vertaald is; wijkt die af van nu, dan "origineel gewijzigd"
 
     def display_text(self):
         return self.text or " ".join(w.text for w in self.words)
@@ -62,6 +71,7 @@ class Transcript:
     tracks: list = field(default_factory=list)
     engine: dict = field(default_factory=dict)   # {"name", "model", "revision", "version"}
     source: dict = field(default_factory=dict)   # waar het bij hoort, bv. {"connector": "iconik", "asset_id", "version_id", "title"}
+    translation: dict = field(default_factory=dict)  # alleen in een taalversie: {"of", "model", "revision"}
 
     def speaker_name(self, speaker_id):
         for speaker in self.speakers:
@@ -200,11 +210,16 @@ def to_dict(transcript):
         "format": FORMAT, "version": VERSION, "minor": MINOR,
         "language": transcript.language,
         "engine": transcript.engine, "source": transcript.source,
+        **({"translation": transcript.translation} if transcript.translation else {}),
         "speakers": [{"id": s.id, "name": s.name} for s in transcript.speakers],
         "tracks": [{"number": t.number, "label": t.label, "used": t.used, "db": t.db} for t in transcript.tracks],
         "segments": [{"start": s.start, "end": s.end, "speaker": s.speaker,
                       **({"text": s.text} if s.text else {}),
                       **({"language": s.language} if s.language else {}),
+                      **({"origin": s.origin} if s.origin else {}),
+                      **({"approved": False} if not s.approved else {}),
+                      **({"unlinked": True} if s.unlinked else {}),
+                      **({"source_text": s.source_text} if s.source_text else {}),
                       "words": [[w.text, w.start, w.end, w.score] for w in s.words]} for s in transcript.segments],
     }
 
@@ -217,9 +232,108 @@ def from_dict(data):
     return Transcript(
         language=data.get("language") or "",
         engine=dict(data.get("engine") or {}), source=dict(data.get("source") or {}),
+        translation=dict(data.get("translation") or {}),
         speakers=[Speaker(str(s["id"]), str(s["name"])) for s in data.get("speakers") or []],
         tracks=[Track(int(t["number"]), str(t.get("label") or ""), bool(t.get("used")), t.get("db")) for t in data.get("tracks") or []],
         segments=[Segment(int(s["start"]), int(s["end"]), str(s["speaker"]),
                           [Word(str(w[0]), int(w[1]), int(w[2]), float(w[3])) for w in s.get("words") or []],
-                          str(s.get("text") or ""), str(s.get("language") or "")) for s in data.get("segments") or []],
+                          str(s.get("text") or ""), str(s.get("language") or ""),
+                          str(s.get("origin") or "") if s.get("origin") in ORIGINS else "",
+                          s.get("approved") is not False, s.get("unlinked") is True,
+                          str(s.get("source_text") or "")) for s in data.get("segments") or []],
     )
+
+
+# --- taalversies (minor 3) ---
+# Een taalversie is een volledig transcript in één taal: wat al in die taal gezegd is staat er zoals gesproken
+# (met de echte woordtijden), de rest is vertaald of zelf getypt. Elk blok hoort bij een gesproken blok met
+# dezelfde tijden (gekoppeld), tenzij iemand het losmaakte (unlinked).
+
+def segment_language(transcript, segment):
+    return segment.language or transcript.language
+
+
+def spread_words(text, start, end):
+    """Woorden zonder echte tijden (een vertaling): de duur van het blok naar verhouding van de lengte verdeeld,
+    zodat lezers die per woord werken gewoon blijven werken. Score 0: niet herkend, wel tekst."""
+    parts = str(text or "").split()
+    if not parts:
+        return []
+    total = sum(len(p) + 1 for p in parts)
+    span, at, words = max(end - start, 0), 0, []
+    for part in parts:
+        begin = start + span * at // total
+        at += len(part) + 1
+        words.append(Word(part, begin, max(start + span * at // total, begin), 0.0))
+    return words
+
+
+def _spoken_copy(spoken, segment):
+    return Segment(segment.start, segment.end, segment.speaker, [Word(w.text, w.start, w.end, w.score) for w in segment.words],
+                   segment.text, "", "spoken", True, False, "")
+
+
+def _proposal(segment, text=""):
+    """Een leeg of gevuld voorstel bij een gesproken blok in een andere taal."""
+    return Segment(segment.start, segment.end, segment.speaker, spread_words(text, segment.start, segment.end),
+                   "", "", "translated", False, False, segment.display_text())
+
+
+def language_version(spoken, language, of="", model="", revision=""):
+    """Het begin van een taalversie: gesproken blokken in `language` zoals ze zijn, de andere als lege voorstellen."""
+    version = Transcript(language=language, speakers=list(spoken.speakers), tracks=list(spoken.tracks),
+                         engine={"name": TRANSLATION_ENGINE}, source=dict(spoken.source),
+                         translation={"of": of, **({"model": model} if model else {}), **({"revision": revision} if revision else {})})
+    for segment in spoken.segments:
+        if segment_language(spoken, segment) == language:
+            version.segments.append(_spoken_copy(spoken, segment))
+        else:
+            version.segments.append(_proposal(segment))
+    return version
+
+
+def sync(version, spoken):
+    """Brengt een taalversie in lijn met het gesproken transcript zoals het nu is. Een gekoppeld blok volgt het
+    gesproken blok met dezelfde tijden; een gesproken blok zonder tegenhanger krijgt een leeg voorstel (of komt
+    er zo in als het in deze taal is). Een vertaling waarvan het gesproken blok weg is (gesplitst, verschoven)
+    gaat niet verloren: die blijft staan als losgekoppeld blok. Geeft de nieuwe versie."""
+    by_time = {}
+    for segment in version.segments:
+        by_time.setdefault((segment.start, segment.end), []).append(segment)
+    used, result = set(), []
+    for segment in spoken.segments:
+        own = [s for s in by_time.get((segment.start, segment.end), []) if not s.unlinked]
+        in_language = segment_language(spoken, segment) == version.language
+        if own:
+            kept = own[0]
+            used.add(id(kept))
+            if in_language and kept.origin in ("", "spoken"):
+                kept = _spoken_copy(spoken, segment)
+            kept.speaker = segment.speaker
+            result.append(kept)
+        else:
+            result.append(_spoken_copy(spoken, segment) if in_language else _proposal(segment))
+    for segment in version.segments:
+        if id(segment) in used:
+            continue
+        if segment.unlinked or (segment.display_text().strip() and segment.origin != "spoken"):
+            segment.unlinked = True
+            result.append(segment)
+    result.sort(key=lambda s: (s.start, s.end))
+    version.segments = result
+    version.speakers = list(spoken.speakers)
+    return version
+
+
+def changed_sources(version, spoken):
+    """De indexen van vertaalde blokken waarvan de gesproken tekst sinds het vertalen veranderde
+    ("origineel gewijzigd")."""
+    now = {(s.start, s.end): s.display_text() for s in spoken.segments}
+    return [i for i, s in enumerate(version.segments)
+            if s.origin in ("translated", "typed") and s.source_text and not s.unlinked
+            and now.get((s.start, s.end)) not in (None, s.source_text)]
+
+
+def open_proposals(version):
+    """Hoeveel voorstellen nog niet bekeken zijn (de teller in Refine)."""
+    return sum(1 for s in version.segments if not s.approved)

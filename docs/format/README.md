@@ -3,7 +3,7 @@
 Local Transcribe writes every transcript in its own format, `local-transcribe`. For a local file it sits next to the media as `clip.transcript.json` (or in the folder chosen under Settings › Files). Other programs may read it; this page and the JSON Schema next to it are the contract.
 
 - Schema: [`local-transcribe-v1.schema.json`](local-transcribe-v1.schema.json) (JSON Schema 2020-12)
-- Examples: [`examples/interview.transcript.json`](examples/interview.transcript.json), as Local Transcribe writes it, and [`examples/interview.refined.transcript.json`](examples/interview.refined.transcript.json), the same transcript after a correction in Refine
+- Examples: [`examples/interview.transcript.json`](examples/interview.transcript.json), as Local Transcribe writes it, [`examples/interview.refined.transcript.json`](examples/interview.refined.transcript.json), the same transcript after a correction in Refine, and [`examples/interview.transcript.en.json`](examples/interview.transcript.en.json), an English language version of it
 
 ## The file
 
@@ -13,13 +13,14 @@ A UTF-8 JSON object:
 |---|---|
 | `format` | Always `"local-transcribe"`. |
 | `version` | The major version, now `1`. |
-| `minor` | Optional, the minor version. Absent means `0`. Local Transcribe writes `1` since `engine.replacements` was added, `2` since segments can have their own `language`. |
+| `minor` | Optional, the minor version. Absent means `0`. Local Transcribe writes `1` since `engine.replacements` was added, `2` since segments can have their own `language`, `3` since language versions (`translation` and the block fields below). |
 | `language` | Language code as Whisper gives it (`nl`, `en`, ...), or empty. |
-| `engine` | What made it. `name` is `mlx-whisper` for a transcription and `local-transcribe-refined` once someone corrected it in Refine; `model`, `revision` and `version` are informative. Since minor 1: `replacements`, how many words the correction list replaced right after transcription (absent when none); the name stays `mlx-whisper`. |
+| `engine` | What made it. `name` is `mlx-whisper` for a transcription, `local-transcribe-refined` once someone corrected it in Refine and `local-transcribe-translation` for a language version; `model`, `revision` and `version` are informative. Since minor 1: `replacements`, how many words the correction list replaced right after transcription (absent when none); the name stays `mlx-whisper`. |
 | `source` | Where it belongs. Next to the media: `connector` `"local"`, `fingerprint` and `media` (the file name, never a path), `title`, and `refined: true` after a correction. |
+| `translation` | Since minor 3, only in a language version (see below): `of`, the file name of the transcript as spoken it belongs to, and `model` and `revision` of what proposed the translations (informative). |
 | `speakers` | `id` and `name` per speaker. Segments refer to the `id`. |
 | `tracks` | The audio tracks as the track analysis saw them: `number`, `label` (free text for people, in the app's language), `used` (taken into the transcription) and `db`. |
-| `segments` | Blocks of text of one speaker, in order of time: `start`, `end`, `speaker`, `words`, and `text` only when it differs from the words joined with spaces. Since minor 2: `language` when the block is in another language than the transcript (an English answer in a Dutch report); absent means the transcript's `language`. A block has one language: where the language changes, a new block starts. |
+| `segments` | Blocks of text of one speaker, in order of time: `start`, `end`, `speaker`, `words`, and `text` only when it differs from the words joined with spaces. Since minor 2: `language` when the block is in another language than the transcript (an English answer in a Dutch report); absent means the transcript's `language`. A block has one language: where the language changes, a new block starts. Since minor 3, only in a language version: `origin`, `approved`, `unlinked` and `source_text` (see below). |
 
 Times are whole milliseconds from the start of the media, also for words. A word is an array `[text, start, end, score]`; `score` is the recognition confidence from 0 to 1. Punctuation belongs to the word it follows.
 
@@ -44,6 +45,18 @@ def fingerprint(path, part=1024 * 1024):
             digest.update(f.read(part))
     return digest.hexdigest()[:32]
 ```
+
+## Language versions
+
+Since minor 3 a transcript can have a language version per language: a complete transcript in that one language, in this same format, next to the transcript as spoken. The language code goes before `.json`: `clip.transcript.en.json` and `clip.transcript.nl.json` next to `clip.transcript.json` (and `clip.mxf.transcript.en.json` when the transcript is `clip.mxf.transcript.json`). The name does not end in `.transcript.json`, so a reader that only knows the transcript as spoken does not take it for one. Local Transcribe makes a language version once someone translates or types a language in Refine.
+
+- `language` is the language of the version, and no block has its own `language`.
+- Blocks that were already said in that language are there as spoken (`origin` `spoken`, with the real word times). The others are `translated` (by a model) or `typed`; their words are spread over the block evenly, with `score` 0.
+- `approved: false` marks a translation nobody has looked at yet: a proposal. Absent means approved.
+- A block is linked to the block of the transcript as spoken with the same `start` and `end`. `unlinked: true` means someone gave it its own times.
+- `source_text` is the spoken text a block was translated from. When the spoken block now says something else, the translation may be out of date.
+
+Every reader that can read a transcript can read a language version: subtitles, Premiere and Iconik get one per language.
 
 ## The version rule
 

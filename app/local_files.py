@@ -28,9 +28,11 @@ niet te lezen is), of zonder Refine een correctie uit Refine. Wat hij schreef, s
 Het bestand naast de media heeft alleen de bestandsnaam van de media, geen pad: het kan gedeeld worden.
 """
 import errno
+import glob
 import hashlib
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -50,6 +52,7 @@ CAPABILITIES = ("source", "write_back", "read_back")
 SETTINGS = ()          # de instellingen staan in de app zelf: de groep files in settings.py
 
 SUFFIX = ".transcript.json"
+LANGUAGE = re.compile(r"^[a-z]{2,3}$")   # taalcode van een taalversie (clip.transcript.en.json), zoals Whisper ze geeft
 PART = 1024 * 1024
 KEY_LENGTH = 32        # tekens hex van de sha256: 128 bits
 
@@ -265,7 +268,9 @@ def remove_written(key, others=()):
     for text in known(key).get("paths") or []:
         media = Path(text)
         directory = directory_for(media)
-        candidates += [directory / (media.stem + SUFFIX), directory / (media.name + SUFFIX)]
+        for spoken in (directory / (media.stem + SUFFIX), directory / (media.name + SUFFIX)):
+            candidates.append(spoken)
+            candidates += language_files(spoken)
     candidates += [Path(p) for p in others]
     trashed, kept, no_trash = [], [], []
     for path in dict.fromkeys(candidates):
@@ -532,6 +537,27 @@ def target_for(media, key):
     return full, state
 
 
+def language_path(target, language):
+    """Waar de taalversie van een transcript staat: clip.transcript.en.json naast clip.transcript.json (en
+    clip.mxf.transcript.en.json naast clip.mxf.transcript.json). Eindigt niet op .transcript.json, zodat niets
+    het voor het gesproken transcript aanziet."""
+    if not LANGUAGE.match(language or ""):
+        raise ValueError(f"Geen taalcode: {language!r}")
+    target = Path(target)
+    return target.with_name(f"{target.name[:-len('.json')]}.{language}.json")
+
+
+def language_files(target):
+    """De taalversies die naast een transcript staan (clip.transcript.en.json, ...), als paden."""
+    target = Path(target)
+    stem = target.name[:-len(".json")]
+    try:
+        found = sorted(target.parent.glob(f"{glob.escape(stem)}.*.json"))
+    except OSError:
+        return []
+    return [p for p in found if LANGUAGE.match(p.name[len(stem) + 1:-len(".json")])]
+
+
 # --- de vaste vorm ---
 
 def status(instance):
@@ -615,11 +641,14 @@ def cannot_write(error, target):
     cannot_write_here(reason_of(error))
 
 
-def write(instance, info, doc, engine_info, from_queue=False, replace="own"):
+def write(instance, info, doc, engine_info, from_queue=False, replace="own", language=""):
     """Zet het transcript (als dict) naast de media of in de gekozen map. `replace`: "own" vervangt het eerdere
-    transcript van de app, "all" (Refine) ook een correctie. Daarna ook naast kopieën die nog wachten."""
+    transcript van de app, "all" (Refine) ook een correctie. Daarna ook naast kopieën die nog wachten.
+    `language`: een taalversie (clip.transcript.en.json); die vervangt alleen een eigen taalversie."""
     key, media = info["key"], Path(info["media"])
     model = tmodel.from_dict(doc)
+    if language:
+        return _write_language(info, model, engine_info, language)
     allowed = ("none", "mine", "mine-refined") if replace == "all" else ("none", "mine")
     target, state = target_for(media, key)
     if state not in allowed:
@@ -651,7 +680,35 @@ def write(instance, info, doc, engine_info, from_queue=False, replace="own"):
             "copies": copies}
 
 
-def read(instance, info, which="own"):
+def _write_language(info, model, engine_info, language):
+    key, media = info["key"], Path(info["media"])
+    target = language_path(target_for(media, key)[0], language)
+    if classify(target, key) not in ("none", "mine", "mine-refined"):
+        base.fail(L(f"Naast dit bestand staat al {target.name}, niet van deze app. Dat wordt nooit overschreven.",
+                    f"{target.name} is already there and does not come from this app. It is never overwritten."), skip=True)
+    data = file_dict(model, key, media.name, engine_info)
+    data["source"].pop("refined", None)
+    data["engine"]["name"] = tmodel.TRANSLATION_ENGINE
+    try:
+        _write_one(target, data)
+    except OSError as error:
+        cannot_write(error, target)
+    base.print(f"Taalversie ({language}): {target.name}")
+    return {"id": str(target), "segments": sum(1 for s in model.segments if s.words or s.text.strip()), "copies": 0}
+
+
+def read(instance, info, which="own", language=""):
+    if language:
+        target = language_path(info["target"], language)
+        try:
+            data = json.loads(target.read_text()) if classify(target, info["key"]) != "foreign" else None
+        except (OSError, ValueError):
+            data = None
+        if not data or (data.get("source") or {}).get("fingerprint") != info["key"] or not data.get("translation"):
+            return None
+        data["source"] = dict(data.get("source") or {}, item=items.make(NAME, info["key"]), media=info["media"],
+                              transcription_id=str(target))
+        return data
     target = Path(info["target"])
     state = classify(target, info["key"])
     if state != ("mine-refined" if which == "refined" else "mine"):
