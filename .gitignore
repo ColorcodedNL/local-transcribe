@@ -18,3 +18,7 @@ serve.log
 
 # Personal notes for AI sessions, never in git
 CLAUDE.local.md
+
+# Translation probe: downloaded models and results, never in git
+.probe-models/
+probe-translate-*.md
