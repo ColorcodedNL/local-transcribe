@@ -2,10 +2,10 @@
 
 What is inside the app bundle of Local Transcribe for Iconik, and the known vulnerabilities that affect it. This lists what actually ships in the macOS bundle, not everything in `uv.lock` (which also resolves CUDA, Linux and Windows packages that are never installed on a Mac).
 
-- App version: 0.9.1 (shell as in `app/app_shell.py`), macOS 13.0 or later
-- Built from: the tag `v0.9.1`
-- Last updated: 2026-12-09
-- Last vulnerability check: 2026-12-09
+- App version: 0.14.0 (shell as in `app/app_shell.py`), macOS 13.0 or later
+- Built from: the tag `v0.14.0`
+- Last updated: 2026-12-19
+- Last vulnerability check: 2026-12-19
 
 A machine-readable version (CycloneDX 1.6) is attached to every release from 0.4.0 on as `sbom-<version>.cdx.json`, made by `scripts/build_sbom.py`. Scan it with for example `grype sbom:sbom-0.4.0.cdx.json`.
 
@@ -31,10 +31,13 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | --- | --- | --- | --- |
 | pyannote/speaker-diarization-community-1 | bundled | `Resources/models/`, loaded locally | |
 | mlx-community/whisper-large-v3-mlx | `49e6aa286ad60c14352c404340ded53710378a11` | downloaded from Hugging Face on first use, at this revision (`MODEL_REVISIONS` in `app/whisper_mlx.py`) | pinned from 0.4.1 |
+| mlx-community/Qwen3.5-4B-MLX-4bit | `32f3e8ecf65426fc3306969496342d504bfa13f3` | downloaded from Hugging Face only when someone turns on translating with the recommended model, at this revision (`REVISION` in `app/translate_mlx.py`) | Qwen 3.5 4B by Alibaba Cloud, Apache 2.0. Translations and shorter subtitles in Refine; never loaded together with Whisper |
 
-## Python packages (104)
+## Python packages (117)
 
 ```
+annotated-doc==0.0.7
+annotated-types==0.8.0
 anyio==4.16.0
 asteroid-filterbanks==0.4.0
 bottle==0.13.5
@@ -57,12 +60,13 @@ httpcore2==2.18.1
 httpx2==2.18.1
 huggingface-hub==2.8.0
 idna==3.22
-jaraco.classes==3.4.0
 jaraco-context==6.1.2
 jaraco-functools==4.6.0
+jaraco.classes==3.4.0
 jinja2==3.1.6
 joblib==1.6.0
 julius==0.2.8
+kernels==0.19.3
 keyring==25.7.0
 kiwisolver==1.5.1
 lightning==2.6.6
@@ -73,6 +77,7 @@ markupsafe==3.0.4
 matplotlib==3.11.2
 mdurl==0.1.2
 mlx==0.32.5
+mlx-lm==0.32.2
 mlx-metal==0.32.5
 mlx-whisper==0.4.3
 more-itertools==11.2.1
@@ -104,6 +109,8 @@ pyannote-metrics==4.1
 pyannote-pipeline==4.0.0
 pyannoteai-sdk==0.4.0
 pycparser==3.12
+pydantic==2.14.4
+pydantic-core==2.50.5
 pynacl==1.6.2
 pyobjc-core==12.2.2
 pyobjc-framework-cocoa==12.2.2
@@ -123,12 +130,16 @@ rich==15.0.0
 safetensors==0.8.0
 scikit-learn==1.9.1
 scipy==1.18.1
+sentencepiece==0.2.3
 setuptools==84.2.1
+shellingham==1.5.4
 six==1.17.0
 sortedcontainers==2.4.0
 sympy==1.14.0
 threadpoolctl==3.8.0
 tiktoken==0.14.0
+tokenizers==0.23.3
+tomlkit==0.15.3
 torch==2.14.1
 torch-audiomentations==0.12.0
 torch-pitch-shift==1.2.5
@@ -136,8 +147,11 @@ torchaudio==2.11.0
 torchcodec==0.17.0
 torchmetrics==1.9.0
 tqdm==4.70.2
+transformers==5.27.1
 truststore==0.10.5
+typer==0.29.5
 typing-extensions==4.16.0
+typing-inspection==0.4.5
 urllib3==2.8.1
 ```
 
@@ -151,7 +165,8 @@ Where a vulnerability matters for this app, most relevant first:
 2. **Network clients**: requests, urllib3, certifi, OpenSSL, huggingface-hub, hf-xet. Outgoing only, to Iconik, Hugging Face and GitHub.
 3. **Local web server** (`app/serve.py`, bottle through pywebview): listens on 127.0.0.1 only and checks the Host header against DNS rebinding. Every route except the OAuth callback and the keyed link from Iconik needs a session: a cookie only the app's own window receives at start, or the listener key for the app itself. Routes that change something are POST only and need a header a foreign page cannot send.
 4. **Updates**: signed with Ed25519 (pynacl), see `docs/RELEASING.md`.
-5. **Model loading**: torch, safetensors, pyyaml.
+5. **Model loading**: torch, safetensors, pyyaml; for translating also mlx-lm, transformers and tokenizers (the tokenizer and chat template of the pinned Qwen revision).
+6. **Your own model for translating** (optional): text goes to a local server that someone enters (LM Studio, Ollama) or to the Anthropic API with a key from the keychain. Off unless chosen in Refine.
 
 Vulnerabilities in distributed training, CUDA, server use of torch, lightning or optuna, and Windows or Linux only issues do not apply.
 
@@ -187,6 +202,8 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-12-09 | OpenSSL advisory of 24 Nov 2026 (CVE-2026-84786, -84785, -107494, -121482), all Low | OpenSSL 3.5.9 | Not affected | DANE, QUIC and CMS CRL checking are not used by CPython's TLS client. Fixed in 3.5.10 with the rest |
 | 2026-12-09 | OpenSSL 3.5.10 | OpenSSL 3.5.10 | Fixed in 0.9.1 | uv's CPython 3.12.16 build now ships 3.5.10; closes the advisories of 10, 17 and 24 Nov 2026 |
 | 2026-12-17 | PyPI advisories, all 147 packages in `uv.lock`; OpenSSL, CPython, Expat, FFmpeg, dav1d and Sparkle | All | Not affected | No known vulnerabilities in the shipped versions; all native components are the newest fixed releases. Patch and minor updates taken in 0.13 anyway (numpy 2.5.5, mlx 0.32.5, cryptography 51.0.1, certifi, urllib3, huggingface-hub 2.8.0 and others); torch, pyannote and pyobjc wait for a release that measures them |
+| 2026-12-19 | PyPI advisories for the packages that come with mlx-lm (mlx-lm 0.32.2, transformers 5.27.1, tokenizers 0.23.3, sentencepiece 0.2.3, pydantic 2.14.4, pydantic-core 2.50.5, kernels 0.19.3, typer 0.29.5 and their small helpers) | Python packages | Not affected | No known vulnerabilities |
+| 2026-12-19 | Supply chain | Qwen 3.5 4B model | Pinned | Revision `32f3e8e` (`REVISION` in `app/translate_mlx.py`), license checked on the model page (Apache 2.0, unchanged) |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file

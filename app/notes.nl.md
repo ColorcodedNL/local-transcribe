@@ -2,6 +2,23 @@ Wat er nieuw is per versie, in het Nederlands. De app toont dit na een update ("
 gelijk in het Engels; het Engelse stuk van een nieuwe versie is ook de tekst van de release op GitHub.
 Elke versie begint met een regel "# <versie>", nieuwste bovenaan. Daaronder: gewone tekst, "## Kopje" en regels met "- ".
 
+# 0.14.0
+
+Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalmodel op je Mac die je nakijkt. Plus een knop om te snelle ondertitels korter te maken, en een overzicht van de sneltoetsen.
+
+## Nieuw
+- **+ Vertaling in Refine.** Kies een taal, en de app maakt een eigen versie van het transcript in die taal. Wat al in die taal gezegd is, blijft zoals het is; de rest krijgt een voorstel van het taalmodel. Een tweetalige clip wordt zo één volledig Nederlands en, als je wilt, één volledig Engels transcript.
+- **Vertaling-tab.** Links de gesproken tekst, rechts de vertaling. Een voorstel staat schuin tot je het bewerkt of goedkeurt: dubbelklik of Enter om te bewerken, **⌘Enter** keurt goed en gaat naar het volgende, **V** en **⇧V** springen langs de voorstellen, **Tab** gaat naar hetzelfde blok in het transcript. Labels laten zien waar het gesproken blok later veranderde, waar een naam uit de namenlijst ontbreekt en wat het model niet vertaalde.
+- **Een spoor per versie op de tijdlijn**, met een oog vooraan om te kiezen wat in beeld staat. In de Transcript-tab kies je bovenaan welke taal je ziet.
+- **Een bestand per taal.** Opslaan zet elke taal in een eigen transcript: naast de media `clip.transcript.en.json` en voor Premiere `clip.premiere.en.json`, in Iconik een eigen transcript per taal.
+- **Het model kies je bij het aanzetten.** Aanbevolen is Qwen 3.5 4B (van Alibaba, licentie Apache 2.0): het wordt één keer gedownload (3 GB) en draait daarna op je Mac, zonder internet. Je kunt ook je eigen model gebruiken: een lokale server zoals LM Studio of Ollama, of Claude via een API-sleutel (dan gaat de tekst wel naar Anthropic). Vertalen staat uit tot je het in Refine bij **+ Vertaling** aanzet, en draait nooit tegelijk met een transcriptie.
+- **Korter** bij een ondertitel die te snel gaat: het taalmodel stelt een kortere zin voor. Alleen als het voorstel past en er niets bij verzonnen is, komt het erin; ⌘Z zet het terug. Een heel kort blok maak je eerst langer.
+- **Help › Sneltoetsen…** (⌥⌘K) opent een overzicht van alle sneltoetsen in Instellingen.
+
+## Goed om te weten
+- Deze versie heeft een nieuw onderdeel voor het taalmodel (mlx-lm) en komt daarom als volledige update.
+- Vertalingen zijn voorstellen: kijk ze altijd na. Vooral vakjargon en losse korte zinnen gaan soms mis.
+
 # 0.13.0
 
 Betere transcripties: taal per zin, minder verzinsels van Whisper, en een namenlijst zodat namen goed gespeld worden. Plus een menu Help met de vernieuwde handleiding.

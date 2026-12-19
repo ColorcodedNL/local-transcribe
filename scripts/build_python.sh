@@ -43,7 +43,8 @@ for p in "${LEAVE_OUT[@]}"; do
 done
 
 # Wat een job laadt: Whisper, het sprekermodel met alles wat pyannote meeneemt, het venster,
-# de sleutelhanger, updates. Faalt dit, dan is er te veel weggelaten.
+# de sleutelhanger, updates, en het taalmodel voor vertalen (mlx-lm met transformers). Faalt dit,
+# dan is er te veel weggelaten.
 build/python/bin/python3.12 -I -c "
 import mlx_whisper, mlx_whisper.timing, torch, torchaudio, numba
 import pyannote.audio
@@ -52,5 +53,7 @@ from pyannote.audio.pipelines import SpeakerDiarization
 import pyannote.audio.telemetry
 import scipy.cluster.hierarchy, sklearn, matplotlib, optuna, lightning, huggingface_hub, hf_xet
 import webview, keyring, requests, nacl.signing, certifi
+import mlx_lm, mlx_lm.sample_utils, transformers, tokenizers
+from mlx_lm import load, generate
 print('imports ok')
 "
