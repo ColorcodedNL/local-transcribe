@@ -182,7 +182,7 @@ check("transcript: geknipt op elke taalwissel", [s.language for s in doc.segment
 check("transcript: het Engelse blok", doc.segments[1].display_text() == "Corn is great. Still here.")
 data = model.to_dict(doc)
 check("transcript: language alleen bij het afwijkende blok",
-      [("language" in s) for s in data["segments"]] == [False, True, False] and data["minor"] == model.MINOR == 2)
+      [("language" in s) for s in data["segments"]] == [False, True, False] and data["minor"] == model.MINOR >= 2)
 check("transcript: heen en terug", model.to_dict(model.from_dict(data)) == data)
 glued = model.from_pieces([(0, [w(" Hi", 0, 1), dict(w("ya", 1, 1.2), language="en")])], "nl", "Spreker")
 check("transcript: een stuk zonder spatie blijft bij zijn woord", len(glued.segments) == 1

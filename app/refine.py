@@ -12,6 +12,7 @@ De golfvormen per spoor (50 punten per seconde) komen uit het bestand dat een op
 """
 import hashlib
 import json
+import re
 import subprocess
 import threading
 import time
@@ -31,6 +32,7 @@ import names
 import vocabulary
 
 CHUNK_SECONDS = 6
+LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}$")
 CHUNK_WIDTH = 960           # breedte van het beeld in de stukjes; ruim genoeg voor het venster
 WAVE_READ_RATE = 3200       # samplefrequentie om golfvormen uit te rekenen (64 per punt)
 
@@ -175,6 +177,7 @@ def view(item):
         "languages": list(settings.get("transcription.expected_languages")),   # te kiezen bij Taal in het rechtsklikmenu
         "refined": bool(doc.source.get("refined")), "original_kept": _original_path(item).is_file(),
         "export": dict(subtitle_settings(), existing=existing_subtitles(item)), "subtitles": load_subtitles(item),
+        "versions": versions(item),
     }
 
 
@@ -635,6 +638,189 @@ def discard_draft(item):
         pass
 
 
+
+# --- taalversies (vertalen, december 2026) ---
+# Per taal een volledig transcript naast het gesproken (transcript.language_version). Op deze Mac als werkbestand
+# refine/<bron>/<sleutel>.lang-<taal>.json: {"transcript", "notes" (labels per blok), "saved_at", "changed"}.
+# Opslaan zet ze bij de bron (clip.transcript.en.json, een eigen transcript per taal in Iconik) en als kopie in
+# transcripts/<bron>/<sleutel>.<taal>.json.
+
+def _version_path(item, language):
+    if not LANGUAGE_CODE.match(language or ""):
+        raise RefineError(appbase.L("Onbekende taal.", "Unknown language."))
+    return items.path(DRAFTS_DIR, item, f".lang-{language}.json")
+
+
+def _saved_version_path(item, language):
+    return items.path(appbase.TRANSCRIPTS_DIR, item, f".{language}.json")
+
+
+def version_languages(item):
+    """De talen waarvan dit item een taalversie heeft, op deze Mac (werkbestand of bewaard)."""
+    found = set()
+    for root, pattern in ((DRAFTS_DIR, ".lang-*.json"), (appbase.TRANSCRIPTS_DIR, ".*.json")):
+        folder = items.path(root, item, "").parent
+        stem = items.key(item)
+        try:
+            for path in folder.glob(stem + pattern):
+                code = path.name[len(stem) + 1:-len(".json")].removeprefix("lang-")
+                if LANGUAGE_CODE.match(code):
+                    found.add(code)
+        except OSError:
+            pass
+    return sorted(found)
+
+
+def load_version(item, language):
+    """De taalversie zoals Refine hem toont: het werkbestand, anders de bewaarde kopie, anders wat bij de bron staat;
+    altijd in lijn gebracht met het gesproken transcript van nu (transcript.sync). None als er geen is."""
+    data = None
+    try:
+        data = json.loads(_version_path(item, language).read_text())
+        tmodel.from_dict(data["transcript"])
+    except (OSError, ValueError, KeyError, TypeError):
+        data = None
+    if data is None:
+        try:
+            saved = json.loads(_saved_version_path(item, language).read_text())
+            data = {"transcript": saved, "notes": {}, "saved_at": "", "changed": False}
+        except (OSError, ValueError):
+            data = None
+    if data is None:
+        found = _read_version_at_source(item, language)
+        if found is None:
+            return None
+        data = {"transcript": found, "notes": {}, "saved_at": "", "changed": False}
+    spoken = _current_doc(item)
+    version = tmodel.sync(tmodel.from_dict(data["transcript"]), spoken)
+    return {"language": language, "transcript": tmodel.to_dict(version), "notes": data.get("notes") or {},
+            "saved_at": data.get("saved_at") or "", "changed": bool(data.get("changed")),
+            "proposals": tmodel.open_proposals(version), "source_changed": tmodel.changed_sources(version, spoken)}
+
+
+def _read_version_at_source(item, language):
+    try:
+        source = items.source(item)
+        if not connectors.call(source, "status").get("connected"):
+            return None
+        info = connectors.call(source, "open", key=items.key(item), push=False)
+        return connectors.call(source, "read", info=info, language=language)
+    except Exception:
+        return None
+
+
+def _source_languages(item):
+    """De talen waarvan bij de bron een taalversie staat (naast de media, of in Iconik)."""
+    try:
+        source = items.source(item)
+        if not connectors.call(source, "status").get("connected"):
+            return []
+        info = connectors.call(source, "open", key=items.key(item), push=False)
+        return [code for code in info.get("languages") or [] if LANGUAGE_CODE.match(code)]
+    except Exception:
+        return []
+
+
+def versions(item):
+    """Alle taalversies van dit item voor het venster: {taal: load_version}."""
+    out = {}
+    for language in sorted(set(version_languages(item)) | set(_source_languages(item))):
+        found = load_version(item, language)
+        if found is not None:
+            out[language] = found
+    return out
+
+
+def _store_version(item, language, doc, notes, changed=True):
+    _write_json(_version_path(item, language), {
+        "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "changed": bool(changed),
+        "notes": {str(k): list(v) for k, v in (notes or {}).items()}, "transcript": tmodel.to_dict(doc)})
+
+
+def start_version(item, language):
+    """Een nieuwe taalversie (+ Vertaling): gesproken blokken in die taal zoals ze zijn, de rest lege voorstellen.
+    Bestaat hij al, dan die."""
+    found = load_version(item, language)
+    if found is not None:
+        return found
+    spoken = _current_doc(item)
+    # Naast de media de bestandsnaam van het gesproken transcript; in Iconik het id van dat transcript.
+    of = Path(str(spoken.source.get("transcription_id") or "")).name
+    version = tmodel.language_version(spoken, language, of)
+    _store_version(item, language, version, {})
+    return load_version(item, language)
+
+
+def save_version_draft(item, language, raw):
+    """Bewaart wat het venster stuurt: {"transcript", "notes"}."""
+    data = json.loads(raw)
+    doc = tmodel.from_dict(data["transcript"])
+    if doc.language != language:
+        raise RefineError(appbase.L("De taal klopt niet.", "The language does not match."))
+    _store_version(item, language, doc, data.get("notes") or {})
+    return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def discard_version(item, language):
+    """Haalt de taalversie van deze Mac weg (werkbestand en kopie). Wat al bij de bron staat, blijft."""
+    for path in (_version_path(item, language), _saved_version_path(item, language)):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def translate_version(item, language, ask, progress=None, stop=None, model="", revision=""):
+    """Vult de lege voorstellen met vertalingen van het model (translator.fill). Geeft {"done", "notes"}."""
+    import translator
+    found = load_version(item, language) or start_version(item, language)
+    version = tmodel.from_dict(found["transcript"])
+    spoken = _current_doc(item)
+    try:
+        rules = WORDS.rules()
+    except Exception:
+        rules = []
+    try:
+        wanted = NAMES.names()
+    except Exception:
+        wanted = []
+    result = translator.fill(version, spoken, ask, wanted, rules, progress, stop)
+    if model:
+        version.translation.update(model=model, **({"revision": revision} if revision else {}))
+    notes = {int(k): v for k, v in (found.get("notes") or {}).items()}
+    notes.update(result["notes"])
+    _store_version(item, language, version, notes)
+    return result
+
+
+def save_versions(item, version=""):
+    """Zet elke taalversie met wijzigingen bij de bron (naast de media, of als eigen transcript per taal in Iconik)
+    en als kopie op deze Mac. Geeft de talen die geschreven zijn."""
+    written = []
+    for language in version_languages(item):
+        try:
+            data = json.loads(_version_path(item, language).read_text())
+        except (OSError, ValueError):
+            continue
+        if not data.get("changed"):
+            continue
+        found = load_version(item, language)
+        doc = tmodel.from_dict(found["transcript"])
+        if not any(s.display_text().strip() for s in doc.segments):
+            continue
+        source = _source(item)
+        info = _open_for_write(source, item)
+        engine_info = {"type": "EXTERNAL", "name": tmodel.TRANSLATION_ENGINE, "model": doc.translation.get("model") or "",
+                       "version": version}
+        result = connectors.call(source, "write", info=info, doc=tmodel.to_dict(doc), engine_info=engine_info,
+                                 replace="all", language=language)
+        doc.source.update(transcription_id=result["id"])
+        target = _saved_version_path(item, language)
+        _write_json(target, tmodel.to_dict(doc))
+        _store_version(item, language, doc, data.get("notes") or {}, changed=False)
+        written.append(language)
+        print(f"Refine: taalversie {language} weggeschreven ({result['segments']} regels).")
+    return written
 
 # --- opslaan in Iconik (deel 3) ---
 # In Iconik blijft alleen de correctie staan: Iconik toont alleen het nieuwste transcript maar doorzoekt ze

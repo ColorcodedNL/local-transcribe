@@ -42,6 +42,7 @@ import jobs as job_list
 import local_files
 import notes
 import transcribe
+import translator   # meldt de instellingen voor vertalen aan (refine.translate...)
 import updater
 import names
 import vocabulary
@@ -2577,7 +2578,7 @@ def refine_route(path, methods=("GET",), limit=0):
 
 @refine_route("/refine/view")
 def _refine_view(h, r, item):
-    return h.reply_json(refine.view(item))
+    return h.reply_json(dict(refine.view(item), translate=translation_state()))
 
 
 @refine_route("/refine/chunk")
@@ -2615,8 +2616,11 @@ def _refine_discard(h, r, item):
 
 @refine_route("/refine/save", methods=("POST",), limit=65536)
 def _refine_save(h, r, item):
-    result = refine.save_to_iconik(item, transcribe.APP_VERSION)
+    result = refine.save_to_iconik(item, transcribe.APP_VERSION) if refine.load_draft(item) else {}
     export_transcript(item)   # Premiere krijgt de correctie
+    result["languages"] = refine.save_versions(item, transcribe.APP_VERSION)
+    for language in result["languages"]:
+        export_transcript(item, language)
     return h.reply_json(result)
 
 
@@ -2666,6 +2670,209 @@ def _subtitles_fit(h, r, item):
 def _subtitles_discard(h, r, item):
     refine.discard_subtitles(item)
     return _ok(h)
+
+
+# --- vertalen en inkorten (translator.py) ---
+# Het taalmodel en Whisper zijn nooit tegelijk geladen: vertalen begint pas als er geen opdracht loopt, haalt
+# Whisper eerst uit het geheugen, en de werkrij wacht zolang er vertaald wordt (translating).
+
+translating = threading.Event()
+translation = {"state": "idle"}     # state: idle, download, loading, running, done, failed, stopped
+translation_stop = threading.Event()
+translation_lock = threading.Lock()
+
+
+def translation_state():
+    import translate_mlx
+    which = translator.choice()
+    return {"enabled": translator.enabled(), "with": which, "leaves_mac": translator.leaves_mac(),
+            "model": translator.model_title(), "recommended": {"title": translate_mlx.TITLE, "maker": translate_mlx.MAKER,
+                                                              "size_gb": translate_mlx.SIZE_GB, "license": translate_mlx.LICENSE},
+            "downloaded": which != "qwen" or translate_mlx.downloaded(),
+            "server": setting.get("refine.translate_server"), "server_model": setting.get("refine.translate_server_model"),
+            "claude_model": setting.get("refine.translate_claude_model"), "has_key": bool(translator.claude_key()),
+            "job": dict(translation)}
+
+
+def _translation_job(work_fn, **fields):
+    """Draait vertaalwerk in een eigen draad: wacht niet op de rij, weigert als er een opdracht loopt."""
+    with translation_lock:
+        if translating.is_set():
+            raise Problem(transcribe.L("Er wordt al vertaald.", "Already translating."))
+        if busy():
+            raise Problem(transcribe.L("Er loopt een transcriptie. Vertalen kan zodra die klaar is.",
+                                       "A transcription is running. Translating can start once it is done."))
+        translating.set()
+        translation_stop.clear()
+        translation.clear()
+        translation.update(state="loading", fraction=0.0, **fields)
+
+    def run():
+        try:
+            release_models_now()    # Whisper en het sprekermodel eerst uit het geheugen
+            work_fn(translator)
+            translation.update(state="stopped" if translation_stop.is_set() else "done", fraction=1.0)
+        except (translator.TranslateError, Problem) as error:
+            translation.update(state="failed", error=str(error))
+        except Exception as error:
+            translation.update(state="failed", error=f"{type(error).__name__}: {error}")
+            print(f"Vertalen mislukte: {type(error).__name__}: {error}")
+        finally:
+            try:
+                import translate_mlx
+                translate_mlx.release()
+            except Exception:
+                pass
+            translating.clear()
+            remote.wake.set()
+    threading.Thread(target=run, daemon=True, name="vertalen").start()
+
+
+def release_translator():
+    try:
+        import translate_mlx
+        translate_mlx.release()
+    except Exception as error:
+        print(f"Vertaalmodel vrijgeven mislukte: {error}")
+
+
+def start_download():
+    """Het aanbevolen model downloaden (na Aanzetten), met voortgang."""
+    def work_fn(translator):
+        import translate_mlx
+        translation.update(state="download")
+        translate_mlx.ensure_model(lambda f: translation.update(fraction=f))
+    _translation_job(work_fn, kind="download")
+
+
+def start_translation(item, language):
+    def work_fn(translator):
+        ask = translator.asker()
+        translation.update(state="running")
+        refine.translate_version(item, language, ask.ask, progress=lambda f: translation.update(fraction=f),
+                                 stop=translation_stop.is_set, model=translator.model_title(),
+                                 revision=getattr(ask, "revision", ""))
+    _translation_job(work_fn, kind="translate", item=item, language=language)
+
+
+@route("/translate", errors="json")
+def _translate_state(h, r):
+    return h.reply_json(translation_state())
+
+
+@route("/translate/setup", protected=True, errors="json")
+def _translate_setup(h, r):
+    """Aanzetten met de modelkeuze (het venster bij de eerste + Vertaling of in Instellingen)."""
+    data = json_body(r) or {}
+    which = data.get("with") if data.get("with") in ("qwen", "server", "claude") else "qwen"
+    changes = {"refine.translate": True, "refine.translate_with": which}
+    if which == "server":
+        changes["refine.translate_server"] = str(data.get("server") or "").strip()
+        changes["refine.translate_server_model"] = str(data.get("server_model") or "").strip()
+    if which == "claude":
+        changes["refine.translate_claude_model"] = str(data.get("claude_model") or "").strip() or "claude-sonnet-5-5"
+        if data.get("key"):
+            translator.save_claude_key(str(data["key"]).strip())
+        elif not translator.claude_key():
+            return h.reply_json({"ok": False, "error": transcribe.L("Vul de API-sleutel in.", "Fill in the API key.")})
+    try:
+        setting.put_many(changes)
+    except setting.SettingError as error:
+        return h.reply_json({"ok": False, "error": error.message()})
+    if which == "qwen" and not translation_state()["downloaded"]:
+        try:
+            start_download()
+        except Problem as problem:
+            return h.reply_json({"ok": True, "state": translation_state(), "error": str(problem)})
+    return h.reply_json({"ok": True, "state": translation_state()})
+
+
+@route("/translate/test", protected=True, errors="json")
+def _translate_test(h, r):
+    """Test-knop bij een eigen model: één korte vraag."""
+    data = json_body(r) or {}
+    try:
+        if data.get("with") == "claude":
+            ask = translator.ClaudeAsker(str(data.get("key") or "") or translator.claude_key(),
+                                         str(data.get("claude_model") or "claude-sonnet-5-5"))
+        else:
+            ask = translator.ServerAsker(str(data.get("server") or ""), str(data.get("server_model") or ""))
+        answer = translator.clean(ask.ask(translator.translate_prompt("Goedemorgen", "en"), 20))
+        return h.reply_json({"ok": bool(answer), "answer": answer})
+    except translator.TranslateError as error:
+        return h.reply_json({"ok": False, "error": str(error)})
+
+
+@route("/translate/off", protected=True, errors="json")
+def _translate_off(h, r):
+    setting.put("refine.translate", False)
+    return h.reply_json({"ok": True, "state": translation_state()})
+
+
+@route("/translate/stop", protected=True, errors="json")
+def _translate_stop(h, r):
+    translation_stop.set()
+    return _ok(h)
+
+
+@refine_route("/refine/version/start", methods=("POST",), limit=4096)
+def _version_start(h, r, item):
+    return h.reply_json(refine.start_version(item, r.first("language") or ""))
+
+
+@refine_route("/refine/version/draft", methods=("POST",), limit=refine.DRAFT_LIMIT)
+def _version_draft(h, r, item):
+    return h.reply_json({"saved_at": refine.save_version_draft(item, r.first("language") or "", r.body())})
+
+
+@refine_route("/refine/version/discard", methods=("POST",), limit=4096)
+def _version_discard(h, r, item):
+    refine.discard_version(item, r.first("language") or "")
+    return _ok(h)
+
+
+@refine_route("/refine/version/translate", methods=("POST",), limit=4096)
+def _version_translate(h, r, item):
+    if not translator.enabled():
+        return h.reply_json({"ok": False, "setup": True})
+    language = r.first("language") or ""
+    refine.start_version(item, language)
+    try:
+        start_translation(item, language)
+    except Problem as problem:
+        return h.reply_json({"ok": False, "error": str(problem)})
+    return h.reply_json({"ok": True})
+
+
+@refine_route("/refine/version")
+def _version_get(h, r, item):
+    """Een taalversie zoals hij nu is, en hoe het vertalen ervan gaat."""
+    language = r.first("language") or ""
+    return h.reply_json({"version": refine.load_version(item, language), "job": dict(translation)})
+
+
+@refine_route("/refine/shorten", methods=("POST",), limit=65536)
+def _refine_shorten(h, r, item):
+    """Korter maken (knop per ondertitel): een voorstel, of een reden waarom niet."""
+    if not translator.enabled():
+        return h.reply_json({"ok": False, "setup": True})
+    data = json_body(r) or {}
+    text, language, maximum = str(data.get("text") or ""), str(data.get("language") or ""), int(data.get("max") or 0)
+    if not text or maximum < 4:
+        return h.reply_json({"ok": False, "reason": "short"})
+    if busy() or translating.is_set():
+        return h.reply_json({"ok": False, "error": transcribe.L("Het model is bezig. Probeer het zo opnieuw.",
+                                                                 "The model is busy. Try again in a moment.")})
+    translating.set()
+    try:
+        release_models_now()
+        ask = translator.asker()
+        shorter, reason = translator.shorten(ask.ask, text, language, maximum)
+        return h.reply_json({"ok": not reason, "text": shorter, "reason": reason})
+    except translator.TranslateError as error:
+        return h.reply_json({"ok": False, "error": str(error)})
+    finally:
+        translating.clear()
 
 
 def busy():
@@ -3091,6 +3298,9 @@ def worker():
             with jobs_lock:
                 job.prefetch = None
             continue
+        while translating.is_set():    # het taalmodel is geladen: eerst dat klaar laten zijn (nooit beide tegelijk)
+            time.sleep(1)
+        release_translator()           # na Korter maken kan het taalmodel nog geladen zijn
         job.set(status="bezig", started=datetime.now())
         touch_jobs()
         last_progress[0] = time.monotonic()

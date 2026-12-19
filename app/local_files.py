@@ -596,6 +596,7 @@ def open(instance, key, push=True, replace=True, allow_refined=False):
             # Staat er nog niets en heeft deze Mac het transcript al (een kopie elders, of een nieuwe plek):
             # alleen dat neerzetten, niet opnieuw transcriberen.
             "write_existing": bool(push and state == "none" and cached and not allow_refined),
+            "languages": [p.name[len(target.name) - len(".json") + 1:-len(".json")] for p in language_files(target)],
             **_kinds(state)}
 
 

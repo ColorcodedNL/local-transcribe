@@ -177,8 +177,9 @@ check("na een lokale transcriptie: naast het transcript", [r["state"] for r in r
       and (media.parent / "interview.premiere.json").is_file())
 check("de pijplijn roept de export aan na een klare opdracht",
       "auto_subtitles(job)\n            export_transcript(job.item)" in Path("app/serve.py").read_text())
-check("opslaan in Refine roept de export aan", "save_to_iconik(item, transcribe.APP_VERSION)\n    export_transcript(item)"
-      in Path("app/serve.py").read_text())
+check("opslaan in Refine roept de export aan, ook per taalversie",
+      "if refine.load_draft(item) else {}\n    export_transcript(item)" in Path("app/serve.py").read_text()
+      and "export_transcript(item, language)" in Path("app/serve.py").read_text())
 check("origineel terugzetten in Refine roept de export aan", "restore_original(item)\n    export_transcript(item)"
       in Path("app/serve.py").read_text())
 

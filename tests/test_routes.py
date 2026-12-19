@@ -34,6 +34,9 @@ asked_folder = []
 serve.system.ask_folder = lambda prompt, start=None: asked_folder.append(prompt)
 serve.system.reveal = lambda path: None
 serve.choose_files_hook = lambda: []
+import translate_mlx  # noqa: E402
+translate_mlx.ensure_model = lambda progress=None: ""     # nooit echt een model downloaden
+translate_mlx.downloaded = lambda: True
 
 transcribe.L = lambda nl, en: nl
 tmp = Path(tempfile.mkdtemp())
@@ -85,6 +88,10 @@ EXPECTED = {
     "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"), "/refine/restore": (P, True, True, "window"),
     **{f"/refine/subtitles/{a}": (P, True, True, "window")
        for a in ("preview", "make", "import", "draft", "write", "write-as", "fit", "discard")},
+    "/translate": (W, True, False, "window"),
+    **{f"/translate/{a}": (P, True, True, "window") for a in ("setup", "test", "off", "stop")},
+    "/refine/version": (W, True, False, "window"), "/refine/shorten": (P, True, True, "window"),
+    **{f"/refine/version/{a}": (P, True, True, "window") for a in ("start", "draft", "discard", "translate")},
 }
 have = {p: (r.methods, r.session, r.protected, r.kind) for p, r in serve.ROUTES.items()}
 check("de tabel heeft precies de verwachte routes", set(have) == set(EXPECTED),

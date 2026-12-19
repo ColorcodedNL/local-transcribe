@@ -260,6 +260,32 @@ back = json.loads((media_dir / "film.transcript.json").read_text())
 check("Refine: origineel teruggezet", back["engine"]["name"] == "mlx-whisper" and not back["source"].get("refined")
       and "text" not in back["segments"][0])
 
+# --- taalversie in Refine: + Vertaling, vertalen, opslaan naast de media ---
+check("Refine: nog geen taalversie", refine.version_languages(film) == [])
+started = refine.start_version(film, "en")
+check("Refine: + Vertaling maakt lege voorstellen", started["proposals"] == len(back["segments"])
+      and refine.version_languages(film) == ["en"])
+check("Refine: de taalversie verwijst naar het gesproken transcript", started["transcript"]["translation"]["of"] == "film.transcript.json")
+done = refine.translate_version(film, "en", lambda prompt, max_tokens=300: "Hello", model="test-model")
+loaded = refine.load_version(film, "en")
+check("Refine: vertaald, nog als voorstel", done["done"] == len(back["segments"]) and loaded["proposals"] == len(back["segments"])
+      and loaded["transcript"]["segments"][0]["words"][0][0] == "Hello" and loaded["changed"])
+approved = json.loads(json.dumps(loaded["transcript"]))
+for segment in approved["segments"]:
+    segment.pop("approved", None)
+refine.save_version_draft(film, "en", json.dumps({"transcript": approved, "notes": {}}))
+check("Refine: goedgekeurd in het werkbestand", refine.load_version(film, "en")["proposals"] == 0)
+check("Refine: opslaan zonder concept van het gesproken transcript zet alleen de taalversie weg",
+      refine.save_versions(film, "test") == ["en"])
+beside = json.loads((media_dir / "film.transcript.en.json").read_text())
+check("Refine: film.transcript.en.json naast de media, met model", beside["language"] == "en"
+      and beside["translation"]["model"] == "test-model" and beside["engine"]["name"] == model.TRANSLATION_ENGINE)
+check("Refine: een tweede keer opslaan zonder wijziging schrijft niets", refine.save_versions(film, "test") == [])
+check("Refine: het gesproken transcript bleef het origineel", json.loads((media_dir / "film.transcript.json").read_text())["language"] == "nl")
+refine.discard_version(film, "en")
+check("Refine: weghalen van deze Mac laat het bestand naast de media staan, en leest het daar terug",
+      (media_dir / "film.transcript.en.json").is_file() and list(refine.versions(film)) == ["en"])
+
 # --- het bestand verandert of verdwijnt ---
 clip.write_bytes(b"iets anders")
 error = raises(lambda: connectors.call("local", "open", key=film_key))

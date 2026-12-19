@@ -94,7 +94,8 @@ class IconikConnector:
                 fail(message + " Gebruik --push --replace om te vervangen.")
             print_(f"Let op: {message}" + (" Wordt vervangen." if push else ""))
         return {"connector": NAME, "asset_id": asset_id, "version_id": version_id,
-                "title": asset.get("title") or "", "asset": asset, "own": own, "refined": refined, "foreign": foreign}
+                "title": asset.get("title") or "", "asset": asset, "own": own, "refined": refined, "foreign": foreign,
+                "languages": sorted({t.get("language") or "" for t in existing if kind(t) == "language"} - {""})}
 
     # --- media ---
 
