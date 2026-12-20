@@ -196,6 +196,33 @@ called = {(f, m.group(1)) for f in ("ui.html", "refine.html", "settings.html")
 missing = sorted(f"{f} {p}" for f, p in called if not p.endswith("/") and p not in serve.ROUTES and not any(p.startswith(x) for x in serve.PREFIXES))
 check("elke route die een venster aanroept bestaat", len(called) > 20 and not missing, missing)
 
+# De vlag van het taalmodel heeft één houder: inkorten en vertalen controleren en zetten in één keer, en inkorten
+# wist nooit de vlag van een lopende vertaling (anders laadt de werkrij Whisper naast het taalmodel).
+serve.translating.clear()
+won = []
+for _ in range(200):
+    serve.translating.clear()
+    gate, got = threading.Barrier(2), []
+    racers = [threading.Thread(target=lambda: (gate.wait(), got.append(serve.claim_model()))) for _ in range(2)]
+    [t.start() for t in racers]
+    [t.join() for t in racers]
+    won.append(got.count(True))
+check("taalmodel: van twee tegelijk krijgt er precies één de vlag", set(won) == {1}, set(won))
+serve.translating.clear()
+hold = threading.Event()
+serve._translation_job(lambda translator: hold.wait(5), kind="translate")
+check("taalmodel: tijdens een vertaling krijgt inkorten hem niet, en de vlag blijft staan",
+      not serve.claim_model() and serve.translating.is_set())
+hold.set()
+for _ in range(50):
+    if not serve.translating.is_set():
+        break
+    threading.Event().wait(0.1)
+check("taalmodel: na de vertaling is de vlag weer vrij", not serve.translating.is_set())
+source = (Path(__file__).parent.parent / "app" / "serve.py").read_text()
+check("taalmodel: de vlag wordt alleen gezet in claim_model en _translation_job", source.count("translating.set()") == 2
+      and "if not claim_model()" in source)
+
 server.shutdown()
 print("\nALLES OK" if not fails else f"\n{fails} FOUT")
 sys.exit(1 if fails else 0)

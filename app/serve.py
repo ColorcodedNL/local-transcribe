@@ -2694,6 +2694,16 @@ def translation_state():
             "job": dict(translation)}
 
 
+def claim_model():
+    """Het taalmodel voor even (Korter maken): alleen als er niet vertaald wordt en er geen opdracht loopt, en
+    controleren en zetten in één keer onder translation_lock. Wie True krijgt, wist translating zelf weer."""
+    with translation_lock:
+        if translating.is_set() or busy():
+            return False
+        translating.set()
+        return True
+
+
 def _translation_job(work_fn, **fields):
     """Draait vertaalwerk in een eigen draad: wacht niet op de rij, weigert als er een opdracht loopt."""
     with translation_lock:
@@ -2860,10 +2870,11 @@ def _refine_shorten(h, r, item):
     text, language, maximum = str(data.get("text") or ""), str(data.get("language") or ""), int(data.get("max") or 0)
     if not text or maximum < 4:
         return h.reply_json({"ok": False, "reason": "short"})
-    if busy() or translating.is_set():
+    # Niet eerst kijken en dan zetten: dan kan een vertaling ertussen beginnen, en wist finally straks
+    # de vlag van die vertaling (waarna de werkrij Whisper naast het taalmodel laadt).
+    if not claim_model():
         return h.reply_json({"ok": False, "error": transcribe.L("Het model is bezig. Probeer het zo opnieuw.",
                                                                  "The model is busy. Try again in a moment.")})
-    translating.set()
     try:
         release_models_now()
         ask = translator.asker()
@@ -3298,7 +3309,14 @@ def worker():
             with jobs_lock:
                 job.prefetch = None
             continue
-        while translating.is_set():    # het taalmodel is geladen: eerst dat klaar laten zijn (nooit beide tegelijk)
+        # Het taalmodel is geladen: eerst dat klaar laten zijn (nooit beide tegelijk). Onder translation_lock
+        # wordt de opdracht meteen de lopende (busy), zodat vertalen niet net tussen deze controle en de start valt.
+        while True:
+            with translation_lock:
+                if not translating.is_set():
+                    last_progress[0] = time.monotonic()
+                    current[0] = job
+                    break
             time.sleep(1)
         release_translator()           # na Korter maken kan het taalmodel nog geladen zijn
         job.set(status="bezig", started=datetime.now())
