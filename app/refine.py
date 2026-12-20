@@ -16,6 +16,7 @@ import re
 import subprocess
 import threading
 import time
+from glob import escape as glob_escape
 from pathlib import Path
 
 import numpy as np
@@ -177,7 +178,8 @@ def view(item):
         "languages": list(settings.get("transcription.expected_languages")),   # te kiezen bij Taal in het rechtsklikmenu
         "refined": bool(doc.source.get("refined")), "original_kept": _original_path(item).is_file(),
         "export": dict(subtitle_settings(), existing=existing_subtitles(item)), "subtitles": load_subtitles(item),
-        "versions": versions(item),
+        "versions": versions(item), "subtitles_by_language": {code: found for code in subtitle_languages(item)
+                                                              if (found := load_subtitles(item, code)) is not None},
     }
 
 
@@ -186,9 +188,42 @@ def view(item):
 # de regels, bewaard als laag op deze Mac (refine/<bron>/<asset>.subtitles.json) en meteen als bestand geschreven,
 # naast de media of op een plek die iemand in het bewaarvenster kiest. Daarna verdeelt de app niets meer
 # vanzelf: verandert het transcript, dan meldt de laag dat (stale) en kiest iemand zelf voor opnieuw maken.
+# Per taal (0.14) kan er ook een laag zijn uit een taalversie: refine/<bron>/<asset>.subtitles-<taal>.json, met
+# bestanden clip.<taal>.srt. language "" is altijd de laag van het gesproken transcript.
 
-def _subtitles_path(item):
-    return items.path(DRAFTS_DIR, item, ".subtitles.json")
+def _subtitles_path(item, language=""):
+    if not language:
+        return items.path(DRAFTS_DIR, item, ".subtitles.json")
+    if not LANGUAGE_CODE.match(language):
+        raise RefineError(appbase.L("Onbekende taal.", "Unknown language."))
+    return items.path(DRAFTS_DIR, item, f".subtitles-{language}.json")
+
+
+def subtitle_languages(item):
+    """De talen waarvan dit item een ondertitellaag uit een taalversie heeft."""
+    stem = items.key(item) + ".subtitles-"
+    try:
+        found = [path.name[len(stem):-len(".json")] for path in items.path(DRAFTS_DIR, item, "").parent.glob(stem + "*.json")]
+    except OSError:
+        return []
+    return sorted(code for code in found if LANGUAGE_CODE.match(code))
+
+
+def _source_doc(item, language=""):
+    """Waar de ondertitels van deze taal uit komen: het gesproken transcript, of de taalversie zoals Refine hem toont."""
+    if not language:
+        return _current_doc(item)
+    found = load_version(item, language)
+    if found is None:
+        raise RefineError(appbase.L("Er is geen versie in die taal.", "There is no version in that language."))
+    return tmodel.from_dict(found["transcript"])
+
+
+def _language_base(media, language):
+    """De basisnaam naast de media voor een taal: clip.mxf wordt clip.nl.mxf, zodat het formaat clip.nl.srt geeft."""
+    if not language:
+        return media
+    return media.with_name(f"{media.stem}.{language}{media.suffix or '.media'}")
 
 
 def _current_doc(item):
@@ -213,13 +248,19 @@ def subtitle_settings():
 
 
 def existing_subtitles(item):
-    """De namen van ondertitelbestanden die al naast de media staan (clip.srt, clip.vtt), om in te laden."""
+    """De namen van ondertitelbestanden die al naast de media staan (clip.srt, clip.vtt, en per taal clip.en.srt),
+    om in te laden."""
     try:
         session = open_session(item)
         if session["offline"] or not session["media"]:
             return []
         media = Path(session["media"])
-        return [media.with_suffix(f".{fmt}").name for fmt in subtitles.FORMATS if media.with_suffix(f".{fmt}").is_file()]
+        names = [media.with_suffix(f".{fmt}").name for fmt in subtitles.FORMATS if media.with_suffix(f".{fmt}").is_file()]
+        for fmt in subtitles.FORMATS:
+            for path in sorted(media.parent.glob(f"{glob_escape(media.stem)}.*.{fmt}")):
+                if LANGUAGE_CODE.match(path.name[len(media.stem) + 1:-len(fmt) - 1]) and path.is_file():
+                    names.append(path.name)
+        return names
     except (RefineError, OSError):
         return []
 
@@ -228,21 +269,21 @@ def _remember(**values):
     settings.update("refine.subtitles", lambda kept: kept.update(values))
 
 
-def preview_subtitles(item, raw):
+def preview_subtitles(item, raw, language=""):
     """De telling voor het maakvenster: hoeveel ondertitels dit worden en hoeveel er te snel zijn."""
     rules = subtitles.clean_rules(json.loads(raw or b"{}").get("rules"))
-    return subtitles.preview(_current_doc(item), rules)
+    return subtitles.preview(_source_doc(item, language), rules)
 
 
-def load_subtitles(item):
+def load_subtitles(item, language=""):
     """De laag van deze Mac, of None als niemand ondertitels maakte. stale: het transcript is sindsdien veranderd."""
     try:
-        data = json.loads(_subtitles_path(item).read_text())
+        data = json.loads(_subtitles_path(item, language).read_text())
         doc = tmodel.from_dict(data["transcript"])
         target = data["target"]
         if target["formats"] not in subtitles.CHOICES or not target["base"]:
             return None
-        stale = data.get("stamp") != _stamp(_current_doc(item))
+        stale = data.get("stamp") != _stamp(_source_doc(item, language))
     except (OSError, ValueError, KeyError, TypeError, RefineError):
         return None
     touched = [bool(x) for x in (data.get("touched") or [])][:len(doc.segments)]
@@ -250,15 +291,15 @@ def load_subtitles(item):
     base = Path(target["base"])
     return {"transcript": data["transcript"], "touched": touched, "edits": int(data.get("edits") or 0),
             "saved_at": data.get("saved_at") or "", "rules": subtitles.clean_rules(data.get("rules")),
-            "stamp": data.get("stamp") or "", "stale": stale,
+            "stamp": data.get("stamp") or "", "stale": stale, "language": language,
             "target": {"formats": target["formats"], "place": "other" if target.get("place") == "other" else "media",
                        "base": str(base), "names": [base.with_suffix(f".{fmt}").name for fmt in subtitles.CHOICES[target["formats"]]]}}
 
 
-def _store(item, lay, touched, rules, stamp, target, edits, auto=False):
+def _store(item, lay, touched, rules, stamp, target, edits, auto=False, language=""):
     """Bewaart de laag. auto: vanzelf gemaakt (stap 6e) en sindsdien niet aangeraakt in Refine; alleen zo'n laag
     mag een volgende automatische ronde vervangen. Elke handeling in Refine bewaart zonder auto."""
-    _write_json(_subtitles_path(item), {
+    _write_json(_subtitles_path(item, language), {
         "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "edits": int(edits), "rules": rules, "stamp": stamp,
         **({"auto": True} if auto else {}),
         "target": {"formats": target["formats"], "place": target["place"], "base": target["base"]},
@@ -271,9 +312,10 @@ def _export_name(text):
     return " ".join(name.split())[:120] or "transcript"
 
 
-def _choose_base(item, formats, place, choose):
+def _choose_base(item, formats, place, choose, language=""):
     """Waar de bestanden komen: (pad, door iemand zelf gekozen formaten), of (None, ()) als het bewaarvenster
-    is geannuleerd. Naast de media: het mediabestand zelf, de extensie wordt die van het formaat."""
+    is geannuleerd. Naast de media: het mediabestand zelf, de extensie wordt die van het formaat (met een taal
+    clip.<taal>.srt)."""
     session = open_session(item)
     media = Path(session["media"]) if session["media"] else None
     reachable = media is not None and not session["offline"]
@@ -281,13 +323,14 @@ def _choose_base(item, formats, place, choose):
         if not reachable:
             raise RefineError(appbase.L("Het origineel is niet bereikbaar. Kies een andere plek, of koppel de opslag (ISG).",
                                      "The original is not reachable. Choose another place, or connect the storage (ISG)."))
-        return media, ()
+        return _language_base(media, language), ()
     if choose is None:
         raise RefineError(appbase.L("Een plek kiezen kan alleen vanuit het venster van de app.",
                                  "Choosing a place only works from the app's window."))
     first = subtitles.CHOICES[formats][0]
     stem = media.stem if media is not None and media.stem else _export_name(session["doc"].source.get("title") or items.key(item))
-    chosen = choose(str(media.parent) if reachable else None, f"{_export_name(stem)}.{first}")
+    chosen = choose(str(media.parent) if reachable else None,
+                    f"{_export_name(stem)}.{language}.{first}" if language else f"{_export_name(stem)}.{first}")
     if not chosen:
         return None, ()
     path = Path(chosen)
@@ -296,38 +339,41 @@ def _choose_base(item, formats, place, choose):
     return path, (first,)
 
 
-def _write_files(item, lay, target, rules, confirmed=(), doc=None):
-    lay.speakers = (doc or _current_doc(item)).speakers     # de namen van nu, ook als ze na het maken zijn gewijzigd
+def _write_files(item, lay, target, rules, confirmed=(), doc=None, language=""):
+    lay.speakers = (doc or _source_doc(item, language)).speakers     # de namen van nu, ook als ze na het maken zijn gewijzigd
     return subtitles.write_files(lay, target["base"], target["formats"], rules, appbase.SIDECARS_FILE, confirmed)
 
 
-def _state(item, files=None):
-    return dict(load_subtitles(item) or {}, files=files or [])
+def _state(item, files=None, language=""):
+    return dict(load_subtitles(item, language) or {}, files=files or [])
 
 
-def make_subtitles(item, raw, choose):
+def make_subtitles(item, raw, choose, language=""):
     """Maakt de ondertitels: verdeelt het transcript, past in, bewaart de laag en schrijft het bestand.
-    raw: {"rules", "formats": srt | vtt | both, "place": media | other}. Vervangt een eerdere laag."""
+    raw: {"rules", "formats": srt | vtt | both, "place": media | other}. Vervangt een eerdere laag.
+    language: uit de taalversie in die taal, met bestanden clip.<taal>.srt; leeg is het gesproken transcript."""
     data = json.loads(raw or b"{}")
     rules = subtitles.clean_rules(data.get("rules"))
     formats = data.get("formats") if data.get("formats") in subtitles.CHOICES else "srt"
     place = "other" if data.get("place") == "other" else "media"
-    doc = _current_doc(item)
+    _subtitles_path(item, language)   # controleert de taal
+    doc = _source_doc(item, language)
     if not subtitles.layer(doc, rules).segments:
         raise RefineError(appbase.L("Dit transcript heeft geen tekst.", "This transcript has no text."))
-    base, confirmed = _choose_base(item, formats, place, choose)
+    base, confirmed = _choose_base(item, formats, place, choose, language)
     if base is None:
         return {"cancelled": True}
     _remember(rules=rules, formats=formats, place=place)
-    return _state(item, _make(item, doc, rules, {"formats": formats, "place": place, "base": str(base)}, confirmed))
+    target = {"formats": formats, "place": place, "base": str(base)}
+    return _state(item, _make(item, doc, rules, target, confirmed, language=language), language)
 
 
-def _make(item, doc, rules, target, confirmed=(), auto=False):
+def _make(item, doc, rules, target, confirmed=(), auto=False, language=""):
     """Het maken zelf, voor het maakvenster en voor de automatische ondertitels: verdelen, inpassen, de laag
     bewaren en de bestanden schrijven. Geeft de uitkomst per bestand (subtitles.write_files)."""
     lay = subtitles.layer(doc, rules)
-    _store(item, lay, [False] * len(lay.segments), rules, _stamp(doc), target, 0, auto=auto)
-    return _write_files(item, lay, target, rules, confirmed, doc)
+    _store(item, lay, [False] * len(lay.segments), rules, _stamp(doc), target, 0, auto=auto, language=language)
+    return _write_files(item, lay, target, rules, confirmed, doc, language)
 
 
 def drop_session(item):
@@ -366,12 +412,13 @@ def auto_subtitles(item, base, formats, preset, media=None):
             "cues": counted.get("cues", 0), "fast": counted.get("fast", 0), "bad": counted.get("bad", 0)}
 
 
-def import_subtitles(item, raw, choose):
+def import_subtitles(item, raw, choose, language=""):
     """Laadt een bestaand .srt- of .vtt-bestand in als de ondertitels. raw: {"rules", "name"}: de naam van een
     bestand naast de media, of leeg om er een te kiezen (choose(map) toont het venster en geeft het pad of None).
     Sprekers en woordtiming komen waar het kan uit het transcript. Bewaren schrijft daarna naar dit bestand."""
     data = json.loads(raw or b"{}")
     rules = subtitles.clean_rules(data.get("rules"))
+    _subtitles_path(item, language)   # controleert de taal
     session = open_session(item)
     media = Path(session["media"]) if session["media"] else None
     reachable = media is not None and not session["offline"]
@@ -399,56 +446,59 @@ def import_subtitles(item, raw, choose):
         raise RefineError(appbase.L(f"Inladen lukte niet: {error.strerror or error}", f"Loading failed: {error.strerror or error}"))
     if not found:
         raise RefineError(appbase.L("In dat bestand staan geen ondertitels.", "There are no subtitles in that file."))
-    doc = _current_doc(item)
+    doc = _source_doc(item, language)
     lay = subtitles.import_layer(found, doc)
-    beside = reachable and path.parent == media.parent and path.stem == media.stem
-    target = {"formats": fmt, "place": "media" if beside else "other", "base": str(media if beside else path)}
+    beside = reachable and path.parent == media.parent and path.stem == _language_base(media, language).stem
+    target = {"formats": fmt, "place": "media" if beside else "other",
+              "base": str(_language_base(media, language) if beside else path)}
     subtitles.adopt(path, appbase.SIDECARS_FILE)
     _remember(rules=rules)
     # Alles telt als met de hand gemaakt: inpassen blijft ervan af.
-    _store(item, lay, [True] * len(lay.segments), rules, _stamp(doc), target, 0)
-    return _state(item, [{"name": path.name, "path": str(path), "state": "loaded", "detail": "", "cues": len(lay.segments)}])
+    _store(item, lay, [True] * len(lay.segments), rules, _stamp(doc), target, 0, language=language)
+    return _state(item, [{"name": path.name, "path": str(path), "state": "loaded", "detail": "", "cues": len(lay.segments)}],
+                  language)
 
 
-def save_subtitles(item, raw):
+def save_subtitles(item, raw, language=""):
     """Bewaart de laag die het scherm stuurt op deze Mac (nog niet in het bestand):
     {"transcript", "touched", "edits", "rules", "restamp"}. De plek blijft die van het maken, de stempel ook, behalve
     met restamp: dan volgden de ondertitels elke verandering van het transcript (een correctie die in beide lagen
     terechtkwam) en horen ze bij het transcript zoals het nu is; de melding dat ze verouderd zijn komt dan niet."""
     data = json.loads(raw)
-    kept = load_subtitles(item)
+    kept = load_subtitles(item, language)
     if kept is None:
         raise RefineError(appbase.L("Er zijn geen ondertitels om te bewaren.", "There are no subtitles to save."))
     lay = tmodel.from_dict(data["transcript"])        # controleert de opbouw; gooit bij onzin
     touched = list(data.get("touched") or [])[:len(lay.segments)]
     touched += [True] * (len(lay.segments) - len(touched))
     rules = subtitles.clean_rules(data.get("rules"))
-    stamp = _stamp(_current_doc(item)) if data.get("restamp") is True else kept["stamp"]
-    _store(item, lay, touched, rules, stamp, kept["target"], int(data.get("edits") or 0))
-    return load_subtitles(item)["saved_at"]
+    stamp = _stamp(_source_doc(item, language)) if data.get("restamp") is True else kept["stamp"]
+    _store(item, lay, touched, rules, stamp, kept["target"], int(data.get("edits") or 0), language=language)
+    return load_subtitles(item, language)["saved_at"]
 
 
-def write_subtitles(item, choose=None, elsewhere=False):
+def write_subtitles(item, choose=None, elsewhere=False, language=""):
     """Schrijft de laag opnieuw naar zijn bestand (Bewaren), of naar een plek die iemand nu kiest."""
-    kept = load_subtitles(item)
+    kept = load_subtitles(item, language)
     if kept is None:
         raise RefineError(appbase.L("Er zijn geen ondertitels om te bewaren.", "There are no subtitles to save."))
     lay, target, confirmed = tmodel.from_dict(kept["transcript"]), kept["target"], ()
     if elsewhere:
-        base, confirmed = _choose_base(item, target["formats"], "other", choose)
+        base, confirmed = _choose_base(item, target["formats"], "other", choose, language)
         if base is None:
             return {"cancelled": True}
         target = {"formats": target["formats"], "place": "other", "base": str(base)}
-    files = _write_files(item, lay, target, kept["rules"], confirmed)
+    files = _write_files(item, lay, target, kept["rules"], confirmed, language=language)
     done = any(f["state"] == "written" for f in files)
     if done or elsewhere:
-        _store(item, lay, kept["touched"], kept["rules"], kept["stamp"], target, 0 if done else kept["edits"])
-    return _state(item, files)
+        _store(item, lay, kept["touched"], kept["rules"], kept["stamp"], target, 0 if done else kept["edits"],
+               language=language)
+    return _state(item, files, language)
 
 
-def fit_subtitles(item, raw):
+def fit_subtitles(item, raw, language=""):
     """Past de laag opnieuw in met deze regels (samenvoegen, uitloop). Wat met de hand is aangepast blijft staan."""
-    kept = load_subtitles(item)
+    kept = load_subtitles(item, language)
     if kept is None:
         raise RefineError(appbase.L("Er zijn geen ondertitels om in te passen.", "There are no subtitles to fit."))
     rules = subtitles.clean_rules(json.loads(raw or b"{}").get("rules"))
@@ -456,14 +506,15 @@ def fit_subtitles(item, raw):
     lay, touched = subtitles.fit_layer(before, kept["touched"], rules)
     changed = tmodel.to_dict(lay)["segments"] != tmodel.to_dict(before)["segments"]
     _remember(rules=rules)
-    _store(item, lay, touched, rules, kept["stamp"], kept["target"], kept["edits"] + (1 if changed else 0))
-    return dict(_state(item), changed=changed)
+    _store(item, lay, touched, rules, kept["stamp"], kept["target"], kept["edits"] + (1 if changed else 0),
+           language=language)
+    return dict(_state(item, language=language), changed=changed)
 
 
-def discard_subtitles(item):
+def discard_subtitles(item, language=""):
     """Haalt de laag weg. Een bestand dat al geschreven is, blijft staan."""
     try:
-        _subtitles_path(item).unlink()
+        _subtitles_path(item, language).unlink()
     except FileNotFoundError:
         pass
 
@@ -972,13 +1023,16 @@ def clear_originals():
 # --- alles van één item van deze Mac ---
 
 def subtitle_paths(item):
-    """De ondertitelbestanden van de laag van dit item (.srt en .vtt naast elkaar), of leeg."""
-    try:
-        target = json.loads(_subtitles_path(item).read_text()).get("target") or {}
-        base = Path(target["base"]) if target.get("base") else None
-    except (OSError, ValueError, AttributeError, TypeError):
-        base = None
-    return [base.with_suffix(f".{fmt}") for fmt in ("srt", "vtt")] if base is not None else []
+    """De ondertitelbestanden van de lagen van dit item (.srt en .vtt naast elkaar, ook per taal), of leeg."""
+    out = []
+    for language in ["", *subtitle_languages(item)]:
+        try:
+            target = json.loads(_subtitles_path(item, language).read_text()).get("target") or {}
+            base = Path(target["base"]) if target.get("base") else None
+        except (OSError, ValueError, AttributeError, TypeError):
+            base = None
+        out += [base.with_suffix(f".{fmt}") for fmt in ("srt", "vtt")] if base is not None else []
+    return out
 
 
 def forget_item(item):
@@ -988,7 +1042,8 @@ def forget_item(item):
     Geeft de namen van wat weg is."""
     gone = subtitles.forget(subtitle_paths(item), appbase.SIDECARS_FILE)   # eerst, want de laag gaat zo weg
     for path in (items.path(appbase.TRANSCRIPTS_DIR, item, ".json"), _waves_path(item), _media_info_path(item),
-                 _draft_path(item), _original_path(item), _subtitles_path(item)):
+                 _draft_path(item), _original_path(item), _subtitles_path(item),
+                 *(_subtitles_path(item, code) for code in subtitle_languages(item))):
         try:
             path.unlink()
             gone.append(path.name)
@@ -1037,4 +1092,5 @@ def marks(item):
             _marks_cache[copy] = (mtime, refined)
     except (OSError, ValueError, AttributeError):
         pass
-    return {"refined": refined, "draft": _draft_path(item).is_file(), "subtitles": _subtitles_path(item).is_file()}
+    return {"refined": refined, "draft": _draft_path(item).is_file(),
+            "subtitles": _subtitles_path(item).is_file() or bool(subtitle_languages(item))}

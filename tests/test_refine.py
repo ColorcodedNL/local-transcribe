@@ -475,6 +475,51 @@ check("verwijderen: de laag weg, de bestanden blijven staan",
       refine.load_subtitles(A1) is None and (tmp / "uit" / "nieuw.srt").is_file() and refine.view(A1)["subtitles"] is None)
 refine.save_draft(A1, json.dumps({"transcript": edited, "edits": 1}))   # terug naar het concept van hierboven
 
+# --- ondertitels per taal (0.14): uit de taalversie, eigen laag, bestanden clip.<taal>.srt ---
+try:
+    refine.make_subtitles(A1, body(rules={}, formats="srt", place="media"), chooser("x"), "en")
+    check("per taal: zonder taalversie geweigerd", False)
+except refine.RefineError:
+    check("per taal: zonder taalversie geweigerd", refine.load_subtitles(A1, "en") is None)
+for bad in ("EN", "../x", "engels"):
+    try:
+        refine.make_subtitles(A1, body(), chooser("x"), bad)
+        check(f"per taal: taal {bad!r} geweigerd", False)
+    except refine.RefineError:
+        check(f"per taal: taal {bad!r} geweigerd", True)
+version = refine.start_version(A1, "en")
+english = json.loads(json.dumps(version["transcript"]))
+for segment in english["segments"]:
+    segment["words"] = [["Hello", segment["start"], segment["end"], 1]]
+    segment["approved"] = True
+refine.save_version_draft(A1, "en", json.dumps({"transcript": english, "notes": {}}))
+before_spoken = srt_path.read_text(encoding="utf-8")
+made_en = refine.make_subtitles(A1, body(rules={}, formats="srt", place="media"), chooser("x"), "en")
+en_path = media.parent / "clip.en.srt"
+check("per taal: bestand clip.en.srt naast de media, uit de Engelse versie",
+      [(f["name"], f["state"]) for f in made_en["files"]] == [("clip.en.srt", "written")] and "Hello" in en_path.read_text(encoding="utf-8")
+      and made_en["language"] == "en" and made_en["target"]["names"] == ["clip.en.srt"], made_en["files"])
+check("per taal: het gesproken .srt blijft zoals het was", srt_path.read_text(encoding="utf-8") == before_spoken)
+check("per taal: eigen laag naast de gesproken, ook bij het openen",
+      refine.load_subtitles(A1) is None and refine.subtitle_languages(A1) == ["en"]
+      and refine.view(A1)["subtitles_by_language"]["en"]["target"]["names"] == ["clip.en.srt"] and refine.marks(A1)["subtitles"] is True)
+check("per taal: niet verouderd tot de Engelse versie verandert", refine.load_subtitles(A1, "en")["stale"] is False)
+english["segments"][0]["words"] = [["Changed", english["segments"][0]["start"], english["segments"][0]["end"], 1]]
+refine.save_version_draft(A1, "en", json.dumps({"transcript": english, "notes": {}}))
+check("per taal: verouderd zodra de Engelse versie verandert", refine.load_subtitles(A1, "en")["stale"] is True)
+fit_en = refine.fit_subtitles(A1, body(rules={}), "en")
+check("per taal: inpassen werkt op de laag van die taal", fit_en["language"] == "en" and refine.load_subtitles(A1) is None)
+other_en = refine.write_subtitles(A1, chooser(str(tmp / "uit" / "elders-en")), elsewhere=True, language="en")
+check("per taal: andere plek stelt clip.en.srt voor", asked[-1] == (str(media.parent), "clip.en.srt") and other_en["files"][0]["name"] == "elders-en.srt", asked[-1])
+check("per taal: clip.en.srt wordt aangeboden om in te laden", "clip.en.srt" in refine.view(A1)["export"]["existing"], refine.view(A1)["export"]["existing"])
+loaded_en = refine.import_subtitles(A1, body(rules={}, name="clip.en.srt"), None, "en")
+check("per taal: inladen van clip.en.srt hoort weer naast de media", loaded_en["target"]["place"] == "media"
+      and loaded_en["target"]["names"] == ["clip.en.srt"], loaded_en["target"])
+check("per taal: van deze Mac weg neemt de taallaag mee", any(p.name == "clip.en.srt" for p in refine.subtitle_paths(A1)))
+refine.discard_subtitles(A1, "en")
+check("per taal: weghalen haalt alleen die laag weg", refine.load_subtitles(A1, "en") is None and en_path.is_file() and refine.marks(A1)["subtitles"] is False)
+refine.discard_version(A1, "en")
+
 # --- "Verwijder ook van deze Mac": alles van één item weg, niets naast de media ---
 core = transcribe   # de waarden van base, zoals refine.py ze als core ziet
 media_dir = Path(tempfile.mkdtemp())

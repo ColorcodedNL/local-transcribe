@@ -68,6 +68,7 @@ items.path(transcribe.TRANSCRIPTS_DIR, A1, ".json").parent.mkdir(parents=True, e
 items.path(transcribe.TRANSCRIPTS_DIR, A1, ".json").write_text(json.dumps(model.to_dict(doc)))
 
 asked = []
+asked_save = []
 
 
 class FakeModel:
@@ -295,6 +296,42 @@ with sync_playwright() as p:
         check("⌘Z per taal: de goedkeuring in de EN-kolom gaat terug", not ev("blocks[0].approved"))
         page.wait_for_function("saveTimer === null && saving === 0", timeout=4000)
         check("over en weer: beide talen als concept op deze Mac", refine._version_path(A1, "nl").exists() and refine._version_path(A1, "en").exists())
+
+        # 8c. Ondertitels per taal: taalkeuze in het maakvenster, een laag per taal, wisselen via ⋯.
+        out = TMP / "uit"
+        out.mkdir(exist_ok=True)
+        answer = {"path": str(out / "clip.en.srt")}
+        serve.save_hook = lambda folder, name: (asked_save.append(name), answer["path"])[1]
+        page.click("#subAdd")
+        page.wait_for_selector("#makeBack:not([hidden])", timeout=4000)
+        langs = page.eval_on_selector_all('input[name="mkLang"]', "els => els.map(e => e.value)")
+        check("maakvenster: taalkeuze zoals gesproken, EN en NL, de taal van de kolom gekozen",
+              page.locator("#mkLangRow").is_visible() and langs == ["", "en", "nl"] and page.is_checked('input[name="mkLang"][value="en"]'), langs)
+        page.click("#mkGo")
+        page.wait_for_function("mode === 'subtitles' && !busy", timeout=8000)
+        check("ondertitels EN: eigen laag en tab, bestand uit de Engelse versie",
+              ev("slang") == "en" and page.locator("#modeS").inner_text() == "Ondertitels · EN" and asked_save[-1] == "clip.en.srt"
+              and (out / "clip.en.srt").is_file() and refine.load_subtitles(A1, "en") is not None and refine.load_subtitles(A1) is None, asked_save)
+        answer["path"] = str(out / "clip.srt")
+        page.click("#subMore")
+        page.click('#subMenu button[data-act="again"]')
+        page.wait_for_selector("#makeBack:not([hidden])", timeout=4000)
+        page.check('input[name="mkLang"][value=""]')
+        check("maakvenster: een andere taal is nieuw maken, geen opnieuw", page.locator("#mkTitle").inner_text() != "" and page.is_checked('input[name="mkHow"][value="new"]'))
+        page.click("#mkGo")
+        page.wait_for_function("slang === '' && !busy", timeout=8000)
+        check("ondertitels zoals gesproken ernaast, de EN-laag blijft", refine.load_subtitles(A1) is not None and refine.load_subtitles(A1, "en") is not None
+              and page.locator("#modeS").inner_text() == "Ondertitels" and (out / "clip.srt").is_file())
+        page.click("#subMore")
+        page.click('#subMenu button[data-act="show"][data-lang="en"]')
+        page.wait_for_function("slang === 'en' && !busy", timeout=8000)
+        check("⋯: wisselen naar de EN-ondertitels", page.locator("#modeS").inner_text() == "Ondertitels · EN" and ev("blocks.length") >= 1)
+        page.click("#subMore")
+        page.click('#subMenu button[data-act="delete"]')
+        page.click('#subMenu button[data-act="delete"]')
+        page.wait_for_function("slang === '' && !busy", timeout=8000)
+        check("EN-ondertitels verwijderd: de gesproken blijven en staan in beeld",
+              refine.load_subtitles(A1, "en") is None and refine.load_subtitles(A1) is not None and (out / "clip.en.srt").is_file())
 
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
         page.goto(f"{BASE}/settings-window?tab=transcription")

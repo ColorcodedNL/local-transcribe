@@ -163,6 +163,7 @@ header { flex-wrap: wrap; row-gap: 2px; }
 #makeBox p { margin: 4px 0 14px; color: var(--muted); }
 #makeBox hr { border: 0; height: 1px; background: var(--soft); margin: 12px 0; }
 #makeBox .srow { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 7px; }
+#makeBox .srow[hidden] { display: none; }
 #makeBox .srow > span:first-child { width: 90px; flex: none; }
 #makeBox .srow label { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; }
 #makeBox .srow .col { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -300,6 +301,7 @@ body.two #right { width: clamp(380px, 58%, 760px); }
   <div id="makeBox" role="dialog" aria-modal="true" aria-labelledby="mkTitle">
     <h2 id="mkTitle"></h2>
     <p id="mkIntro"></p>
+    <div class="srow" id="mkLangRow"><span id="mkLangLabel"></span><span id="mkLangList"></span></div>
     <div class="srow" id="mkHowRow"><span id="mkHowLabel"></span><span class="col">
       <label><input type="radio" name="mkHow" value="new"> <span id="mkNew"></span></label>
       <span class="col" id="mkLoadList"></span>
@@ -536,6 +538,7 @@ const TEXT = {
     mkTitle: "Ondertitels maken", mkAgain: "Ondertitels opnieuw maken",
     mkIntro: "Het transcript wordt verdeeld over ondertitels en blijft zelf zoals het is. Daarna pas je ze aan in de tab Ondertitels.",
     mkAgainIntro: "De ondertitels worden opnieuw verdeeld uit het transcript. Wat je er met de hand aan veranderde gaat verloren.",
+    mkLang: "Taal", mkSpoken: "Zoals gesproken", menuShowSubs: name => `Ondertitels · ${name} tonen`,
     mkHow: "Ondertitels", mkNew: "Nieuw maken uit het transcript", mkLoad: name => `Inladen: ${name}`, mkPick: "Een ander bestand inladen...",
     mkLoadGo: "Inladen", mkLoadBusy: "Inladen...",
     mkLoadNote: "De ondertitels komen zoals ze in het bestand staan. Sprekers en woordtiming komen waar het kan uit het transcript. Bewaren schrijft daarna naar hetzelfde bestand.",
@@ -638,6 +641,7 @@ const TEXT = {
     mkTitle: "Make subtitles", mkAgain: "Make subtitles again",
     mkIntro: "The transcript is divided into subtitles and stays as it is. After that you adjust them in the Subtitles tab.",
     mkAgainIntro: "The subtitles are divided again from the transcript. What you changed in them by hand is lost.",
+    mkLang: "Language", mkSpoken: "As spoken", menuShowSubs: name => `Show subtitles · ${name}`,
     mkHow: "Subtitles", mkNew: "Make new from the transcript", mkLoad: name => `Load: ${name}`, mkPick: "Load another file...",
     mkLoadGo: "Load", mkLoadBusy: "Loading...",
     mkLoadNote: "The subtitles come in as they are in the file. Speakers and word timing come from the transcript where possible. Save then writes to the same file.",
@@ -667,6 +671,10 @@ let mode = "transcript", R = null, subStale = false, subTarget = null, switching
 const emptyLayer = () => ({blocks: [], history: [], future: [], edits: 0, savedAt: ""});
 // Ondertitels zijn er pas als iemand ze maakt: tot dan is layer.subtitles leeg (null).
 const layer = {transcript: emptyLayer(), subtitles: null, translation: null};
+// Ondertitels per taal (0.14): slang is de taal van de geladen ondertitellaag ("" = zoals gesproken), subHave de
+// talen waarvan er een laag is. Eén laag tegelijk; wisselen haalt de andere bij de app op.
+let slang = "", subHave = new Set();
+const subQ = (code = slang) => code ? "?language=" + code : "";
 // Taalversies (+ Vertaling): één tegelijk als laag geladen (vlang), de andere staan in D.versions. oneCol: de
 // taalversie in één kolom (Transcript met een taal gekozen), anders twee kolommen naast het gesproken blok.
 let vlang = "", V = null, oneCol = false, eye = null, job = null, spokenGen = 0, versionGen = -1;
@@ -1410,7 +1418,7 @@ function renderLabels() {
   const lane = (m, name, k, code = "") => `<div class="lane-pick" data-mode="${m}"${code ? ` data-lang="${code}"` : ""} style="height:${TEXT_H}px${m === mode && (!code || code === vlang) ? ";color:var(--text);font-weight:600" : ""}">${eyeBtn(k)}${name}</div>`;
   const langs = tops.langs.length > 1 ? tops.langs : [null];
   const firstSpoken = langs.find(code => !tops.verLangs.includes(code));
-  let html = `<div style="height:${RULER}px"></div>${hasSubs() ? lane("subtitles", T.subLane, "sub") : ""}${vlang && !tops.merged ? lane("translation", T.verLane(vlang), "ver") : ""}`
+  let html = `<div style="height:${RULER}px"></div>${hasSubs() ? lane("subtitles", T.subLane + (slang ? " · " + slang.toUpperCase() : ""), "sub") : ""}${vlang && !tops.merged ? lane("translation", T.verLane(vlang), "ver") : ""}`
     + langs.map(code => code && tops.verLangs.includes(code) ? lane("translation", T.verLane(code), code === vlang ? "ver" : "", code)
       : lane("transcript", code ? `${T.modeT} · ${code.toUpperCase()}` : T.modeT, code === firstSpoken ? "spoken" : "")).join("")
     + `<div style="height:${SPK}px">${T.speakerLane}</div>`;
@@ -1548,6 +1556,7 @@ const sameWord = (w, x) => w.text === x.text && Math.abs(w.start - x.start) < 0.
 // De andere laag: [blokken, het laag-object waar edits in telt], of null als die er niet is.
 function otherLayer() {
   if (tra()) return null;                     // een vertaling verandert het gesproken transcript nooit
+  if (slang) return null;                     // ondertitels uit een taalversie volgen het gesproken transcript niet
   if (mode === "subtitles") return [layer.transcript.blocks, layer.transcript];
   return layer.subtitles ? [layer.subtitles.blocks, layer.subtitles] : null;
 }
@@ -1657,7 +1666,7 @@ async function saveDraft() {
   clearTimeout(saveTimer); saveTimer = null;
   if (tra()) {
     saving++;
-    try { const j = await call(`/refine/version/draft?language=${vlang}`, versionDict(blocks)); savedAt = j.saved_at; V.changed = true; }
+    try { const j = await call(`/refine/version/draft?language=${vlang}`, versionDict(blocks)); savedAt = j.saved_at; V.changed = true; if (hasSubs() && slang === vlang) subStale = true; }
     catch (e) { $("status").textContent = T.saveFail(e.message || e); }
     finally { saving--; }
     return;
@@ -1669,15 +1678,15 @@ async function saveDraft() {
   const sl = sub ? {blocks, edits} : (otherDirty && layer.subtitles ? layer.subtitles : null);
   otherDirty = false;
   const changedTranscript = !!tr;
-  if (changedTranscript && unsynced && hasSubs()) subStale = true;
+  if (changedTranscript && unsynced && hasSubs() && !slang) subStale = true;
   unsynced = false;
   saving++;
   try {
     if (tr) { const j = await call("/refine/draft", {transcript: toDict(tr.blocks), edits: tr.edits}); if (!sub) savedAt = j.saved_at; }
     if (sl) {
       const list = sl.blocks.filter(b => b.words.length || b.text.trim());
-      const j = await call("/refine/subtitles/draft", {transcript: toDict(sl.blocks), touched: list.map(isTouched), edits: sl.edits, rules: R,
-        restamp: changedTranscript && !subStale});
+      const j = await call(`/refine/subtitles/draft${subQ()}`, {transcript: toDict(sl.blocks), touched: list.map(isTouched), edits: sl.edits, rules: R,
+        restamp: changedTranscript && !subStale && !slang});
       if (sub) savedAt = j.saved_at;
     }
   } catch (e) { $("status").textContent = T.saveFail(e.message || e); return; }
@@ -1723,12 +1732,28 @@ async function setMode(m, one = false) {
 }
 // Na maken, inpassen of bewaren: wat de app teruggeeft wordt de laag ondertitels.
 function takeSubs(state, keepHistory) {
+  slang = state.language || ""; subHave.add(slang);
   R = state.rules; D.export.rules = R;       // eerst de regels: de waarschuwingen rekenen ermee
   const list = subBlocks(state), had = hasSubs();
   subTarget = state.target; subStale = state.stale;
   if (mode === "subtitles") { blocks = list; edits = state.edits; savedAt = state.saved_at; if (!keepHistory) { history = []; future = []; } }
   else layer.subtitles = Object.assign(emptyLayer(), {blocks: list, edits: state.edits, savedAt: state.saved_at});
-  if (!had) { sizeCanvas(); renderLabels(); }
+  if (!had) sizeCanvas();
+  renderLabels();
+}
+// Naar de ondertitels in een andere taal (⋯ van de ondertitels): de huidige eerst bewaren, dan de andere ophalen.
+async function switchSubs(code) {
+  if (busy || code === slang) return;
+  busy = true;
+  try {
+    if (saveTimer) await saveDraft();
+    const j = await (await fetch(`/refine/subtitles/state${subQ(code)}${code ? "&" : "?"}${REF}`)).json();
+    busy = false;
+    if (j.error) throw new Error(j.error);
+    if (!j.subtitles) { subHave.delete(code); return flash(T.failed("?")); }
+    takeSubs(j.subtitles);
+    if (mode === "subtitles") { picked = -1; updated(false); } else await setMode("subtitles");
+  } catch (e) { busy = false; updated(false); $("status").textContent = T.failed(e.message || e); }
 }
 function fileStatus(files) {
   // Wat er met de bestanden gebeurde, in de statusregel: geschreven, blijven staan of mislukt.
@@ -1743,6 +1768,7 @@ function modeUi() {
   $("modeV").setAttribute("aria-selected", two); $("modeV").hidden = !vlang; $("modeV").textContent = vlang ? T.modeV(pairLang(true) ? [D.transcript.language || "", vlang === D.transcript.language ? pairLang(true) : vlang].join(" ⇄ ") : vlang) : "";
   $("verMore").hidden = !vlang; $("verMore").classList.toggle("on", two); $("verAdd").hidden = !!vlang || !D.translate;
   ["splitBtn", "mergeBtn", "newBtn"].forEach(id => $(id).disabled = tra());
+  $("modeS").textContent = T.modeS + (slang ? " · " + slang.toUpperCase() : "");
   $("modeS").hidden = !subs; $("subMore").hidden = !subs; $("subMore").classList.toggle("on", sub); $("subAdd").hidden = subs;
   $("rulesBtn").hidden = !sub; $("fitBtn").hidden = !sub; $("rules").hidden = !sub || !rulesOpen;
   $("rulesBtn").setAttribute("aria-expanded", rulesOpen); $("rulesBtn").textContent = `${T.settings} ${rulesOpen ? "▾" : "▸"}`;
@@ -1824,7 +1850,7 @@ async function countPreview() {
   $("mkCount").textContent = T.mkCounting;
   try {
     if (saveTimer) await saveDraft();          // tellen op het transcript zoals het nu staat
-    const j = await call("/refine/subtitles/preview", {rules: R});
+    const j = await call(`/refine/subtitles/preview${subQ(picked_("mkLang") || "")}`, {rules: R});
     if (my !== countRun) return;
     $("mkCount").innerHTML = `<b>${T.subs(j.cues)}</b><span>${T.countGood(j.good)}</span>`
       + (j.fast ? `<span><i class="dot" style="background:${ORANGE}"></i>${T.countFast(j.fast)}</span>` : "")
@@ -1833,9 +1859,7 @@ async function countPreview() {
   } catch (e) { if (my === countRun) $("mkCount").textContent = T.failed(e.message || e); }
 }
 function openMake() {
-  const again = hasSubs();
   closeMenu(); closeSubMenu();
-  $("mkTitle").textContent = again ? T.mkAgain : T.mkTitle; $("mkIntro").textContent = again ? T.mkAgainIntro : T.mkIntro;
   $("mkSaveHead").textContent = T.mkSave; $("mkFileLabel").textContent = T.mkFile; $("mkBoth").textContent = T.mkBoth;
   $("mkPlaceLabel").textContent = T.mkPlace; $("mkMedia").textContent = T.mkMedia; $("mkOther").textContent = T.mkOther;
   $("mkCancel").textContent = T.mkCancel; $("mkGo").textContent = T.mkGo; $("mkGo").disabled = false;
@@ -1844,19 +1868,41 @@ function openMake() {
   // Zonder origineel is er geen plek naast de media: dan alleen het bewaarvenster.
   const media = document.querySelector('input[name="mkPlace"][value="media"]');
   media.disabled = D.offline; if (D.offline) place = "other";
-  const stem = D.media_name.replace(/\.[^.]*$/, "");
-  $("mkMediaName").textContent = D.offline ? T.mkOffline : stem ? stem + (formats === "vtt" ? ".vtt" : ".srt") : "";
   for (const r of document.getElementsByName("mkFmt")) r.checked = r.value === formats;
   for (const r of document.getElementsByName("mkPlace")) r.checked = r.value === place;
+  // Taal: zoals gesproken, of een taalversie (clip.en.srt). Alleen als er taalversies zijn.
+  const langs = [...new Set([...Object.keys(D.versions || {}), ...(vlang ? [vlang] : [])])].sort();
+  const want = tra() ? vlang : slang;
+  $("mkLangRow").hidden = !langs.length; $("mkLangLabel").textContent = T.mkLang;
+  $("mkLangList").innerHTML = ["", ...langs].map(code => `<label><input type="radio" name="mkLang" value="${code}"${code === want ? " checked" : ""}> <span>${code ? code.toUpperCase() : T.mkSpoken}</span></label>`).join("");
+  if (!picked_("mkLang") && document.getElementsByName("mkLang")[0]) document.getElementsByName("mkLang")[0].checked = true;
+  $("mkHowLabel").textContent = T.mkHow; $("mkNew").textContent = T.mkNew; $("mkPick").textContent = T.mkPick; $("mkLoadNote").textContent = T.mkLoadNote;
+  $("mkForm").appendChild($("setForm")); rulesFill(R);
+  $("makeBack").hidden = false; $("mkGo").focus();
+  makeLang(true);
+}
+// De taal in het maakvenster: welke bestanden er in te laden zijn en hoe het nieuwe bestand heet.
+const mediaStem = () => D.media_name.replace(/\.[^.]*$/, "");
+function fileLang(name) {        // clip.en.srt -> "en", clip.srt -> ""
+  const rest = name.slice(mediaStem().length + 1).split(".");
+  return rest.length === 2 ? rest[0] : "";
+}
+function makeName() {
+  const code = picked_("mkLang") || "", stem = mediaStem();
+  $("mkMediaName").textContent = D.offline ? T.mkOffline : stem ? stem + (code ? "." + code : "") + (picked_("mkFmt") === "vtt" ? ".vtt" : ".srt") : "";
+}
+function makeLang(first) {
+  const code = picked_("mkLang") || "";
+  const again = hasSubs() && code === slang;
+  $("mkTitle").textContent = again ? T.mkAgain : T.mkTitle; $("mkIntro").textContent = again ? T.mkAgainIntro : T.mkIntro;
   // Staat er al een bestand naast de media, dan is inladen de eerste keuze: zo raakt bestaand werk niet zomaar weg.
   // Bij opnieuw maken is dat bestand het eigen werk van daarnet; dan blijft nieuw maken de keuze.
-  const found = D.export.existing || [];
-  $("mkHowLabel").textContent = T.mkHow; $("mkNew").textContent = T.mkNew; $("mkPick").textContent = T.mkPick; $("mkLoadNote").textContent = T.mkLoadNote;
+  const found = (D.export.existing || []).filter(name => fileLang(name) === code);
   $("mkLoadList").innerHTML = found.map(name => `<label><input type="radio" name="mkHow" value="load:${esc(name)}"> <span>${esc(T.mkLoad(name))}</span></label>`).join("");
   const how = !again && found.length ? "load:" + found[0] : "new";
   for (const r of document.getElementsByName("mkHow")) r.checked = r.value === how;
-  $("mkForm").appendChild($("setForm")); rulesFill(R);
-  $("makeBack").hidden = false; $("mkGo").focus();
+  makeName();
+  if (!first) countRun++;
   makeHow();
 }
 function makeHow() {             // nieuw maken of inladen: wat het venster toont en wat de knop doet
@@ -1877,8 +1923,8 @@ $("makeBack").addEventListener("mousedown", e => { if (e.target === $("makeBack"
 $("makeBack").addEventListener("keydown", e => { if (e.key === "Escape") closeMake(); e.stopPropagation(); });
 $("makeBack").addEventListener("change", e => {
   if (e.target.name === "mkHow") { makeHow(); return; }
-  if (e.target.name !== "mkFmt" || D.offline) return;
-  const stem = D.media_name.replace(/\.[^.]*$/, ""); $("mkMediaName").textContent = stem ? stem + (picked_("mkFmt") === "vtt" ? ".vtt" : ".srt") : "";
+  if (e.target.name === "mkLang") { makeLang(false); return; }
+  if (e.target.name === "mkFmt") makeName();
 });
 $("mkGo").onclick = async () => {
   if (busy) return;
@@ -1887,8 +1933,9 @@ $("mkGo").onclick = async () => {
   try {
     if (saveTimer) await saveDraft();
     R = rulesRead();
-    const j = load ? await call("/refine/subtitles/import", {rules: R, name: how.startsWith("load:") ? how.slice(5) : ""})
-      : await call("/refine/subtitles/make", {rules: R, formats: picked_("mkFmt") || "srt", place: picked_("mkPlace") || "media"});
+    const code = picked_("mkLang") || "";
+    const j = load ? await call(`/refine/subtitles/import${subQ(code)}`, {rules: R, name: how.startsWith("load:") ? how.slice(5) : ""})
+      : await call(`/refine/subtitles/make${subQ(code)}`, {rules: R, formats: picked_("mkFmt") || "srt", place: picked_("mkPlace") || "media"});
     busy = false;
     if (j.cancelled) { $("mkGo").disabled = false; $("mkGo").textContent = load ? T.mkLoadGo : T.mkGo; return; }   // venster geannuleerd
     closeMake();
@@ -1904,7 +1951,7 @@ $("writeBtn").onclick = async () => {
   busy = true; $("writeBtn").disabled = true; $("writeBtn").textContent = T.writing;
   try {
     if (saveTimer) await saveDraft();
-    const j = await call("/refine/subtitles/write");
+    const j = await call(`/refine/subtitles/write${subQ()}`);
     busy = false; edits = j.edits; subTarget = j.target; updated(false, blocks[picked]); fileStatus(j.files);
   } catch (e) { busy = false; updated(false); $("status").textContent = T.failed(e.message || e); }
 };
@@ -1913,7 +1960,7 @@ $("fitBtn").onclick = async () => {
   busy = true;
   try {
     await saveDraft();                       // de app past in wat er nu staat
-    const j = await call("/refine/subtitles/fit", {rules: R});
+    const j = await call(`/refine/subtitles/fit${subQ()}`, {rules: R});
     busy = false; takeSubs(j); picked = -1; updated(false); flash(j.changed ? T.fitDone : T.fitNothing);
   } catch (e) { busy = false; updated(false); $("status").textContent = T.failed(e.message || e); }
 };
@@ -1922,7 +1969,9 @@ function closeSubMenu() { $("subMenu").hidden = true; clearTimeout(deleteArmed);
 $("subMore").onclick = () => {
   const menu = $("subMenu");
   if (!menu.hidden) { closeSubMenu(); return; }
-  menu.innerHTML = `<button role="menuitem" data-act="again">${T.menuAgain}</button><button role="menuitem" data-act="elsewhere">${T.menuElsewhere}</button><hr><button role="menuitem" class="danger" data-act="delete">${T.menuDelete}</button>`;
+  const shows = [...subHave].filter(code => code !== slang).sort()
+    .map(code => `<button role="menuitem" data-act="show" data-lang="${code}">${T.menuShowSubs(code ? code.toUpperCase() : T.mkSpoken)}</button>`).join("");
+  menu.innerHTML = `${shows ? shows + "<hr>" : ""}<button role="menuitem" data-act="again">${T.menuAgain}</button><button role="menuitem" data-act="elsewhere">${T.menuElsewhere}</button><hr><button role="menuitem" class="danger" data-act="delete">${T.menuDelete}</button>`;
   menu.hidden = false;
   const at = $("subMore").getBoundingClientRect();
   menu.style.top = at.bottom + 4 + "px"; menu.style.left = Math.max(8, Math.min(at.left, innerWidth - menu.offsetWidth - 8)) + "px";
@@ -1933,6 +1982,7 @@ $("subMenu").addEventListener("keydown", e => { if (e.key === "Escape") closeSub
 $("subMenu").onclick = async e => {
   const act = e.target.closest("button")?.dataset.act; if (!act || busy) return;
   if (act === "again") { closeSubMenu(); openMake(); return; }
+  if (act === "show") { closeSubMenu(); switchSubs(e.target.closest("button").dataset.lang || ""); return; }
   if (act === "delete" && !deleteArmed) {
     e.target.textContent = T.menuDeleteSure; deleteArmed = setTimeout(closeSubMenu, 4000); return;
   }
@@ -1942,16 +1992,19 @@ $("subMenu").onclick = async e => {
     if (act === "elsewhere") {
       if (mode !== "subtitles") { busy = false; await setMode("subtitles"); busy = true; }
       if (saveTimer) await saveDraft();
-      const j = await call("/refine/subtitles/write-as");
+      const j = await call(`/refine/subtitles/write-as${subQ()}`);
       busy = false;
       if (j.cancelled) { updated(false, blocks[picked]); return; }
       edits = j.edits; subTarget = j.target; updated(false, blocks[picked]); fileStatus(j.files);
     } else {                                  // verwijderen: de laag weg, een bestand dat er al is blijft staan
       clearTimeout(saveTimer); saveTimer = null;
-      await call("/refine/subtitles/discard");
+      await call(`/refine/subtitles/discard${subQ()}`);
       busy = false;
+      subHave.delete(slang);
+      const rest = [...subHave].sort()[0];
+      if (rest !== undefined) { slang = null; await switchSubs(rest); return; }   // dan de ondertitels in een andere taal
       if (mode === "subtitles") await setMode("transcript");
-      layer.subtitles = null; subTarget = null; subStale = false; rulesOpen = false;
+      layer.subtitles = null; subTarget = null; subStale = false; rulesOpen = false; slang = "";
       sizeCanvas(); renderLabels(); updated(false);
     }
   } catch (err) { busy = false; updated(false); $("status").textContent = T.failed(err.message || err); }
@@ -2812,7 +2865,10 @@ async function start() {
   if (D.draft) { edits = D.draft.edits || 0; savedAt = D.draft.saved_at; }
   // Ondertitels zijn er alleen als iemand ze voor dit asset heeft gemaakt.
   R = D.export.rules;
+  const byLang = D.subtitles_by_language || {};
   if (D.subtitles) takeSubs(D.subtitles);
+  else if (Object.keys(byLang).length) takeSubs(byLang[Object.keys(byLang).sort()[0]]);
+  for (const code of Object.keys(byLang)) subHave.add(code);
   D.versions = D.versions || {};
   const firstLang = D.versions[tr.language] ? tr.language : Object.keys(D.versions)[0];
   if (firstLang) takeVersion(D.versions[firstLang]);

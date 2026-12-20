@@ -88,6 +88,7 @@ EXPECTED = {
     "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"), "/refine/restore": (P, True, True, "window"),
     **{f"/refine/subtitles/{a}": (P, True, True, "window")
        for a in ("preview", "make", "import", "draft", "write", "write-as", "fit", "discard")},
+    "/refine/subtitles/state": (W, True, False, "window"),
     "/translate": (W, True, False, "window"),
     **{f"/translate/{a}": (P, True, True, "window") for a in ("setup", "test", "off", "stop")},
     "/refine/version": (W, True, False, "window"), "/refine/shorten": (P, True, True, "window"),

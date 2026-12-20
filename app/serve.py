@@ -2631,44 +2631,54 @@ def _refine_restore(h, r, item):   # Origineel terugzetten; de route was sinds 0
     return h.reply_json(result)
 
 
+def _sub_language(r):
+    """De taal van de ondertitellaag (?language=en); leeg is die van het gesproken transcript. refine controleert hem."""
+    return str(r.first("language") or "")
+
+
+@refine_route("/refine/subtitles/state")
+def _subtitles_state(h, r, item):   # de laag van een andere taal, bij wisselen in Refine
+    return h.reply_json({"subtitles": refine.load_subtitles(item, _sub_language(r))})
+
+
 @refine_route("/refine/subtitles/preview", methods=("POST",), limit=4096)
 def _subtitles_preview(h, r, item):
-    return h.reply_json(refine.preview_subtitles(item, r.body()))
+    return h.reply_json(refine.preview_subtitles(item, r.body(), _sub_language(r)))
 
 
 @refine_route("/refine/subtitles/make", methods=("POST",), limit=4096)
 def _subtitles_make(h, r, item):   # ook het bewaarvenster, als iemand een andere plek kiest
-    return h.reply_json(refine.make_subtitles(item, r.body(), save_hook))
+    return h.reply_json(refine.make_subtitles(item, r.body(), save_hook, _sub_language(r)))
 
 
 @refine_route("/refine/subtitles/import", methods=("POST",), limit=4096)
 def _subtitles_import(h, r, item):   # een bestaand .srt of .vtt inladen
-    return h.reply_json(refine.import_subtitles(item, r.body(), open_hook))
+    return h.reply_json(refine.import_subtitles(item, r.body(), open_hook, _sub_language(r)))
 
 
 @refine_route("/refine/subtitles/draft", methods=("POST",), limit=refine.DRAFT_LIMIT)
 def _subtitles_draft(h, r, item):
-    return h.reply_json({"saved_at": refine.save_subtitles(item, r.body())})
+    return h.reply_json({"saved_at": refine.save_subtitles(item, r.body(), _sub_language(r))})
 
 
 @refine_route("/refine/subtitles/write", methods=("POST",), limit=4096)
 def _subtitles_write(h, r, item):
-    return h.reply_json(refine.write_subtitles(item))
+    return h.reply_json(refine.write_subtitles(item, language=_sub_language(r)))
 
 
 @refine_route("/refine/subtitles/write-as", methods=("POST",), limit=4096)
 def _subtitles_write_as(h, r, item):
-    return h.reply_json(refine.write_subtitles(item, save_hook, elsewhere=True))
+    return h.reply_json(refine.write_subtitles(item, save_hook, elsewhere=True, language=_sub_language(r)))
 
 
 @refine_route("/refine/subtitles/fit", methods=("POST",), limit=4096)
 def _subtitles_fit(h, r, item):
-    return h.reply_json(refine.fit_subtitles(item, r.body()))
+    return h.reply_json(refine.fit_subtitles(item, r.body(), _sub_language(r)))
 
 
 @refine_route("/refine/subtitles/discard", methods=("POST",), limit=4096)
 def _subtitles_discard(h, r, item):
-    refine.discard_subtitles(item)
+    refine.discard_subtitles(item, _sub_language(r))
     return _ok(h)
 
 
