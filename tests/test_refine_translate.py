@@ -107,6 +107,11 @@ with sync_playwright() as p:
               page.locator("#trLang").input_value() == "nl")
         check("+ Vertaling: Qwen staat standaard gekozen, Test alleen bij een eigen model",
               ev("trWith()") == "qwen" and not page.locator("#trTest").is_visible())
+        check("+ Vertaling: tweetalig, dus de keuze over en weer (standaard) of één taal",
+              page.locator("#trDirBox").is_visible() and ev("trCodes()") == ["nl", "en"] and not page.locator("#trLangLine").is_visible()
+              and "⇄" in page.locator("#trBoth").inner_text())
+        page.check('input[name="trDir"][value="one"]')
+        check("+ Vertaling: één taal, dan de taalkeuze", page.locator("#trLangLine").is_visible() and ev("trCodes()") == ["nl"])
         page.check('input[name="trWith"][value="own"]')
         check("eigen model: lokale server of Claude", page.locator("#trServerBox").is_visible() and page.locator("#trTest").is_visible())
         page.check('input[name="trOwnKind"][value="claude"]')
@@ -204,6 +209,7 @@ with sync_playwright() as p:
               and not refine._version_path(A1, "nl").exists())
         page.click("#verAdd")
         check("tweede keer: geen modelkeuze meer", not page.locator("#trSetup").is_visible() and "Vertaalt met proefmodel" in page.locator("#trIntro").inner_text())
+        page.check('input[name="trDir"][value="one"]')
         page.select_option("#trLang", "en")
         page.click("#trTyped")
         page.wait_for_function("mode === 'translation' && vlang === 'en'", timeout=4000)
@@ -221,7 +227,7 @@ with sync_playwright() as p:
               and page.locator("#count #trStop").is_visible())
         ev("jobStatus({state: 'running', fraction: 0, filled: [], now: [blocks[2].start, blocks[2].end]})")
         check("voortgang: het blok dat nu vertaald wordt, zegt dat",
-              "Vertalen… 0 van 1" in page.locator("#count").inner_text() and page.locator("#b2 .txt.trnow").count() == 1
+              "Vertalen naar EN… 0 van 1" in page.locator("#count").inner_text() and page.locator("#b2 .txt.trnow").count() == 1
               and "wordt vertaald" in page.locator("#b2 .txt").get_attribute("data-empty"))
         ev("jobStatus({state: 'running', fraction: 1, filled: [{start: blocks[2].start, end: blocks[2].end, text: 'No, and that was the start.'}], now: null})")
         check("voortgang: het voorstel staat er meteen, schuin", "1 van 1" in page.locator("#count").inner_text()
@@ -246,6 +252,50 @@ with sync_playwright() as p:
         page.dblclick("#split")
         check("sleepgreep: dubbelklik zet de breedte terug", abs(ev("$('right').getBoundingClientRect().width") - before) < 2
               and ev("localStorage.getItem('lt.refine.width.two')") is None)
+        # 8b. Over en weer: twee transcripten, een kolom per taal (links de taal van de clip).
+        page.click("#verMore")
+        page.click('#subMenu [data-vact="delete"]')
+        page.click('#subMenu [data-vact="delete"]')
+        page.wait_for_function("vlang === '' && mode === 'transcript'", timeout=4000)
+        page.click("#verAdd")
+        check("over en weer: standaard gekozen bij een tweetalige clip", ev("trCodes()") == ["nl", "en"])
+        page.click("#trGo")
+        page.wait_for_function("job === null && mode === 'translation' && D.versions.en && D.versions.nl"
+                               " && versionBlocks(pairLang()).concat(blocks).every(b => b.display.trim())", timeout=30000)
+        head = page.locator(".colhead").inner_text()
+        check("over en weer: kop met de talen, links de taal van de clip",
+              ev("vlang") == "nl" and ev("pairLang()") == "en" and "Nederlands" in head and "Engels" in head
+              and "taal van de clip" in head and head.index("Nederlands") < head.index("Engels"), head)
+        check("over en weer: NL gesproken recht links, rechts een Engels voorstel",
+              page.locator("#b0.prop").count() == 0 and page.locator("#b0 .oth.prop").count() == 1 and page.locator("#b0.flip").count() == 1)
+        check("over en weer: EN gesproken recht rechts, links een Nederlands voorstel",
+              page.locator("#b1.prop").count() == 1 and page.locator("#b1 .oth.prop").count() == 0)
+        check("over en weer: teller over beide kolommen", "3 voorstellen over" in page.locator("#count").inner_text(), page.locator("#count").inner_text())
+        check("over en weer: tab en sporen per taal", "NL ⇄ EN" in page.locator("#modeV").inner_text()
+              and ev("laneTops().verLangs") == ["nl", "en"] and "Vertaling · EN" in page.locator("#labels").inner_text())
+        page.click("#b0 .oth")
+        page.wait_for_function("vlang === 'en'", timeout=4000)
+        check("klik op het voorstel in de andere kolom: daarheen en goedgekeurd",
+              ev("blocks[0].approved") and ev("picked") == 0 and "2 voorstellen over" in page.locator("#count").inner_text()
+              and page.locator("#b0:not(.flip) .txt").count() == 1)
+        page.keyboard.press("Tab")
+        page.wait_for_function("vlang === 'nl'", timeout=4000)
+        check("Tab: dezelfde rij in de andere kolom", ev("picked") == 0)
+        page.keyboard.press("v")
+        page.wait_for_function("picked === 1", timeout=4000)
+        check("V: het volgende voorstel, hier in de NL-kolom", ev("vlang") == "nl" and ev("picked") == 1)
+        page.keyboard.press("v")
+        page.wait_for_function("vlang === 'en' && picked === 2", timeout=4000)
+        check("V: daarna het voorstel in de EN-kolom", True)
+        page.keyboard.press("Tab")
+        page.wait_for_function("vlang === 'nl'", timeout=4000)
+        page.keyboard.press("Tab")
+        page.wait_for_function("vlang === 'en'", timeout=4000)
+        page.keyboard.press("Meta+z" if sys.platform == "darwin" else "Control+z")
+        check("⌘Z per taal: de goedkeuring in de EN-kolom gaat terug", not ev("blocks[0].approved"))
+        page.wait_for_function("saveTimer === null && saving === 0", timeout=4000)
+        check("over en weer: beide talen als concept op deze Mac", refine._version_path(A1, "nl").exists() and refine._version_path(A1, "en").exists())
+
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
         page.goto(f"{BASE}/settings-window?tab=transcription")
         page.wait_for_selector("#trWithSel", timeout=8000)
