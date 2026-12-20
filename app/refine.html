@@ -54,7 +54,7 @@ header h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015e
 #speakers { padding: 8px 10px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--head); }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--surface); }
 .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
-#count { padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--muted); display: flex; gap: 10px; }
+#count { padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
 #list { flex: 1; overflow-y: auto; min-height: 96px; }   /* een volle zoekbalk of open regels drukken de lijst nooit weg */
 .blk { display: grid; grid-template-columns: 30px 1fr; gap: 1px 8px; padding: 7px 10px 8px; border-bottom: 1px solid var(--soft); box-shadow: inset 3px 0 0 transparent; }
 .blk.pick { background: var(--pick); box-shadow: inset 3px 0 0 var(--accent); }
@@ -249,6 +249,13 @@ body.two #right { width: clamp(380px, 58%, 760px); }
 .blk .lbl.tiny { all: unset; font-size: 10.5px; color: var(--accent); cursor: default; }
 #count select { font: inherit; font-size: 12px; margin-left: auto; }
 #count .prop { display: inline-flex; align-items: center; gap: 4px; }
+#count #sugBtn { border: 1px solid var(--accent); border-radius: 5px; padding: 0 8px; }
+#count #sugBtn + #warnNext, #count #sugStop + #warnNext { margin-left: 12px; }
+#count #sugStop { margin-left: 8px; }
+.blk .sug { grid-column: 2; font-size: 13.5px; line-height: 1.4; display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; font-style: italic; color: var(--muted);
+  outline: 1px dashed var(--wave-off); outline-offset: 2px; border-radius: 3px; cursor: pointer; }
+.blk .sug:hover { color: var(--text); }
+.blk .sug .sugx { all: unset; cursor: pointer; font-style: normal; padding: 0 4px; margin-left: auto; color: var(--muted); }
 #count .prop button { all: unset; color: var(--accent); padding: 0 3px; }
 #count .run { color: var(--text); }
 #count .trrun { display: inline-flex; align-items: center; gap: 8px; color: var(--text); min-width: 0; }
@@ -517,8 +524,15 @@ const TEXT = {
     trTest: "Test", trTesting: "Testen…", trTestOk: a => `Werkt: “${a}”`, trTestFail: e => `Werkt niet: ${e}`,
     trCancel: "Annuleer", trTyped: "Zelf typen", trGo: "Vertalen", trGoSetup: "Aanzetten en vertalen", trUses: m => `Vertaalt met ${m}.`,
     savedLangs: list => `Ook opgeslagen: ${list.map(c => c.toUpperCase()).join(", ")}.`, savedOnly: list => `Opgeslagen: ${list.map(c => c.toUpperCase()).join(", ")}.`,
-    shorten: "Korter", shortenHint: "Laat het taalmodel een kortere versie maken", shortening: "Inkorten…",
-    shortTooShort: "Dit blok is te kort om in te korten: maak het eerst langer (sleep de rand).", shortDone: "Ingekort. ⌘Z zet het terug.",
+    shortenMenu: "Korter maken (AI-suggestie)", shortening: "Inkorten…",
+    sugBtn: "AI-suggesties", sugBtnHint: "Te snelle ondertitels: eerst eerder laten beginnen waar dat kan, daarna stelt het taalmodel kortere versies voor",
+    sugRunning: (a, b) => `AI-suggesties… ${a} van ${b}`, sugTiming: "Tijden aanpassen…", sugOpen: n => `${n} ${n === 1 ? "suggestie" : "suggesties"}`,
+    sugNextHint: "Naar de volgende suggestie", sugHint: "Klik om deze versie over te nemen", sugDrop: "Suggestie weglaten",
+    sugDone: (m, s, x) => `${m} eerder laten beginnen · ${s} ${s === 1 ? "suggestie" : "suggesties"}` + (x ? ` · ${x} zonder bruikbaar voorstel` : ""),
+    sugOne: "Suggestie eronder: klik om hem over te nemen.", sugSetupTitle: "AI-suggesties aanzetten",
+    sugSetupIntro: "Het taalmodel stelt kortere versies voor van ondertitels die te snel gaan. Het is hetzelfde model als voor vertalen.",
+    sugGoSetup: "Aanzetten",
+    shortTooShort: "Dit blok is te kort om in te korten: maak het eerst langer (sleep de rand).", shortDone: "Overgenomen. ⌘Z zet het terug.",
     shortLong: "Het model kreeg het niet kort genoeg. Niets veranderd.", shortWords: "Het voorstel had woorden die er niet in stonden. Niets veranderd.",
     shortEmpty: "Geen voorstel gekregen.", shortSetup: "Zet eerst vertalen aan (+ Vertaling).",
     eye: "In beeld tonen",
@@ -620,8 +634,15 @@ const TEXT = {
     trTest: "Test", trTesting: "Testing…", trTestOk: a => `Works: “${a}”`, trTestFail: e => `Does not work: ${e}`,
     trCancel: "Cancel", trTyped: "Type it myself", trGo: "Translate", trGoSetup: "Turn on and translate", trUses: m => `Translates with ${m}.`,
     savedLangs: list => `Also saved: ${list.map(c => c.toUpperCase()).join(", ")}.`, savedOnly: list => `Saved: ${list.map(c => c.toUpperCase()).join(", ")}.`,
-    shorten: "Shorter", shortenHint: "Let the language model make a shorter version", shortening: "Shortening…",
-    shortTooShort: "This block is too short to shorten: make it longer first (drag the edge).", shortDone: "Shortened. ⌘Z puts it back.",
+    shortenMenu: "Make shorter (AI suggestion)", shortening: "Shortening…",
+    sugBtn: "AI suggestions", sugBtnHint: "Subtitles that are too fast: first start earlier where there is room, then the language model proposes shorter versions",
+    sugRunning: (a, b) => `AI suggestions… ${a} of ${b}`, sugTiming: "Adjusting times…", sugOpen: n => `${n} ${n === 1 ? "suggestion" : "suggestions"}`,
+    sugNextHint: "Go to the next suggestion", sugHint: "Click to use this version", sugDrop: "Leave this suggestion out",
+    sugDone: (m, s, x) => `${m} start earlier · ${s} ${s === 1 ? "suggestion" : "suggestions"}` + (x ? ` · ${x} without a usable proposal` : ""),
+    sugOne: "Suggestion below: click to use it.", sugSetupTitle: "Turn on AI suggestions",
+    sugSetupIntro: "The language model proposes shorter versions of subtitles that are too fast. It is the same model as for translating.",
+    sugGoSetup: "Turn on",
+    shortTooShort: "This block is too short to shorten: make it longer first (drag the edge).", shortDone: "Taken over. ⌘Z puts it back.",
     shortLong: "The model could not make it short enough. Nothing changed.", shortWords: "The proposal had words that were not in it. Nothing changed.",
     shortEmpty: "No proposal came back.", shortSetup: "Turn on translating first (+ Translation).",
     eye: "Show on screen",
@@ -885,9 +906,10 @@ function renderList() {
     const fast = sub && b.chk.warn.find(x => x === "fast" || x === "unreadable");
     const extra = !sub ? "" : `<span${fast ? ` class="${tone[fast === "fast" ? 1 : 2]}"` : ""}>${Math.round(b.chk.cps)} ${T.cpsUnit}</span>`
       + b.chk.warn.map(x => `<span class="${tone[x === "fast" || x === "short" || x === "long" ? 1 : 2]}">${T.warnNames[x]}</span>`).join("")
-      + (b.chk.linger >= 0.1 ? `<span>${T.lingered(secs(b.chk.linger))}</span>` : "")
-      + (D.translate && b.chk.warn.some(x => x === "fast" || x === "unreadable" || x === "wide") ? `<button class="lbl tiny" data-shorten="${i}" title="${esc(T.shortenHint)}">${T.shorten}</button>` : "");
-    return `<div class="blk${level ? " warn" + level : ""}" id="b${i}" data-i="${i}"><span class="nr${level ? " " + tone[level] : ""}">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span>${extra}<span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span></span><span class="txt">${words}</span></div>`;
+      + (b.chk.linger >= 0.1 ? `<span>${T.lingered(secs(b.chk.linger))}</span>` : "");
+    // Een AI-suggestie: schuin met een stippellijn, zoals een vertaalvoorstel. Klik neemt hem over, × laat hem weg.
+    const sugg = sub && b.sug ? `<span class="sug" data-sug="${i}" title="${esc(T.sugHint)}"><span>${esc(b.sug)}</span><button class="sugx" data-sugx="${i}" title="${esc(T.sugDrop)}" aria-label="${esc(T.sugDrop)}">×</button></span>` : "";
+    return `<div class="blk${level ? " warn" + level : ""}" id="b${i}" data-i="${i}"><span class="nr${level ? " " + tone[level] : ""}">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span>${extra}<span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span></span><span class="txt">${words}</span>${sugg}</div>`;
   }).join("");
   $("list").innerHTML = html;
   if (finder.open) { findScan(); paintFind(); }   // de tekst kan veranderd zijn: de treffers opnieuw
@@ -904,8 +926,13 @@ function pick(i, jump) {
 }
 $("list").addEventListener("click", e => {
   if (e.target.closest("[contenteditable]")) return;
-  const act = e.target.closest("[data-relink], [data-shorten]");
-  if (act) { if (act.dataset.relink !== undefined) relink(+act.dataset.relink); else shorten(+act.dataset.shorten); return; }
+  const act = e.target.closest("[data-relink], [data-sugx], [data-sug]");
+  if (act) {
+    if (act.dataset.relink !== undefined) relink(+act.dataset.relink);
+    else if (act.dataset.sugx !== undefined) { delete blocks[+act.dataset.sugx].sug; updated(false, blocks[picked]); }
+    else takeSug(+act.dataset.sug);
+    return;
+  }
   if (window.getSelection().toString()) return;   // tekst selecteren mag zonder te springen
   const el = e.target.closest(".blk"); if (!el) return;
   const i = +el.dataset.i, b = blocks[i];
@@ -1644,6 +1671,7 @@ function updated(save, keep) {
   $("count").innerHTML = tra() ? versionCount() : !sub ? `<span>${T.blocks(blocks.length)}</span><span>${T.words(wordCount)}</span>${langPicker()}`
     : `<span>${T.subs(blocks.length)}</span>` + (fast ? `<span><i class="dot" style="background:${ORANGE}"></i>${T.countFast(fast)}</span>` : "")
       + (bad ? `<span><i class="dot" style="background:var(--bad)"></i>${T.countBad(bad)}</span>` : "")
+      + (sub ? sugBar(fast + bad) : "")
       + (fast + bad ? `<button id="warnNext">${T.warnNext}</button>` : `<span>${T.noWarn}</span>`);
   $("undo").disabled = !history.length; $("redo").disabled = !future.length;
   // Opslaan in Iconik, weggooien en terugzetten gaan over het transcript; Bewaren over het bestand van de ondertitels.
@@ -1839,7 +1867,12 @@ function rulesSetup() {
 }
 $("modebar").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
 $("rulesBtn").onclick = () => { rulesOpen = !rulesOpen; modeUi(); };
-$("count").addEventListener("click", e => { if (e.target.id === "warnNext") nextWarning(); });
+$("count").addEventListener("click", e => {
+  if (e.target.id === "warnNext") nextWarning();
+  else if (e.target.id === "sugBtn") suggest();
+  else if (e.target.id === "sugStop" && sugRun) { sugRun.stop = true; e.target.disabled = true; }
+  else if (e.target.id === "sugNext") nextSug();
+});
 $("exPreset").onchange = () => { const preset = D.export.presets[$("exPreset").value]; if (preset) { rulesFill(preset); rulesChanged(); } };
 $("setForm").addEventListener("keydown", e => e.stopPropagation());   // typen in de velden is geen sneltoets
 
@@ -2267,6 +2300,7 @@ function openMenu(x, y, i, range, word) {
     + (mode === "transcript" ? `<button data-to="new"><i class="sw" style="border:1px dashed var(--muted)"></i>${T.newSpeaker}</button>` : "") + "<hr>"
     + (mode === "transcript" && !range ? langChoices(b) : "")
     + `<button data-act="edit">${T.editText}</button>`
+    + (mode === "subtitles" && tooFast(b) && !sugRun ? `<button data-act="shorten">${T.shortenMenu}</button>` : "")
     + (wordText ? `<button data-act="word">${esc(T.addToList(wordText))}</button>` : "")
     + `<button data-act="delete">${T.deleteBlock}</button>`;
   menu.hidden = false;
@@ -2278,6 +2312,7 @@ function openMenu(x, y, i, range, word) {
     if (btn.dataset.to) { assign.keep = null; assign(i, range ? range[0] : null, range ? range[1] : null, btn.dataset.to); }
     else if (btn.dataset.lang !== undefined) setLanguage(i, btn.dataset.lang);
     else if (btn.dataset.act === "edit") startEdit(i);
+    else if (btn.dataset.act === "shorten") shorten(i);
     else if (btn.dataset.act === "word") addFromText(wordText);
     else if (btn.dataset.act === "delete") change(() => { blocks.splice(i, 1); });
   };
@@ -2634,8 +2669,10 @@ function shownLane() {
 // + Vertaling: taal kiezen, en de eerste keer het model (Qwen of een eigen model)
 const COMMON = ["nl", "en", "de", "fr", "es", "it", "pt", "da", "sv", "nb", "fi", "pl", "tr", "ar", "uk", "zh", "ja"];
 const trWith = () => picked_("trWith") === "own" ? (picked_("trOwnKind") || "server") : "qwen";
-function openTranslate() {
-  if (busy || job) return;
+let trFor = "";   // "sug": het venster zet alleen het model aan, voor de AI-suggesties
+function openTranslate(forSug = false) {
+  if (busy || job || sugRun) return;
+  trFor = forSug === true ? "sug" : "";
   closeMenu(); closeSubMenu();
   const st = D.translate, have = Object.keys(D.versions || {}), base = D.transcript.language || "";
   const found = textLangs(), codes = [];
@@ -2660,17 +2697,19 @@ function openTranslate() {
   for (const r of document.getElementsByName("trOwnKind")) r.checked = r.value === (st.with === "claude" ? "claude" : "server");
   $("trTest").textContent = T.trTest; $("trCancel").textContent = T.trCancel; $("trTyped").textContent = T.trTyped;
   $("trMsg").textContent = ""; $("trSetup").hidden = st.enabled;
+  $("trLangHead").hidden = !!trFor; $("trTyped").hidden = !!trFor;
+  if (trFor) { $("trDirBox").hidden = true; $("trTitle").textContent = T.sugSetupTitle; $("trIntro").textContent = T.sugSetupIntro; }
   $("trBack").hidden = false; trUi(); $("trGo").focus();
 }
 let trDirPair = null;
 const trCodes = () => trDirPair && picked_("trDir") === "both" ? trDirPair : [$("trLang").value];
 function trUi() {
   const setup = !D.translate.enabled, w = trWith();
-  $("trLangLine").hidden = !!trDirPair && picked_("trDir") === "both";
+  $("trLangLine").hidden = !!trFor || (!!trDirPair && picked_("trDir") === "both");
   $("trOwnBox").hidden = picked_("trWith") !== "own";
   $("trServerBox").hidden = w !== "server"; $("trClaudeBox").hidden = w !== "claude";
   $("trTest").hidden = !setup || w === "qwen";
-  $("trGo").textContent = setup ? T.trGoSetup : T.trGo; $("trGo").disabled = false; $("trTest").disabled = false;
+  $("trGo").textContent = trFor ? T.sugGoSetup : setup ? T.trGoSetup : T.trGo; $("trGo").disabled = false; $("trTest").disabled = false;
 }
 function closeTr() { $("trBack").hidden = true; }
 function trChoice() {
@@ -2713,6 +2752,7 @@ $("trGo").onclick = async () => {
       if (!j.ok) { $("trMsg").className = "bad"; $("trMsg").textContent = j.error || "?"; $("trGo").disabled = false; return; }
       D.translate = j.state;
     }
+    if (trFor) { closeTr(); suggest(); return; }
     for (const c of codes.slice(1)) D.versions[c] = await call(`/refine/version/start?language=${c}`);   // de tweede richting
     await startVersion(codes[0]);
     closeTr();
@@ -2821,22 +2861,103 @@ $("subMenu").addEventListener("click", async e => {
   } catch (err) { $("status").textContent = T.failed(err.message || err); }
 }, true);
 
-// Korter: het taalmodel maakt een kortere versie van een te snelle ondertitel, met controles (translator.shorten).
+// --- AI-suggesties bij de ondertitels (knop in de tellerbalk) ---
+// Eerst de tijd: een te snelle ondertitel begint eerder als er stilte voor de zin is (hooguit LEAD, nooit over de
+// vorige heen); uitlopen na de zin deed het maken of Inpassen al. Wat dan nog te snel is, krijgt van het taalmodel
+// een kortere versie als voorstel (translator.shorten: past, geen nieuwe woorden). Klik neemt hem over, ⌘Z zet terug.
+const LEAD = 1.0;
+let sugRun = null;            // {done, total, made, moved, stop, st}
+const tooFast = b => !!b.chk && b.chk.warn.some(x => x === "fast" || x === "unreadable");
+const maxChars = b => Math.max(4, Math.min(Math.floor(R.cps * (b.end - b.start)), R.max_chars * R.max_lines));
+function sugBar(warnings) {
+  if (sugRun) {
+    const st = sugRun.st, f = st ? st.fraction || 0 : sugRun.total ? sugRun.done / sugRun.total : 0;
+    const text = st ? jobText(st) : sugRun.total ? T.sugRunning(sugRun.done, sugRun.total) : T.sugTiming;
+    return `<span class="trrun"><span class="trbar${st && st.state === "loading" ? " wait" : ""}"><i style="width:${Math.round(f * 100)}%"></i></span><span>${esc(text)}</span></span><button id="sugStop">${T.stop}</button>`;
+  }
+  const open = blocks.filter(b => b.sug).length;
+  return (open ? `<span class="prop">${T.sugOpen(open)}<button id="sugNext" title="${esc(T.sugNextHint)}">›</button></span>` : "")
+    + (warnings ? `<button id="sugBtn" title="${esc(T.sugBtnHint)}">${T.sugBtn}</button>` : "");
+}
+function nextSug() {
+  const from = picked >= 0 ? picked : blockAt(now());
+  for (let n = 1; n <= blocks.length; n++) {
+    const i = (from + n + blocks.length) % blocks.length;
+    if (blocks[i].sug) { follow = true; pick(i, true); return; }
+  }
+}
+function earlier() {
+  let moved = 0;
+  const gap = R.gap_ms / 1000;
+  change(() => {
+    blocks.forEach((b, i) => {
+      if (!tooFast(b)) return;
+      const d = b.end - b.start, need = b.chk.cps * d / R.cps - d;
+      const floor = Math.max(0, i ? blocks[i - 1].end + gap : 0, b.start - LEAD, b.end - R.max_ms / 1000);
+      const start = Math.max(floor, b.start - need);
+      if (start < b.start - 0.04) { b.start = Math.round(start * 1000) / 1000; moved++; }
+    });
+    if (!moved) return false;
+  });
+  return moved;
+}
+// Eén kortere versie vragen. Geeft {text} of {reason}; gooit bij een fout van het model.
+async function askShorter(b) {
+  const j = await call("/refine/shorten", {text: b.display, language: slang || langOf(b) || D.transcript.language || "", max: maxChars(b)});
+  if (j.setup) return {reason: "setup"};
+  if (j.error) throw new Error(j.error);
+  return j.ok ? {text: j.text.replace(/\s+/g, " ").trim()} : {reason: j.reason || "empty"};
+}
+async function suggest() {
+  if (busy || job || sugRun || mode !== "subtitles") return;
+  if (!D.translate.enabled) { openTranslate(true); return; }
+  if (saveTimer) await saveDraft();
+  sugRun = {done: 0, total: 0, made: 0, moved: 0, stop: false, st: null}; updated(false, blocks[picked]);
+  let message = "";
+  try {
+    for (let st = D.translate.job; st && st.kind === "download" && ["loading", "download"].includes(st.state); ) {   // het model komt nog binnen
+      sugRun.st = st; updated(false, blocks[picked]); await pause(800);
+      if (sugRun.stop) break;
+      st = (await (await fetch("/translate")).json()).job;
+      if (st.state === "failed") throw new Error(st.error || "?");
+    }
+    sugRun.st = null;
+    if (!sugRun.stop) sugRun.moved = earlier();
+    const todo = blocks.filter(b => tooFast(b) && !b.sug && b.end - b.start > 1.0);
+    sugRun.total = todo.length; updated(false, blocks[picked]);
+    for (const b of todo) {
+      if (sugRun.stop) break;
+      if (blocks.includes(b) && tooFast(b) && !b.sug) {     // intussen niet zelf aangepast
+        const got = await askShorter(b);
+        if (got.reason === "setup") throw new Error(T.shortSetup);
+        if (got.text && blocks.includes(b)) { b.sug = got.text; sugRun.made++; }
+      }
+      sugRun.done++; updated(false, blocks[picked]);
+    }
+    message = T.sugDone(sugRun.moved, sugRun.made, sugRun.done - sugRun.made) + (sugRun.stop ? " " + T.trStopped : "");
+  } catch (e) { message = T.failed(e.message || e); }
+  finally { sugRun = null; updated(false, blocks[picked]); }
+  flash(message);
+}
+// Rechtsklik › Korter maken: hetzelfde voor één ondertitel.
 async function shorten(i) {
-  if (busy || job) return;
+  if (busy || job || sugRun) return;
   const b = blocks[i]; if (!b || !b.chk) return;
+  if (!D.translate.enabled) { openTranslate(true); return; }
   if (b.end - b.start <= 1.0) return flash(T.shortTooShort);   // te kort: dan ligt het aan de tijd, niet aan de tekst
-  const max = Math.max(4, Math.min(Math.floor(R.cps * (b.end - b.start)), R.max_chars * R.max_lines));
   busy = true; flash(T.shortening);
   try {
-    const j = await call("/refine/shorten", {text: b.display, language: langOf(b) || D.transcript.language || "", max});
+    const got = await askShorter(b);
     busy = false;
-    if (j.setup) return flash(T.shortSetup);
-    if (j.error) return flash(T.failed(j.error));
-    if (!j.ok) return flash(j.reason === "long" ? T.shortLong : j.reason === "words" ? T.shortWords : j.reason === "short" ? T.shortTooShort : T.shortEmpty);
-    change(() => { b.words = retime(b, j.text.replace(/\s+/g, " ").trim()); b.text = ""; }, b);
-    flash(T.shortDone);
+    if (got.reason) return flash(got.reason === "setup" ? T.shortSetup : got.reason === "long" ? T.shortLong : got.reason === "words" ? T.shortWords : got.reason === "short" ? T.shortTooShort : T.shortEmpty);
+    b.sug = got.text; updated(false, b); flash(T.sugOne);
   } catch (e) { busy = false; flash(T.failed(e.message || e)); }
+}
+function takeSug(i) {
+  const b = blocks[i]; if (!b || !b.sug) return;
+  const text = b.sug;
+  change(() => { b.words = retime(b, text); b.text = ""; delete b.sug; }, b);
+  flash(T.shortDone);
 }
 
 // --- start ---

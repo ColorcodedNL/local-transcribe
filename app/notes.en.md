@@ -5,7 +5,7 @@ Text between <!-- github --> and <!-- /github --> only goes on GitHub, not in th
 
 # 0.14.0
 
-Translating in Refine: a transcript of its own per language, with proposals from a language model on your Mac for you to check. Plus a button to shorten subtitles that are too fast, and an overview of the keyboard shortcuts.<!-- github --> This is a full release: apps on 0.12.0 or later install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->
+Translating in Refine: a transcript of its own per language, with proposals from a language model on your Mac for you to check. Plus AI suggestions for subtitles that are too fast, subtitles per language and an overview of the keyboard shortcuts.<!-- github --> This is a full release: apps on 0.12.0 or later install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->
 
 ## New
 - **+ Translation in Refine.** Pick a language and the app makes a version of the transcript in that language. What was already said in that language stays as it is; the rest gets a proposal from the language model. A bilingual clip becomes one complete Dutch and, if you want, one complete English transcript.
@@ -15,7 +15,7 @@ Translating in Refine: a transcript of its own per language, with proposals from
 - **A file per language.** Save puts every language in a transcript of its own: next to the media `clip.transcript.en.json` and for Premiere `clip.premiere.en.json`, in Iconik a transcript per language.
 - **Subtitles per language.** **+ Subtitles** now also asks for the language: as spoken, or a translated version. Every language has its own subtitles and file (`clip.en.srt` next to `clip.srt`); ⋯ switches between the languages.
 - **You choose the model when you turn it on.** Recommended is Qwen 3.5 4B (by Alibaba, Apache 2.0 license): it is downloaded once (3 GB) and then runs on your Mac, without the internet. You can also bring your own model: a local server such as LM Studio or Ollama, or Claude with an API key (the text then goes to Anthropic). Translating is off until you turn it on in Refine under **+ Translation**, and never runs at the same time as a transcription.
-- **Shorter** on a subtitle that is too fast: the language model proposes a shorter sentence. It only goes in when it fits and nothing was made up; ⌘Z puts it back. Make a very short block longer first.
+- **AI suggestions** for subtitles that are too fast, with a button in the bar above the list. First the app lets a subtitle start earlier when there is silence before the sentence (at most a second). What is still too fast then gets a shorter version from the language model as a proposal, slanted under the subtitle: click to use it, × to leave it out, ⌘Z puts it back. Only proposals that fit and add nothing made up are shown. For one subtitle: right-click › Make shorter.
 - **Make the text panel wider or narrower** by dragging the edge between the video and the text; Refine remembers the width, a double-click puts it back.
 - **Help › Keyboard Shortcuts…** (⌥⌘K) opens an overview of all shortcuts in Settings.
 

@@ -76,6 +76,9 @@ class FakeModel:
 
     def ask(self, prompt, max_tokens=200):
         asked.append(prompt)
+        if prompt.startswith("You are a professional subtitler"):   # inkorten: de eerste helft van de zin
+            words = prompt.rsplit("\n\n", 1)[1].split()
+            return " ".join(words[:max(2, len(words) // 2)])
         return "Echt? Dat is moeilijk te geloven."
 
 
@@ -332,6 +335,28 @@ with sync_playwright() as p:
         page.wait_for_function("slang === '' && !busy", timeout=8000)
         check("EN-ondertitels verwijderd: de gesproken blijven en staan in beeld",
               refine.load_subtitles(A1, "en") is None and refine.load_subtitles(A1) is not None and (out / "clip.en.srt").is_file())
+
+        # 8d. AI-suggesties in de tellerbalk: eerst eerder beginnen, dan een kortere versie als voorstel; klik neemt hem over.
+        page.evaluate("R.cps = 8; updated(false)")       # strengere leessnelheid: dan zijn er te snelle ondertitels
+        page.wait_for_selector("#sugBtn", timeout=4000)
+        first = ev("blocks[0].start")
+        check("AI-suggesties: knop in de tellerbalk bij te snelle ondertitels, vóór Volgende",
+              page.locator("#sugBtn").inner_text() == "AI-suggesties" and ev("document.getElementById('sugBtn').nextElementSibling.id") == "warnNext")
+        page.click("#sugBtn")
+        page.wait_for_function("sugRun === null && blocks.some(b => b.sug)", timeout=8000)
+        check("AI-suggesties: eerst eerder beginnen in de stilte ervoor (hooguit 1 s)", abs(ev("blocks[0].start") - max(0, first - 1.0)) < 0.01, ev("blocks[0].start"))
+        sug = ev("blocks.find(b => b.sug).sug")
+        i = ev("blocks.findIndex(b => b.sug)")
+        check("AI-suggesties: schuin onder de ondertitel, met een teller in de balk",
+              page.locator(f"#b{i} .sug").is_visible() and "suggestie" in page.locator("#count").inner_text() and sug.startswith("Dus") is not None, sug)
+        page.click(f"#b{i} .sug > span")
+        page.wait_for_function(f"!blocks[{i}].sug", timeout=4000)
+        check("klik op de suggestie: overgenomen in de ondertitel", ev(f"blocks[{i}].display") == sug and "Overgenomen" in page.locator("#status").inner_text(), ev(f"blocks[{i}].display"))
+        page.keyboard.press("Meta+z" if sys.platform == "darwin" else "Control+z")
+        check("⌘Z: de oude tekst en de suggestie terug", ev(f"blocks[{i}].display") != sug and ev(f"blocks[{i}].sug") == sug)
+        page.click(f"#b{i} .sugx")
+        check("× laat de suggestie weg", ev(f"blocks[{i}].sug") is None and page.locator(f"#b{i} .sug").count() == 0)
+        page.evaluate("R.cps = 17; updated(false)")
 
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
         page.goto(f"{BASE}/settings-window?tab=transcription")

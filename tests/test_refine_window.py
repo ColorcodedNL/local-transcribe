@@ -341,6 +341,12 @@ with sync_playwright() as p:
         check("instellingen: de regels gaan mee met de laag op deze Mac", refine.load_subtitles(A1)["rules"]["cps"] == 17)
 
         # 5. Naar de volgende waarschuwing, een ondertitel inkorten, en bewaren.
+        page.click("#sugBtn")                                 # het taalmodel staat nog uit: eerst aanzetten
+        page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
+        check("AI-suggesties zonder model: het aanzetvenster, zonder taalkeuze",
+              page.locator("#trTitle").inner_text() == "AI-suggesties aanzetten" and not page.locator("#trLangLine").is_visible()
+              and not page.locator("#trTyped").is_visible() and page.locator("#trGo").inner_text() == "Aanzetten" and ev("sugRun") is None)
+        page.click("#trCancel")
         page.click("#warnNext")
         check("volgende waarschuwing kiest een ondertitel met een waarschuwing", ev("picked") >= 0 and ev("blocks[picked].chk.level") > 0)
         fast = ev("blocks.findIndex(b => b.chk.level === 2 && b.display.split(' ').length > 4)")

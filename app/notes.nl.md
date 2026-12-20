@@ -4,7 +4,7 @@ Elke versie begint met een regel "# <versie>", nieuwste bovenaan. Daaronder: gew
 
 # 0.14.0
 
-Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalmodel op je Mac die je nakijkt. Plus een knop om te snelle ondertitels korter te maken, en een overzicht van de sneltoetsen.
+Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalmodel op je Mac die je nakijkt. Plus AI-suggesties voor te snelle ondertitels, ondertitels per taal en een overzicht van de sneltoetsen.
 
 ## Nieuw
 - **+ Vertaling in Refine.** Kies een taal, en de app maakt een eigen versie van het transcript in die taal. Wat al in die taal gezegd is, blijft zoals het is; de rest krijgt een voorstel van het taalmodel. Een tweetalige clip wordt zo één volledig Nederlands en, als je wilt, één volledig Engels transcript.
@@ -14,7 +14,7 @@ Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalm
 - **Een bestand per taal.** Opslaan zet elke taal in een eigen transcript: naast de media `clip.transcript.en.json` en voor Premiere `clip.premiere.en.json`, in Iconik een eigen transcript per taal.
 - **Ondertitels per taal.** Bij **+ Ondertitels** kies je nu ook de taal: zoals gesproken, of een vertaalde versie. Elke taal heeft zijn eigen ondertitels en bestand (`clip.en.srt` naast `clip.srt`); via ⋯ wissel je tussen de talen.
 - **Het model kies je bij het aanzetten.** Aanbevolen is Qwen 3.5 4B (van Alibaba, licentie Apache 2.0): het wordt één keer gedownload (3 GB) en draait daarna op je Mac, zonder internet. Je kunt ook je eigen model gebruiken: een lokale server zoals LM Studio of Ollama, of Claude via een API-sleutel (dan gaat de tekst wel naar Anthropic). Vertalen staat uit tot je het in Refine bij **+ Vertaling** aanzet, en draait nooit tegelijk met een transcriptie.
-- **Korter** bij een ondertitel die te snel gaat: het taalmodel stelt een kortere zin voor. Alleen als het voorstel past en er niets bij verzonnen is, komt het erin; ⌘Z zet het terug. Een heel kort blok maak je eerst langer.
+- **AI-suggesties** bij te snelle ondertitels, met een knop in de balk boven de lijst. Eerst laat de app een ondertitel eerder beginnen als er stilte voor de zin is (hooguit een seconde). Wat dan nog te snel is, krijgt van het taalmodel een kortere versie als voorstel, schuin onder de ondertitel: klik om hem over te nemen, × om hem weg te laten, ⌘Z zet terug. Alleen voorstellen die passen en waar niets bij verzonnen is, komen erbij. Voor één ondertitel: rechtsklik › Korter maken.
 - **Het tekstpaneel breder of smaller maken** door de rand tussen video en tekst te verslepen; Refine onthoudt de breedte, dubbelklik zet hem terug.
 - **Help › Sneltoetsen…** (⌥⌘K) opent een overzicht van alle sneltoetsen in Instellingen.
 
