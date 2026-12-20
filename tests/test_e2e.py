@@ -709,7 +709,7 @@ with sync_playwright() as p:
         for job in serve.jobs:
             job.set(status="klaar")
 
-        # 9. Het venster Instellingen: eigen pagina, vijf tabs, de titel volgt de tab, de laatste tab blijft.
+        # 9. Het venster Instellingen: eigen pagina, zes tabs (met Sneltoetsen), de titel volgt de tab, de laatste tab blijft.
         titles, opened = [], []
         serve.title_hook, serve.settings_hook = titles.append, opened.append
         outsider = browser.new_page()
@@ -718,7 +718,7 @@ with sync_playwright() as p:
         check("Instellingen: zonder sessie geen toegang", refused == 403, refused)
         page.goto(BASE + "/settings-window?tab=general")   # eerdere stappen lieten Integraties als laatste tab achter
         page.wait_for_function("document.title === 'Algemeen'", timeout=5000)
-        check("Instellingen: vijf tabs", page.get_by_role("tab").count() == 5, page.get_by_role("tab").count())
+        check("Instellingen: zes tabs, met Sneltoetsen", page.get_by_role("tab").count() == 6, page.get_by_role("tab").count())
         page.get_by_role("tab", name="Bestanden").click()
         page.wait_for_function("document.title === 'Bestanden'", timeout=5000)
         page.wait_for_timeout(300)
