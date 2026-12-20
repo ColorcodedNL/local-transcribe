@@ -230,10 +230,11 @@ def context(spoken, index, size=2):
     return " ".join(texts[max(0, index - size):index]), " ".join(texts[index + 1:index + 1 + size])
 
 
-def fill(version, spoken, ask, wanted=(), rules=(), progress=None, stop=None):
+def fill(version, spoken, ask, wanted=(), rules=(), progress=None, stop=None, each=None):
     """Vult de lege voorstellen van een taalversie (transcript.language_version) met vertalingen. `ask(prompt)` is
     het model; `wanted` de namenlijst; `rules` de correctielijst (vocabulary), daarna toegepast. Geeft
-    {"done", "notes": {index: [labels]}}. `stop()` waar: ophouden na het blok dat loopt."""
+    {"done", "notes": {index: [labels]}}. `stop()` waar: ophouden na het blok dat loopt. `each(segment, klaar)`
+    hoort elk blok voor (klaar False) en na het vertalen (klaar True), zodat het venster kan meekijken."""
     import vocabulary
     places = {(s.start, s.end): i for i, s in enumerate(spoken.segments)}
     todo = [i for i, s in enumerate(version.segments)
@@ -244,6 +245,8 @@ def fill(version, spoken, ask, wanted=(), rules=(), progress=None, stop=None):
             break
         segment = version.segments[i]
         at = places.get((segment.start, segment.end))
+        if each:
+            each(segment, False)
         before, after = context(spoken, at) if at is not None else ("", "")
         text, labels = translate_one(ask, segment.source_text, version.language, before, after, wanted)
         segment.words = tmodel.spread_words(text, segment.start, segment.end)
@@ -255,6 +258,8 @@ def fill(version, spoken, ask, wanted=(), rules=(), progress=None, stop=None):
         if labels:
             notes[i] = labels
         done += 1
+        if each:
+            each(segment, True)
         if progress:
             progress((count + 1) / len(todo))
     return {"done": done, "notes": notes}

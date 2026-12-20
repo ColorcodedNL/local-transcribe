@@ -127,9 +127,11 @@ with sync_playwright() as p:
               and ev("blocks[0].origin") == "spoken" and page.locator(".src.same").count() == 2)
         check("vertalen: links de gesproken tekst bij het voorstel", "Really?" in page.locator("#b1 .src").inner_text())
         check("teller: 1 voorstel over", "1 voorstel over" in page.locator("#count").inner_text())
-        check("tijdlijn: een spoor voor de vertaling boven het transcript, met een oog per spoor",
-              ev("laneTops().ver") == 20 and ev("laneTops().text") == 20 + 46 and page.locator("#labels .eye").count() == 2
-              and "Vertaling · NL" in page.locator("#labels").inner_text())
+        labels = page.locator("#labels").inner_text()
+        check("tijdlijn: NL gesproken en vertaald in één spoor, EN eronder, met een oog per spoor",
+              ev("laneTops().merged") == "nl" and ev("laneTops().ver") == 20 and ev("laneTops().text") == 20
+              and ev("laneTops().spk") == 20 + 2 * 46 and page.locator("#labels .eye").count() == 2
+              and "Vertaling · NL" in labels and "Transcript · EN" in labels and "Transcript · NL" not in labels, labels)
 
         # 2. Nakijken: V naar het voorstel, ⌘Enter keurt goed.
         ev("pick(0, false)")
@@ -143,6 +145,16 @@ with sync_playwright() as p:
         check("concept: goedgekeurd en de vertaling bewaard op deze Mac",
               "approved" not in seg and seg["origin"] == "translated" and seg["source_text"].startswith("Really?"), seg)
         check("Opslaan staat aan (de taalversie is gewijzigd)", not page.locator("#save").is_disabled())
+        # Eén klik op een schuin voorstel keurt het goed; een klik elders in de rij kiest alleen.
+        ev("undo()")
+        check("ongedaan maken: weer een voorstel", not ev("blocks[1].approved") and page.locator(".blk.prop").count() == 1)
+        page.click("#b1 .meta")
+        check("klik op de rij (niet de tekst): alleen gekozen", ev("picked") == 1 and not ev("blocks[1].approved"))
+        page.click("#b1 .txt")
+        check("klik op het voorstel: goedgekeurd", ev("blocks[1].approved") and page.locator(".blk.prop").count() == 0 and ev("picked") == 1)
+        page.keyboard.press("Meta+z" if sys.platform == "darwin" else "Control+z")
+        check("⌘Z zet een te snelle klik terug", not ev("blocks[1].approved"))
+        page.click("#b1 .txt")
 
         # 3. Tab: hetzelfde blok in het transcript, en terug.
         ev("pick(1, false)")
@@ -202,6 +214,38 @@ with sync_playwright() as p:
         page.keyboard.type("So when we got there the whole team had left.")
         page.keyboard.press("Enter")
         check("zelf getypt: origin typed, goedgekeurd", ev("blocks[0].origin") == "typed" and ev("blocks[0].approved") and page.locator(".blk.prop").count() == 1)
+        # De voortgang in de tellerregel en voorstellen die binnenkomen terwijl het model nog werkt.
+        ev("job = {language: vlang, applied: 0, total: 1}; jobStatus({state: 'download', fraction: 0.4, size: 1.2e9, total: 2.9e9})")
+        check("voortgang: downloaden in GB, met balk en Stop in de tellerregel",
+              "1,2 van 2,9 GB" in page.locator("#count").inner_text() and page.locator("#count .trbar").count() == 1
+              and page.locator("#count #trStop").is_visible())
+        ev("jobStatus({state: 'running', fraction: 0, filled: [], now: [blocks[2].start, blocks[2].end]})")
+        check("voortgang: het blok dat nu vertaald wordt, zegt dat",
+              "Vertalen… 0 van 1" in page.locator("#count").inner_text() and page.locator("#b2 .txt.trnow").count() == 1
+              and "wordt vertaald" in page.locator("#b2 .txt").get_attribute("data-empty"))
+        ev("jobStatus({state: 'running', fraction: 1, filled: [{start: blocks[2].start, end: blocks[2].end, text: 'No, and that was the start.'}], now: null})")
+        check("voortgang: het voorstel staat er meteen, schuin", "1 van 1" in page.locator("#count").inner_text()
+              and page.locator("#b2 .txt").inner_text() == "No, and that was the start." and page.locator("#b2.prop").count() == 1
+              and page.locator(".txt.trnow").count() == 0)
+        ev("job = null; updated(false)")
+        check("na afloop weer de teller", "voorstel over" in page.locator("#count").inner_text())
+        page.dblclick("#b2 .txt")
+        check("dubbelklik op een voorstel: bewerken (de eerste klik keurde al goed)",
+              ev("document.activeElement === $('b2')?.querySelector('.txt') && document.activeElement.isContentEditable"))
+        page.keyboard.press("Escape")
+        # De sleepgreep tussen video en tekst: breder slepen, onthouden, dubbelklik terug.
+        before = ev("$('right').getBoundingClientRect().width")
+        box = page.locator("#split").bounding_box()
+        page.mouse.move(box["x"] + 5, box["y"] + 200)
+        page.mouse.down()
+        page.mouse.move(box["x"] - 120, box["y"] + 200, steps=4)
+        page.mouse.up()
+        after = ev("$('right').getBoundingClientRect().width")
+        check("sleepgreep: het tekstpaneel wordt breder en dat wordt onthouden",
+              after > before + 100 and abs(ev("+localStorage.getItem('lt.refine.width.two')") - after) < 2, (before, after))
+        page.dblclick("#split")
+        check("sleepgreep: dubbelklik zet de breedte terug", abs(ev("$('right').getBoundingClientRect().width") - before) < 2
+              and ev("localStorage.getItem('lt.refine.width.two')") is None)
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
         page.goto(f"{BASE}/settings-window?tab=transcription")
         page.wait_for_selector("#trWithSel", timeout=8000)

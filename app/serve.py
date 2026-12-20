@@ -2751,17 +2751,26 @@ def start_download():
     def work_fn(translator):
         import translate_mlx
         translation.update(state="download")
-        translate_mlx.ensure_model(lambda f: translation.update(fraction=f))
+        translate_mlx.ensure_model(lambda f, size=0, total=0: translation.update(fraction=f, size=size, total=total))
     _translation_job(work_fn, kind="download")
 
 
 def start_translation(item, language):
     def work_fn(translator):
         ask = translator.asker()
-        translation.update(state="running")
+        translation.update(state="running", filled=[], now=None)
+        filled = []
+
+        def each(segment, ready):
+            # Het venster laat elk voorstel zien zodra het er is, en welk blok nu vertaald wordt.
+            if ready:
+                filled.append({"start": segment.start, "end": segment.end, "text": segment.display_text()})
+                translation.update(filled=list(filled), now=None)
+            else:
+                translation.update(now=[segment.start, segment.end])
         refine.translate_version(item, language, ask.ask, progress=lambda f: translation.update(fraction=f),
                                  stop=translation_stop.is_set, model=translator.model_title(),
-                                 revision=getattr(ask, "revision", ""))
+                                 revision=getattr(ask, "revision", ""), each=each)
     _translation_job(work_fn, kind="translate", item=item, language=language)
 
 

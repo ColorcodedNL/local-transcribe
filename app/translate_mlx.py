@@ -38,7 +38,8 @@ def downloaded():
 
 
 def ensure_model(progress=None):
-    """Haalt het model eenmalig binnen. `progress(fraction)` krijgt de voortgang (0 tot 1). Geeft het lokale pad."""
+    """Haalt het model eenmalig binnen. `progress(fraction, binnen, totaal)` krijgt de voortgang (0 tot 1, en de
+    bytes). Geeft het lokale pad."""
     from huggingface_hub import HfApi, constants, snapshot_download
     try:
         return snapshot_download(MODEL, revision=REVISION, local_files_only=True)
@@ -60,7 +61,7 @@ def ensure_model(progress=None):
             except OSError:
                 continue
             if total and progress:
-                progress(min(size / total, 0.99))
+                progress(min(size / total, 0.99), size, total)
 
     threading.Thread(target=watch, daemon=True).start()
     try:

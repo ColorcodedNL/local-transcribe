@@ -770,7 +770,7 @@ def discard_version(item, language):
             pass
 
 
-def translate_version(item, language, ask, progress=None, stop=None, model="", revision=""):
+def translate_version(item, language, ask, progress=None, stop=None, model="", revision="", each=None):
     """Vult de lege voorstellen met vertalingen van het model (translator.fill). Geeft {"done", "notes"}."""
     import translator
     found = load_version(item, language) or start_version(item, language)
@@ -784,7 +784,7 @@ def translate_version(item, language, ask, progress=None, stop=None, model="", r
         wanted = NAMES.names()
     except Exception:
         wanted = []
-    result = translator.fill(version, spoken, ask, wanted, rules, progress, stop)
+    result = translator.fill(version, spoken, ask, wanted, rules, progress, stop, each)
     if model:
         version.translation.update(model=model, **({"revision": revision} if revision else {}))
     notes = {int(k): v for k, v in (found.get("notes") or {}).items()}

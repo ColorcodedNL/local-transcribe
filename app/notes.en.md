@@ -9,11 +9,12 @@ Translating in Refine: a transcript of its own per language, with proposals from
 
 ## New
 - **+ Translation in Refine.** Pick a language and the app makes a version of the transcript in that language. What was already said in that language stays as it is; the rest gets a proposal from the language model. A bilingual clip becomes one complete Dutch and, if you want, one complete English transcript.
-- **Translation tab.** The spoken text on the left, the translation on the right. A proposal is slanted until you edit or approve it: double-click or Enter to edit, **⌘Enter** approves and moves to the next, **V** and **⇧V** walk the proposals, **Tab** goes to the same block in the transcript. Labels show where the spoken block changed later, where a name from the names list is missing and what the model did not translate.
-- **A track per version on the timeline**, with an eye in front to choose what is on screen. In the Transcript tab you choose at the top which language you see.
+- **Translation tab.** The spoken text on the left, the translation on the right. A proposal is slanted until you approve it: one click on the proposal approves it, double-click or Enter to edit first, **⌘Enter** approves and moves to the next, **V** and **⇧V** walk the proposals, **Tab** goes to the same block in the transcript. Labels show where the spoken block changed later, where a name from the names list is missing and what the model did not translate.
+- **A track per language on the timeline**: when you translate into a language that is also spoken, the spoken part and the translation share one track, the translation hatched until you approve it. An eye in front chooses what is on screen. Proposals appear one by one while the model works, with the progress above the list. In the Transcript tab you choose at the top which language you see.
 - **A file per language.** Save puts every language in a transcript of its own: next to the media `clip.transcript.en.json` and for Premiere `clip.premiere.en.json`, in Iconik a transcript per language.
 - **You choose the model when you turn it on.** Recommended is Qwen 3.5 4B (by Alibaba, Apache 2.0 license): it is downloaded once (3 GB) and then runs on your Mac, without the internet. You can also bring your own model: a local server such as LM Studio or Ollama, or Claude with an API key (the text then goes to Anthropic). Translating is off until you turn it on in Refine under **+ Translation**, and never runs at the same time as a transcription.
 - **Shorter** on a subtitle that is too fast: the language model proposes a shorter sentence. It only goes in when it fits and nothing was made up; ⌘Z puts it back. Make a very short block longer first.
+- **Make the text panel wider or narrower** by dragging the edge between the video and the text; Refine remembers the width, a double-click puts it back.
 - **Help › Keyboard Shortcuts…** (⌥⌘K) opens an overview of all shortcuts in Settings.
 
 ## Good to know
