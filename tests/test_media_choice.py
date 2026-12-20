@@ -129,5 +129,26 @@ iconik = FakeIconik([file("clip6.wav", "Projects"), file("clip6.wav", "Footage")
 path, problem = problem_of(lambda: transcribe.find_media_file(iconik, "a10", mount_override=str(mount_b), interactive=False))
 check("--mount: de kopie die daar staat", path == mount_b / "Footage" / "clip6.wav", problem or path)
 
+# Paden uit Iconik blijven binnen de opslag: ".." of een naam met een schuine streep telt niet, een "/" vooraan wel.
+outside = root / "buiten.mov"
+outside.write_bytes(b"x")
+(mount_a / "Footage" / "clip7.mov").write_bytes(b"x")
+iconik = FakeIconik([file("buiten.mov", "../")])
+_, problem = problem_of(lambda: transcribe.find_media_file(iconik, "a11", interactive=False))
+check("pad met ..: overgeslagen, nooit buiten de opslag gelezen",
+      isinstance(problem, transcribe.Problem) and getattr(problem, "skip", False) and ("buiten de opslag" in str(problem) or "outside the storage" in str(problem)), repr(problem))
+iconik = FakeIconik([file("../buiten.mov", "Footage"), file("clip7.mov", "Footage/../../")])
+_, problem = problem_of(lambda: transcribe.find_media_file(iconik, "a12", interactive=False))
+check("naam met / of .. verderop in de map: overgeslagen", isinstance(problem, transcribe.Problem) and getattr(problem, "skip", False), repr(problem))
+iconik = FakeIconik([file("buiten.mov", "../"), file("clip7.mov", "/Footage/./")])
+path, problem = problem_of(lambda: transcribe.find_media_file(iconik, "a13", interactive=False))
+check("een kopie met een slecht pad valt af, de goede (met / vooraan) blijft", path == mount_a / "Footage" / "clip7.mov", problem or path)
+check("relative_of: alleen delen binnen de opslag", transcribe.relative_of({"directory_path": "/a/./b/", "name": "c.mov"}) == Path("a/b/c.mov")
+      and transcribe.relative_of({"directory_path": "a/../..", "name": "c.mov"}) is None
+      and transcribe.relative_of({"directory_path": "a", "name": ".."}) is None)
+iconik = FakeIconik([file("clip6.wav", "../B/Footage")])
+_, problem = problem_of(lambda: transcribe.find_media_file(iconik, "a14", mount_override=str(mount_a), interactive=False))
+check("--mount: ook daar geen .. naar buiten", isinstance(problem, transcribe.Problem) and ("buiten de opslag" in str(problem) or "outside the storage" in str(problem)), repr(problem))
+
 print("ALLES OK" if not fails else f"{fails} FOUT")
 sys.exit(1 if fails else 0)

@@ -383,6 +383,17 @@ def set_mount(storage_id, folder, instance=None):
 
 
 
+def relative_of(item):
+    """Het pad van een bestand binnen zijn opslag, zoals Iconik het geeft: directory_path plus name. None als het
+    buiten de opslag zou wijzen (een ".."-deel, of een naam met een schuine streep): de app leest en schrijft
+    alleen binnen het mount point. Een "/" vooraan of losse "."-delen tellen niet mee."""
+    parts = [part for part in str(item.get("directory_path") or "").split("/") if part not in ("", ".")]
+    name = str(item.get("name") or "")
+    if ".." in parts or name in ("", ".", "..") or "/" in name or "\0" in name or any("\0" in part for part in parts):
+        return None
+    return Path(*parts, name)
+
+
 def find_media_file(iconik, asset_id, mount_override=None, ask_mount=False, interactive=True):
     """Zoekt het mediabestand van een asset op deze Mac.
 
@@ -399,9 +410,11 @@ def find_media_file(iconik, asset_id, mount_override=None, ask_mount=False, inte
             fail(L(f"Geen audio of video op dit asset ({', '.join(other)}).",
                    f"No audio or video on this asset ({', '.join(other)})."), skip=True)
         fail(L("Geen mediabestand op dit asset.", "No media file on this asset."), skip=True)
-
-    def relative_of(item):
-        return Path(item.get("directory_path", "")) / item["name"]
+    usable = [f for f in media if relative_of(f) is not None]
+    if not usable:
+        fail(L(f"Het pad dat Iconik voor het mediabestand geeft, wijst buiten de opslag: {media[0].get('directory_path', '')}/{media[0].get('name', '')}",
+               f"The path Iconik gives for the media file points outside the storage: {media[0].get('directory_path', '')}/{media[0].get('name', '')}"), skip=True)
+    media = usable
 
     if len(media) > 1:
         print(f"Let op: {len(media)} kopieën van het mediabestand, de eerste die op deze Mac te vinden is wordt gebruikt.")
