@@ -16,6 +16,9 @@ Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalm
 - **Het tekstpaneel breder of smaller maken** door de rand tussen video en tekst te verslepen; Refine onthoudt de breedte, dubbelklik zet hem terug.
 - **Help › Sneltoetsen…** (⌥⌘K) opent een overzicht van alle sneltoetsen in Instellingen.
 
+## Verbeterd
+- **Geen stukken tekst meer die stil wegvallen.** Whisper sluit een stuk van 30 seconden soms te vroeg af en slaat de rest dan over, vooral bij een andere taal of een zwaar accent. De app leest zo'n gat met geluid nu nog een keer en zet wat er gezegd wordt alsnog op zijn plek.
+
 ## Goed om te weten
 - Deze versie heeft een nieuw onderdeel voor het taalmodel (mlx-lm) en komt daarom als volledige update.
 - Vertalingen zijn voorstellen: kijk ze altijd na. Vooral vakjargon en losse korte zinnen gaan soms mis.

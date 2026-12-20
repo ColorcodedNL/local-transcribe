@@ -110,6 +110,29 @@ quiet = Engine({"segments": []})
 check("lus: zonder lus niets opnieuw, hetzelfde resultaat",
       filters.redo_loops(plain, samples, quiet, "model", "nl") is plain and not quiet.calls)
 
+# --- gaten: Whisper sloot een venster te vroeg af ---
+loud = np.zeros(RATE * 60, np.float32)
+loud[RATE * 10: RATE * 34] = 0.1 * np.sin(np.arange(RATE * 24) / 7.0)    # geluid van 10 tot 34 s
+cut = {"language": "nl", "segments": [seg("Een van de oudste meesters.", 0, 6.5), seg("Maar het moet nog in dat vat.", 34, 39)]}
+english = Engine({"language": "en", "segments": [seg("Over in here is where we age the barrels.", 0, 3),
+                                                  seg("The warehouse holds 24,000 barrels.", 3.2, 6.3)]})
+out = filters.fill_gaps(cut, loud, english, "model", "nl")
+check("gat: alleen het gat met geluid opnieuw (6,5 tot 34 s), het stille einde niet", english.calls == [(27.5, "nl")], english.calls)
+check("gat: de nieuwe zinnen op hun plek, tussen de buren", [s["text"].strip() for s in out["segments"]]
+      == ["Een van de oudste meesters.", "Over in here is where we age the barrels.", "The warehouse holds 24,000 barrels.",
+          "Maar het moet nog in dat vat."] and out["segments"][1]["start"] == 6.5 and out["segments"][1]["words"][0]["start"] == 6.5,
+      [(s["text"], s["start"]) for s in out["segments"]])
+silent = Engine({"segments": [seg("Bedankt voor het kijken.", 0, 2)]})
+check("gat: stilte gaat niet opnieuw door Whisper", filters.fill_gaps(cut, samples, silent, "model", "nl") is cut and not silent.calls)
+for name, answer in (("een verzinsel", [seg("Bedankt voor het kijken.", 0, 2)]), ("een lus", [seg("La la la.", 0, 20, 12.0)]),
+                     ("gegok (lage woordzekerheid)", [dict(seg("Iets heel vaags hier.", 0, 3), words=[dict(w, probability=0.2) for w in seg("Iets heel vaags hier.", 0, 3)["words"]])]),
+                     ("niets", [])):
+    engine = Engine({"segments": answer})
+    check(f"gat: {name} komt er niet in", filters.fill_gaps(cut, loud, engine, "model", "nl") is cut and engine.calls)
+short = {"language": "nl", "segments": [seg("Ja.", 0, 10), seg("Nee.", 13, 60)]}
+none = Engine({"segments": []})
+check("gat: korter dan 4 s, niets opnieuw", filters.fill_gaps(short, loud, none, "model", "nl") is short and not none.calls)
+
 # --- letters uit een ander schrift ---
 check("schrift: Chinees teken in een Nederlandse zin", filters.is_hallucination(seg("Twitter & Master rap很 Batman", 0, 2), None, "nl")
       == "letters uit een ander schrift")

@@ -146,6 +146,10 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
         result = filters.redo_loops(result, samples, engine, model_path, language)
     except Exception as error:   # dan het gewone resultaat; de filters hieronder doen wat ze kunnen
         print(f"Lus:     opnieuw lukte niet ({type(error).__name__}: {error})")
+    try:
+        result = filters.fill_gaps(result, samples, engine, model_path, language)
+    except Exception as error:   # dan zoals Whisper het las
+        print(f"Gat:     opnieuw lukte niet ({type(error).__name__}: {error})")
     if language and (not args.language or args.language == "auto"):
         # Een vast gekozen taal is een bewuste keuze: dan geen taal per zin.
         try:

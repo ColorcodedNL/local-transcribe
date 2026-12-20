@@ -151,6 +151,57 @@ def redo_loops(result, samples, engine, model, language):
     return dict(result, segments=out)
 
 
+# Een gat in de tekst: Whisper sluit een venster van 30 s soms te vroeg af en springt dan naar het volgende,
+# waardoor de rest van dat venster nooit gelezen wordt. Gemeten 20 december (reportage, Engelse man met zwaar
+# accent in een Nederlandse clip): het venster 3:20-3:50 stopte na 6,5 s; vanaf 3:26,5 opnieuw gaf het alle acht
+# zinnen foutloos, in elke opgegeven taal. Zo'n gat gaat daarom nog één keer door Whisper, vanaf het eind van de
+# zin ervoor. Een stil gat (onder GAP_MIN_LEVEL) slaan we over; wat terugkomt telt alleen als het echte tekst is.
+GAP_MIN = 4.0              # seconden zonder tekst
+GAP_MIN_LEVEL = 0.015      # gemiddelde luidheid (RMS); spraak in de meting 0,06 tot 0,18, stilte onder 0,005
+GAP_MIN_PROBABILITY = 0.5  # gemiddelde woordzekerheid van wat terugkomt
+
+
+def fill_gaps(result, samples, engine, model, language):
+    """Leest elk gat van GAP_MIN of langer waar wel geluid is nog één keer, los van de tekst ervoor. Wat erin
+    past en geen lus, verzinsel of gegok is, komt erbij. Geeft het resultaat terug (een nieuw dict als er iets
+    bijkwam)."""
+    import numpy as np
+    segments = sorted(result.get("segments") or [], key=lambda s: s["start"])
+    total = len(samples) / SAMPLE_RATE
+    edges = [0.0] + [s["end"] for s in segments]
+    starts = [s["start"] for s in segments] + [total]
+    added, tried, empty = [], 0, 0
+    for start, end in zip(edges, starts):
+        if end - start < GAP_MIN:
+            continue
+        piece = samples[int(start * SAMPLE_RATE): int(end * SAMPLE_RATE)]
+        if not len(piece) or float(np.sqrt(np.mean(np.square(piece, dtype=np.float64)))) < GAP_MIN_LEVEL:
+            continue
+        tried += 1
+        new = engine.transcribe(piece, model, language)
+        fresh = []
+        for segment in new.get("segments") or []:
+            words = [dict(w, start=w["start"] + start, end=w["end"] + start) for w in segment.get("words") or []]
+            segment = dict(segment, words=words, start=segment["start"] + start, end=segment["end"] + start)
+            if not (segment.get("text") or "").strip() or not words or segment["end"] > end + 0.5:
+                continue
+            if sum(w.get("probability", 0.0) for w in words) / len(words) < GAP_MIN_PROBABILITY:
+                continue
+            if is_hallucination(segment, None, new.get("language") or language or "nl"):
+                continue
+            fresh.append(segment)
+        if fresh and not is_loop(fresh):
+            print(f"Gat:     {start:7.2f}-{end:7.2f}s opnieuw, {len(fresh)} segmenten")
+            added.extend(fresh)
+        else:
+            empty += 1
+    if tried:
+        print(f"Gat:     {tried} gat(en) met geluid opnieuw gelezen, {tried - empty} met tekst")
+    if not added:
+        return result
+    return dict(result, segments=sorted(segments + added, key=lambda s: s["start"]))
+
+
 def drop_repeats(pieces):
     """Haalt herhalingslussen weg: dezelfde zin vier keer of vaker achter elkaar.
 

@@ -17,6 +17,9 @@ Translating in Refine: a transcript of its own per language, with proposals from
 - **Make the text panel wider or narrower** by dragging the edge between the video and the text; Refine remembers the width, a double-click puts it back.
 - **Help › Keyboard Shortcuts…** (⌥⌘K) opens an overview of all shortcuts in Settings.
 
+## Improved
+- **No more stretches of text that silently drop out.** Whisper sometimes closes a 30-second stretch too early and skips the rest of it, especially with another language or a heavy accent. The app now reads such a gap with sound once more and puts what was said in its place.
+
 ## Good to know
 - This version adds a part for the language model (mlx-lm), so it comes as a full update.
 - Translations are proposals: always check them. Jargon and short loose sentences in particular sometimes go wrong.
