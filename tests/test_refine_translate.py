@@ -415,12 +415,15 @@ with sync_playwright() as p:
         meldt("AI-suggesties", lambda: page.click("#sugBtn"))
         check("uitgezet: geen taalkeuze bij AI-suggesties, de knop heet Aanzetten",
               not page.locator("#trLangLine").is_visible() and page.locator("#trGo").inner_text() == "Aanzetten")
+        check("bij AI-suggesties: 9B is alleen zinvol als je ook vertaalt, niets over betere vertalingen",
+              "alleen zinvol als je ook vertaalt" in page.locator("#trQwen9").inner_text() and "nauwelijks beter dan 4B" in page.locator("#trQwen9Info").inner_text())
         if os.environ.get("SHOT3"):
             page.screenshot(path=os.environ["SHOT3"])
         page.click("#trCancel")
         check("uitgezet: annuleren laat het uit", not translator.enabled() and len(asked) == asked_before)
         meldt("+ Vertaling", lambda: ev("$('verAdd').onclick()"))
-        check("uitgezet: bij + Vertaling staat de taalkeuze er gewoon bij", page.locator("#trTitle").inner_text() == "Vertaling maken")
+        check("uitgezet: bij + Vertaling staat de taalkeuze er gewoon bij", page.locator("#trTitle").inner_text() == "Vertaling maken"
+              and "betere vertalingen" in page.locator("#trQwen9").inner_text())
         page.click("#trCancel")
         i = ev("blocks.findIndex(b => !b.sug && b.end - b.start > 1.0)")
         others = ev("blocks.filter(b => b.sug).length")

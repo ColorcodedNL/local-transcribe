@@ -537,8 +537,9 @@ const TEXT = {
     trOffHead: "Vertalen en inkorten staat uit", trOffTitle: "Taalmodel weer aanzetten",
     trOffIntro: (m, have) => "Je hebt het uitgezet in Instellingen. Kies een model om het weer aan te zetten. " + (have ? `${m} staat nog op deze Mac en hoeft niet opnieuw gedownload te worden.` : `${m} moet nog gedownload worden.`),
     trQwen: "Qwen 3.5 4B (aanbevolen)", trQwenInfo: (maker, gb, lic) => `Van ${maker} · ${String(gb).replace(".", ",")} GB download · licentie ${lic} · draait op deze Mac`,
+    trShort9: "Qwen 3.5 9B (alleen zinvol als je ook vertaalt)", trShort9Info: "Voor kortere ondertitels nauwelijks beter dan 4B · ",
     trQwen9: "Qwen 3.5 9B (betere vertalingen)", trQwen9Info: (gb, lic, mem) => `${String(gb).replace(".", ",")} GB download · bijna twee keer zo langzaam · licentie ${lic} · aangeraden vanaf ${mem} GB geheugen`,
-    trTight: (mac, mem) => `Deze Mac heeft ${mac} GB geheugen, minder dan de aangeraden ${mem} GB. Vertalen kan traag worden of mislukken, zeker met andere programma's open. Kies bij twijfel 4B.`,
+    trTight: (mac, mem) => `Deze Mac heeft ${mac} GB geheugen, minder dan de aangeraden ${mem} GB. Dat kan traag worden of mislukken, zeker met andere programma's open. Kies bij twijfel 4B.`,
     trOwn: "Eigen model", trOwnInfo: "Een model dat je al gebruikt.", trServer: "Lokale server (LM Studio, Ollama)", trUrlL: "Adres", trSmL: "Model",
     trClaude: "Claude (Anthropic API)", trCmL: "Model", trKeyL: "API-sleutel", trKeyKept: "staat in de sleutelhanger",
     trLeaves: "Met Claude gaat de tekst naar Anthropic: hij verlaat deze Mac.",
@@ -652,8 +653,9 @@ const TEXT = {
     trOffHead: "Translate and shorten is off", trOffTitle: "Turn the language model back on",
     trOffIntro: (m, have) => "You turned it off in Settings. Choose a model to turn it back on. " + (have ? `${m} is still on this Mac and does not need to be downloaded again.` : `${m} still has to be downloaded.`),
     trQwen: "Qwen 3.5 4B (recommended)", trQwenInfo: (maker, gb, lic) => `By ${maker} · ${gb} GB download · ${lic} license · runs on this Mac`,
+    trShort9: "Qwen 3.5 9B (only useful if you also translate)", trShort9Info: "Hardly better than 4B for shorter subtitles · ",
     trQwen9: "Qwen 3.5 9B (better translations)", trQwen9Info: (gb, lic, mem) => `${gb} GB download · almost twice as slow · ${lic} license · recommended from ${mem} GB of memory`,
-    trTight: (mac, mem) => `This Mac has ${mac} GB of memory, less than the recommended ${mem} GB. Translating can become slow or fail, especially with other apps open. When in doubt, choose 4B.`,
+    trTight: (mac, mem) => `This Mac has ${mac} GB of memory, less than the recommended ${mem} GB. It can become slow or fail, especially with other apps open. When in doubt, choose 4B.`,
     trOwn: "Bring your own model", trOwnInfo: "A model you already use.", trServer: "Local server (LM Studio, Ollama)", trUrlL: "Address", trSmL: "Model",
     trClaude: "Claude (Anthropic API)", trCmL: "Model", trKeyL: "API key", trKeyKept: "kept in the keychain",
     trLeaves: "With Claude the text goes to Anthropic: it leaves this Mac.",
@@ -2713,7 +2715,8 @@ async function freshTranslate() {
   try { const r = await fetch("/translate"); if (r.ok) D.translate = await r.json(); } catch (e) { /* dan wat het venster al wist */ }
   return D.translate.enabled;
 }
-async function openTranslate(then) {
+// short: het gaat om kortere ondertitels, dan zegt het venster niets over betere vertalingen.
+async function openTranslate(then, short) {
   if (busy || job || sugRun) return;
   await freshTranslate();
   if (busy || job || sugRun) return;
@@ -2736,7 +2739,8 @@ async function openTranslate(then) {
   $("trLangHead").textContent = T.trLangHead; $("trModelHead").textContent = off ? T.trOffHead : T.trModelHead;
   $("trSetupIntro").textContent = off ? T.trOffIntro(title, st.downloaded) : T.trSetupIntro;
   $("trQwen").textContent = T.trQwen; $("trQwenInfo").textContent = T.trQwenInfo(st.recommended.maker, st.recommended.size_gb, st.recommended.license);
-  $("trQwen9").textContent = T.trQwen9; $("trQwen9Info").textContent = T.trQwen9Info(st.larger.size_gb, st.larger.license, st.larger.memory_gb);
+  $("trQwen9").textContent = short ? T.trShort9 : T.trQwen9;
+  $("trQwen9Info").textContent = (short ? T.trShort9Info : "") + T.trQwen9Info(st.larger.size_gb, st.larger.license, st.larger.memory_gb);
   $("trTight").textContent = T.trTight(st.larger.mac_gb, st.larger.memory_gb);
   $("trOwn").textContent = T.trOwn; $("trOwnInfo").textContent = T.trOwnInfo; $("trServer").textContent = T.trServer;
   $("trUrlL").textContent = T.trUrlL; $("trSmL").textContent = T.trSmL; $("trClaude").textContent = T.trClaude; $("trCmL").textContent = T.trCmL;
@@ -3053,7 +3057,7 @@ async function askShorter(b) {
 }
 async function suggest() {
   if (busy || job || sugRun || mode !== "subtitles") return;
-  if (!await freshTranslate()) { openTranslate(suggest); return; }
+  if (!await freshTranslate()) { openTranslate(suggest, true); return; }
   if (busy || job || sugRun || mode !== "subtitles") return;
   if (saveTimer) await saveDraft();
   sugRun = {done: 0, total: 0, made: 0, stop: false, st: null}; updated(false, blocks[picked]);
@@ -3087,7 +3091,7 @@ async function suggest() {
 async function shorten(i) {
   if (busy || job || sugRun) return;
   const b = blocks[i]; if (!b || !b.chk) return;
-  if (!await freshTranslate()) { openTranslate(() => shorten(blocks.indexOf(b))); return; }
+  if (!await freshTranslate()) { openTranslate(() => shorten(blocks.indexOf(b)), true); return; }
   if (busy || job || sugRun) return;
   if (b.end - b.start <= 1.0) return flash(T.shortTooShort);   // te kort: dan ligt het aan de tijd, niet aan de tekst
   busy = true; flash(T.shortening);
