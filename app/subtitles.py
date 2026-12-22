@@ -23,6 +23,7 @@ import threading
 from functools import wraps
 from pathlib import Path
 
+import base
 import transcript as tmodel
 
 PRESETS = {
@@ -426,16 +427,18 @@ def import_layer(cue_list, transcript):
     spoken = sorted((w for segment in transcript.segments for w in _words(segment)), key=lambda w: w[1])
     names = {speaker.name.strip().lower(): speaker.id for speaker in transcript.speakers}
     fallback = transcript.speakers[0].id if transcript.speakers else "1"
+    said, blocks = base.Spans([(w[1], w[2]) for w in spoken]), base.Spans([(s.start, s.end) for s in transcript.segments])
     segments = []
     for cue in cue_list:
         low, high = cue["start"], max(cue["end"], cue["start"])
         speaker = names.get(cue["voice"].lower()) if cue["voice"] else None
         if speaker is None:
-            overlap = [(min(high, s.end) - max(low, s.start), -i, s.speaker) for i, s in enumerate(transcript.segments)]
+            overlap = [(min(high, s.end) - max(low, s.start), -i, s.speaker)
+                       for i, s in ((i, transcript.segments[i]) for i in blocks.touching(low, high))]
             best = max(overlap, default=None)
             speaker = best[2] if best and best[0] > 0 else fallback
         tokens = cue["text"].split()
-        near = [w for w in spoken if w[2] > low - 1000 and w[1] < high + 1000]
+        near = [spoken[n] for n in said.touching(low - 1000, high + 1000)]
         times = [None] * len(tokens)
         matcher = difflib.SequenceMatcher(None, [_plain(t) for t in tokens], [_plain(w[0]) for w in near], autojunk=False)
         for a, b, size in matcher.get_matching_blocks():

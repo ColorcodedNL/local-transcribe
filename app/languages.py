@@ -16,6 +16,8 @@ interview; het verschil zit in de hoeveelheid spraak. Daarom drie regels:
    anders de taal van de clip. (Met één kant genoeg trok één zekere zin een hele rij twijfelzinnen mee.)
 3. Heeft de nieuwe ronde voor een zin minder dan de helft van de woorden, dan blijft de oude zin staan.
 """
+import bisect
+
 from base import SAMPLE_RATE, print  # noqa: F401
 from filters import expected_languages, is_loop, split_sentences
 import names
@@ -71,11 +73,11 @@ def runs_of(chosen, clip_language):
 def place(sentences, words):
     """De nieuwe woorden per zin van een reeks, op het midden van elk woord. De grens tussen twee zinnen ligt
     halverwege de pauze ertussen. Geeft per zin de nieuwe woorden (een lege lijst: niets op die plek)."""
-    bounds = [(a["end"] + b["start"]) / 2 for a, b in zip(sentences, sentences[1:])]
+    bounds = sorted((a["end"] + b["start"]) / 2 for a, b in zip(sentences, sentences[1:]))
     placed = [[] for _ in sentences]
     for word in words:
         middle = (word["start"] + word["end"]) / 2
-        placed[sum(1 for bound in bounds if middle >= bound)].append(word)
+        placed[bisect.bisect_right(bounds, middle)].append(word)
     return placed
 
 

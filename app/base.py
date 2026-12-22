@@ -2,6 +2,7 @@
 
 Geen kennis van Iconik, audio of modellen; alle andere delen bouwen hierop.
 """
+import bisect
 import builtins
 import json
 import os
@@ -122,6 +123,22 @@ class NeedsFolder(Exception):
 
 class Problem(Exception):
     """Een fout die we de gebruiker in gewone woorden kunnen melden."""
+
+
+class Spans:
+    """Zoekt snel welke stukken (begin, eind) een tijdvak raken, zonder ze allemaal langs te lopen: op begin
+    gesorteerd, en niet verder terug dan het langste stuk. Geeft de nummers in de oude volgorde."""
+
+    def __init__(self, spans):
+        self._order = sorted(range(len(spans)), key=lambda n: spans[n][0])
+        self._starts = [spans[n][0] for n in self._order]
+        self._ends = [spans[n][1] for n in self._order]
+        self._longest = max((end - start for start, end in spans), default=0)
+
+    def touching(self, start, end):
+        first = bisect.bisect_left(self._starts, start - self._longest)
+        last = bisect.bisect_left(self._starts, end)
+        return sorted(self._order[k] for k in range(first, last) if self._ends[k] > start)
 
 
 def fail(message, skip=False, local=False, place=False):

@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import numpy as np
 
-from base import SAMPLE_RATE, SUPPORT_DIR, print  # noqa: F401
+from base import SAMPLE_RATE, SUPPORT_DIR, Spans, print  # noqa: F401
 from audio import MIC_MIN_MARGIN_DB  # noqa: F401
 
 
@@ -86,10 +86,23 @@ def diarize(samples, token, num_speakers):
     return [(turn.start, turn.end, speaker) for turn, speaker in diarization]
 
 
+_turns = (None, 0, None)   # de laatst gebruikte beurten met hun index: een opdracht vraagt duizenden keren dezelfde
+
+
+def _touching(start, end, turns):
+    """De beurten die dit tijdvak raken, in hun eigen volgorde."""
+    global _turns
+    known, count, index = _turns
+    if known is not turns or count != len(turns):
+        index = Spans([turn[:2] for turn in turns])
+        _turns = (turns, len(turns), index)
+    return [turns[n] for n in index.touching(start, end)]
+
+
 def speaker_at(start, end, turns):
     """De spreker met de meeste overlap, anders de dichtstbijzijnde beurt."""
     best, best_overlap = None, 0.0
-    for turn_start, turn_end, speaker in turns:
+    for turn_start, turn_end, speaker in _touching(start, end, turns):
         overlap = min(end, turn_end) - max(start, turn_start)
         if overlap > best_overlap:
             best, best_overlap = speaker, overlap
@@ -224,5 +237,5 @@ def speech_share(start, end, turns):
     """Welk deel van dit tijdvak volgens het sprekermodel spraak is (0 tot 1)."""
     if end <= start:
         return 0.0
-    overlap = sum(max(0.0, min(end, t_end) - max(start, t_start)) for t_start, t_end, _ in turns)
+    overlap = sum(max(0.0, min(end, t_end) - max(start, t_start)) for t_start, t_end, _ in _touching(start, end, turns))
     return min(overlap / (end - start), 1.0)
