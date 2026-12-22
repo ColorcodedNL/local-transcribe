@@ -167,7 +167,6 @@ Where a vulnerability matters for this app, most relevant first:
 3. **Local web server** (`app/serve.py`, bottle through pywebview): listens on 127.0.0.1 only and checks the Host header against DNS rebinding. Every route except the OAuth callback and the keyed link from Iconik needs a session: a cookie only the app's own window receives at start, or the listener key for the app itself. Routes that change something are POST only and need a header a foreign page cannot send.
 4. **Updates**: signed with Ed25519 (pynacl), see `docs/RELEASING.md`.
 5. **Model loading**: torch, safetensors, pyyaml; for translating also mlx-lm, transformers and tokenizers (the tokenizer and chat template of the pinned Qwen revision).
-6. **Your own model for translating** (optional): text goes to a local server that someone enters (LM Studio, Ollama) or to the Anthropic API with a key from the keychain. Off unless chosen in Refine.
 
 Vulnerabilities in distributed training, CUDA, server use of torch, lightning or optuna, and Windows or Linux only issues do not apply.
 

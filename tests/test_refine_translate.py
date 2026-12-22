@@ -101,6 +101,19 @@ with sync_playwright() as p:
         page.goto(f"{BASE}/refine?item={quote(A1)}")
         page.wait_for_function("D && blocks.length === 3", timeout=15000)
 
+        # 0. Een eigen model (server, Claude) is nog niet te kiezen; de rest van deze test zet het wel aan.
+        page.click("#verAdd")
+        check("+ Vertaling: alleen de twee modellen op deze Mac, geen eigen model",
+              page.locator('input[name="trWith"]:visible').count() == 2 and not page.locator("#trOwnLine").is_visible()
+              and not page.locator("#trOwnBox").is_visible() and "Claude" not in page.locator("#trBox").inner_text())
+        for which in ("server", "claude"):
+            got = page.evaluate("w => Promise.all(['/translate/setup', '/translate/test'].map(u => call(u, {with: w, server_model: 'x', key: 'x'}).then(() => 'gelukt', e => e.message)))", which)
+            check(f"{which}: de app weigert hem ook buiten het venster om", got == ["Dit model is niet te kiezen."] * 2
+                  and not translator.enabled() and not translator.claude_key(), got)
+        offered, translator.OFFERED = translator.OFFERED, ("qwen", "qwen9", "server", "claude")
+        page.reload()
+        page.wait_for_function("D && blocks.length === 3", timeout=15000)
+
         # 1. Nog geen vertaling: + Vertaling staat er, de tab niet.
         check("start: + Vertaling, geen Vertaling-tab", page.locator("#verAdd").is_visible() and not page.locator("#modeV").is_visible())
         page.click("#verAdd")
@@ -436,6 +449,15 @@ with sync_playwright() as p:
         check("Instellingen: zeven tabs passen op de kleinste breedte", page.evaluate(
             "document.documentElement.scrollWidth <= 640 && [...document.querySelectorAll('nav button')].every(b => b.getBoundingClientRect().right <= 640 && b.scrollWidth <= b.clientWidth + 1)"))
         page.set_viewport_size({"width": 820, "height": 600})
+        everything, translator.OFFERED = translator.OFFERED, offered
+        page.reload()
+        page.wait_for_selector("#trWithSel", timeout=8000)
+        check("Instellingen: alleen 4B en 9B te kiezen; een bewaarde server telt als 4B, zonder velden",
+              page.locator("#trWithSel option").count() == 2 and page.locator("#trWithSel").input_value() == "qwen"
+              and page.locator("#f-refine-translate_server").count() == 0 and page.locator("#trTest").count() == 0)
+        translator.OFFERED = everything
+        page.reload()
+        page.wait_for_selector("#trWithSel", timeout=8000)
         check("Instellingen: vertalen aan, model eigen server met de velden",
               page.locator("#trWithSel").input_value() == "server" and page.locator("#f-refine-translate_server_model").input_value() == "proefmodel")
         panel = page.locator("[data-panel=translate]")

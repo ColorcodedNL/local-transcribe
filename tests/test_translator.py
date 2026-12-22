@@ -40,6 +40,13 @@ def check(name, cond, detail=""):
 check("staat standaard uit, met Qwen als standaardkeuze", settings.get("refine.translate") is False
       and settings.get("refine.translate_with") == "qwen")
 check("vier keuzes: Qwen 4B en 9B, een eigen server, Claude", settings.SCHEMA["refine.translate_with"].choices == ("qwen", "qwen9", "server", "claude"))
+check("te kiezen zijn alleen de twee modellen op deze Mac", translator.OFFERED == ("qwen", "qwen9"))
+for _own in ("server", "claude"):
+    settings.put("refine.translate_with", _own)
+    check(f"{_own} van een eerdere versie bewaard: dan het aanbevolen model, de tekst blijft op de Mac",
+          translator.choice() == "qwen" and isinstance(translator.asker(), translate_mlx.Asker) and not translator.leaves_mac())
+settings.put("refine.translate_with", "qwen")
+translator.OFFERED = ("qwen", "qwen9", "server", "claude")   # de rest van deze test: ook wat nog niet te kiezen is
 check("alleen Claude laat de tekst de Mac verlaten", not translator.leaves_mac())
 settings.put("refine.translate_with", "claude")
 check("Claude: de tekst verlaat de Mac", translator.leaves_mac())

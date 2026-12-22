@@ -361,7 +361,7 @@ body.two #right { width: clamp(380px, 58%, 760px); }
       <label class="opt"><input type="radio" name="trWith" value="qwen"><span><span id="trQwen"></span><small id="trQwenInfo"></small></span></label>
       <label class="opt"><input type="radio" name="trWith" value="qwen9"><span><span id="trQwen9"></span><small id="trQwen9Info"></small></span></label>
       <div class="warnline sub" id="trTight" hidden></div>
-      <label class="opt"><input type="radio" name="trWith" value="own"><span><span id="trOwn"></span><small id="trOwnInfo"></small></span></label>
+      <label class="opt" id="trOwnLine"><input type="radio" name="trWith" value="own"><span><span id="trOwn"></span><small id="trOwnInfo"></small></span></label>
       <div class="sub" id="trOwnBox">
         <label class="opt" style="margin:0"><input type="radio" name="trOwnKind" value="server"><span id="trServer"></span></label>
         <div class="sub" id="trServerBox" style="margin-left:24px">
@@ -2743,6 +2743,7 @@ const trCodes = () => trDirPair && picked_("trDir") === "both" ? trDirPair : [$(
 function trUi() {
   const setup = !D.translate.enabled, w = trWith();
   $("trLangLine").hidden = !!trFor || (!!trDirPair && picked_("trDir") === "both");
+  $("trOwnLine").hidden = !D.translate.choices.includes("server");   // translator.OFFERED
   $("trOwnBox").hidden = picked_("trWith") !== "own";
   $("trServerBox").hidden = w !== "server"; $("trClaudeBox").hidden = w !== "claude";
   $("trTest").hidden = !setup || onMac(w);

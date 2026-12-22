@@ -2695,7 +2695,7 @@ translation_lock = threading.Lock()
 def translation_state():
     import translate_mlx
     which = translator.choice()
-    return {"enabled": translator.enabled(), "with": which, "leaves_mac": translator.leaves_mac(),
+    return {"enabled": translator.enabled(), "with": which, "choices": list(translator.OFFERED), "leaves_mac": translator.leaves_mac(),
             "model": translator.model_title(), "recommended": translate_mlx.describe("qwen"),
             "larger": translate_mlx.describe("qwen9"),
             "downloaded": which not in translate_mlx.LOCAL or translate_mlx.downloaded(which),
@@ -2789,11 +2789,17 @@ def _translate_state(h, r):
     return h.reply_json(translation_state())
 
 
+def _not_offered():
+    return {"ok": False, "error": transcribe.L("Dit model is niet te kiezen.", "This model is not available.")}
+
+
 @route("/translate/setup", protected=True, errors="json")
 def _translate_setup(h, r):
     """Aanzetten met de modelkeuze (het venster bij de eerste + Vertaling of in Instellingen)."""
     data = json_body(r) or {}
-    which = data.get("with") if data.get("with") in setting.SCHEMA["refine.translate_with"].choices else "qwen"
+    which = data.get("with") or "qwen"
+    if which not in translator.OFFERED:
+        return h.reply_json(_not_offered())
     changes = {"refine.translate": True, "refine.translate_with": which}
     if which == "server":
         changes["refine.translate_server"] = str(data.get("server") or "").strip()
@@ -2823,6 +2829,8 @@ def _translate_setup(h, r):
 def _translate_test(h, r):
     """Test-knop bij een eigen model: één korte vraag."""
     data = json_body(r) or {}
+    if data.get("with") not in translator.OFFERED:
+        return h.reply_json(_not_offered())
     try:
         if data.get("with") == "claude":
             ask = translator.ClaudeAsker(str(data.get("key") or "") or translator.claude_key(),

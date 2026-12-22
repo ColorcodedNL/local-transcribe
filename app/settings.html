@@ -505,7 +505,7 @@ function drawTranslate() {
   if (!st.enabled) return group(T.trTitle, [row(esc(T.trState), esc(T.trOff), `<span class="state">${esc(T.short.uit)}</span>`)], T.trSub);
   const job = st.job || {}, downloading = job.kind === "download" && ["loading", "download"].includes(job.state);
   const pick = ui.trPick, chosen = pick || st.with, local = {qwen: st.recommended, qwen9: st.larger}[chosen];
-  const opts = ["qwen", "qwen9", "server", "claude"].map(k => `<option value="${k}" ${k === chosen ? "selected" : ""}>${esc(T.trWith[k])}</option>`).join("");
+  const opts = st.choices.map(k => `<option value="${k}" ${k === chosen ? "selected" : ""}>${esc(T.trWith[k])}</option>`).join("");
   const help = pick ? T.trPickHelp(T.trWith[st.with]) : local ? (downloading ? T.trDownloading(job.fraction || 0) : T.trQwenState(st.downloaded, local.size_gb)) : "";
   const warn = [chosen === "qwen9" && st.larger.tight ? T.trTight(st.larger.mac_gb, st.larger.memory_gb) : "", chosen === "claude" ? T.trLeaves : "",
     !pick && chosen === "server" && !st.server_model ? T.trNeedModel : "", ui.trError].filter(Boolean).map(t => `<div class="err">${esc(t)}</div>`).join("");

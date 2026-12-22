@@ -7,6 +7,10 @@ Welk model (Instellingen › Refine, refine.translate_with):
   claude  een eigen model in de cloud (Claude van Anthropic), met een API-sleutel in de sleutelhanger; de tekst
           verlaat dan de Mac, en het venster zegt dat
 
+Alleen wat in OFFERED staat is te kiezen. server en claude staan er nog niet in: ze zijn niet met een echte server
+of sleutel getest. Voor Claude moet eerst ClaudeAsker aangepast worden: de nieuwe modellen weigeren temperature, en
+ze denken eerst na, dus max_tokens moet ruimer.
+
 Vertalen en inkorten staan standaard uit (refine.translate): aanzetten is een bewuste stap, met de modelkeuze.
 
 Wat uit de proeven van december 2026 kwam (vertalen/voorstel.md in de projectbestanden):
@@ -35,8 +39,7 @@ for _setting in (
        "Proposals for translations and shorter subtitles in Refine, made by a language model. Turning it on asks "
        "which model first."), advanced=True),
     S("refine.translate_with", "choice", "qwen", ("Model", "Model"),
-      ("Qwen 3.5 4B (aanbevolen) of 9B op deze Mac, een eigen model op een lokale server, of Claude in de cloud.",
-       "Qwen 3.5 4B (recommended) or 9B on this Mac, your own model on a local server, or Claude in the cloud."),
+      ("Qwen 3.5 4B (aanbevolen) of 9B, allebei op deze Mac.", "Qwen 3.5 4B (recommended) or 9B, both on this Mac."),
       choices=("qwen", "qwen9", "server", "claude"), advanced=True),
     S("refine.translate_server", "text", "http://localhost:1234", ("Adres van de server", "Server address"),
       ("LM Studio: http://localhost:1234, Ollama: http://localhost:11434.", "LM Studio: http://localhost:1234, Ollama: http://localhost:11434."),
@@ -50,6 +53,7 @@ for _setting in (
     settings.register(_setting)
 del S
 
+OFFERED = ("qwen", "qwen9")   # wat te kiezen is; zie de uitleg bovenaan
 KEY_INSTANCE = "app-000000"   # de app zelf, geen koppeling: de sleutel voor Claude staat onder app-000000:claude
 KEY_NAME = "claude"
 CLAUDE_URL = "https://api.anthropic.com/v1/messages"
@@ -73,7 +77,9 @@ def enabled():
 
 
 def choice():
-    return settings.get("refine.translate_with")
+    """Het gekozen model; een bewaarde keuze die niet (meer) te kiezen is, telt als het aanbevolen model."""
+    which = settings.get("refine.translate_with")
+    return which if which in OFFERED else "qwen"
 
 
 def leaves_mac():
