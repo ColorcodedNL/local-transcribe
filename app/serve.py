@@ -3602,7 +3602,7 @@ def worker():
                     result={"segments": result["segments"], "speakers": result["speakers"],
                             **({"written_only": True} if result.get("written_only") else {})})
         except transcribe.Stopped:
-            job.set(status="afgebroken", message=transcribe.L("Gestopt, er is niets weggeschreven.", "Stopped, nothing was written."))
+            job.set(status="gestopt", message=transcribe.L("Gestopt, er is niets weggeschreven.", "Stopped, nothing was written."))
             print("Opdracht gestopt.")
         except transcribe.AskProxy as ask:
             job.set(status=ASK_PROXY, message=str(ask), proxy=ask.offer)
@@ -3630,7 +3630,7 @@ def worker():
         if job.status == "klaar":
             auto_subtitles(job)
             export_transcript(job.item)
-        if job.path and job.status in ("fout", "overgeslagen", "afgebroken"):
+        if job.path and job.status in ("fout", "overgeslagen", "gestopt"):
             local_files.skip(job.path)   # een gevolgde map probeert dit bestand pas weer als het verandert
         job.set(finished=datetime.now())
         save_jobs()

@@ -136,11 +136,11 @@ check("stop: een wachtende opdracht heeft geen Stop", serve.stop_job(job_of("A2"
 slow[0] = False
 start = time.monotonic()
 check("stop: aangenomen", serve.stop_job(job_of("A1").n) == {"ok": True})
-wait(lambda: job_of("A1").status == "afgebroken")
+wait(lambda: job_of("A1").status == "gestopt")
 check("stop: binnen een seconde klaar", time.monotonic() - start < 1, time.monotonic() - start)
 settled()
 first = job_of("A1")
-check("stop: status en melding", (first.status, first.message) == ("afgebroken", "Gestopt, er is niets weggeschreven."), (first.status, first.message))
+check("stop: status en melding", (first.status, first.message) == ("gestopt", "Gestopt, er is niets weggeschreven."), (first.status, first.message))
 check("stop: geen transcript in Iconik en ook niet op deze Mac", "A1" not in written and not list(tmp.glob("transcripts/**/A1*")))
 check("stop: de volgende gaat door", job_of("A2").status == "klaar" and "A2" in written, (job_of("A2").status, job_of("A2").message))
 check("stop: de rij toont geen stoppen… meer", not first.stopping)
@@ -164,7 +164,7 @@ time.sleep(0.2)
 start = time.monotonic()
 serve.stop_job(job_of("B1").n)
 settled()
-check("lezen: stopt meteen, ook als de schijf niets geeft", job_of("B1").status == "afgebroken" and time.monotonic() - start < 2,
+check("lezen: stopt meteen, ook als de schijf niets geeft", job_of("B1").status == "gestopt" and time.monotonic() - start < 2,
       (job_of("B1").status, job_of("B1").message, time.monotonic() - start))
 
 # --- Stop vlak voordat ffmpeg start ---
@@ -221,7 +221,7 @@ check("vooruit lezen: loopt nog", reading.wait(5) and job_of("D1").status == "kl
 start = time.monotonic()
 serve.stop_job(job_of("D2").n)
 settled()
-check("vooruit lezen: Stop beëindigt ook dat", job_of("D2").status == "afgebroken" and time.monotonic() - start < 2,
+check("vooruit lezen: Stop beëindigt ook dat", job_of("D2").status == "gestopt" and time.monotonic() - start < 2,
       (job_of("D2").status, time.monotonic() - start))
 transcribe.load_audio_tracks = real_load
 serve.start_prefetch = lambda: None
@@ -235,7 +235,7 @@ begun.wait(10)
 serve.stop_job(job_of("E1").n)
 settled()
 check("rij in Iconik: teruggemeld, zodat hij daar niet op bezig blijft staan",
-      reported == [("E1", "afgebroken", "Gestopt, er is niets weggeschreven.")], reported)
+      reported == [("E1", "gestopt", "Gestopt, er is niets weggeschreven.")], reported)
 
 print("\nALLES OK" if not fails else f"\n{fails} FOUT")
 sys.exit(1 if fails else 0)

@@ -135,8 +135,18 @@ with sync_playwright() as p:
               and not page.locator("#subMore").is_visible())
         check("start: één baan op de tijdlijn", ev("laneTops().sub") is None and ev("laneTops().text") == 20)
         check("start: de knoppen van de tijdlijn heten zoals altijd",
-              page.locator("#mergeBtn").inner_text().startswith("Samenvoegen") and page.locator("#splitBtn").inner_text().startswith("Splitsen"),
-              page.locator("#mergeBtn").inner_text())
+              [page.locator(f"#{b}").get_attribute("aria-label") for b in ("splitBtn", "mergeBtn", "newBtn")] == ["Splitsen", "Samenvoegen", "Nieuw blok"])
+        check("start: die knoppen zijn symbolen, zonder tekst", all(page.locator(f"#{b} svg").count() == 1 and page.locator(f"#{b}").inner_text().strip() == ""
+              for b in ("splitBtn", "mergeBtn", "newBtn")))
+        tip = page.locator("#tip")
+        page.hover("#mergeBtn")
+        tip.wait_for(timeout=3000)
+        box, under = tip.bounding_box(), page.locator("#mergeBtn").bounding_box()
+        check("symbool: bij hover de naam en de sneltoets, boven de knop", (tip.locator("b").inner_text(), tip.locator("kbd").inner_text()) == ("Samenvoegen", "M")
+              and box["y"] + box["height"] <= under["y"] and box["x"] >= 0, (tip.inner_text(), box, under))
+        page.hover("#title")
+        tip.wait_for(state="hidden", timeout=3000)
+        check("symbool: de uitleg gaat weg met de muis", True)
 
         # 1b. Pijltjes: één frame, met Shift een seconde, altijd op een framegrens.
         ev("seek(2.013)")
@@ -260,13 +270,12 @@ with sync_playwright() as p:
             page.set_viewport_size({"width": width, "height": 700})
             fits = ev(f"(() => {{ const t = {tools}, r = t.getBoundingClientRect(); return [t.scrollWidth <= t.clientWidth + 1, "
                       f"[...t.children].filter(c => c.offsetParent).every(c => c.getBoundingClientRect().right <= r.right + 1), "
-                      f"['splitBtn', 'mergeBtn', 'newBtn'].every(id => document.getElementById(id).offsetWidth > 30)]; }})()")
+                      f"['splitBtn', 'mergeBtn', 'newBtn'].every(id => document.getElementById(id).offsetWidth >= 30)]; }})()")
             check(f"werkbalk tijdlijn op {width} breed: past, niets erbuiten, de drie knoppen zichtbaar", fits == [True, True, True], fits)
-        check("werkbalk smal: lettertjes en labels weg", ev("getComputedStyle(document.querySelector('#splitBtn kbd')).display") == "none"
-              and ev("getComputedStyle(document.getElementById('hearLabel')).display") == "none")
-        check("werkbalk smal: sneltoets en wat je hoort in de tooltip", ev("document.getElementById('splitBtn').title") == "Splitsen (S)"
+        check("werkbalk smal: de labels weg", ev("getComputedStyle(document.getElementById('hearLabel')).display") == "none")
+        check("werkbalk smal: sneltoets en wat je hoort in de tooltip", ev("[...Object.values(document.getElementById('splitBtn').dataset)]")[:2] == ["Splitsen", "S"]
               and ev("document.getElementById('hear').title") == ev("document.getElementById('hear').textContent") != "",
-              [ev("document.getElementById('splitBtn').title"), ev("document.getElementById('hear').title")])
+              [ev("document.getElementById('splitBtn').dataset.tip"), ev("document.getElementById('hear').title")])
         # Tot de kleinste maat van het venster (640) loopt geen balk buiten zichzelf.
         for width in (980, 820, 700, 640):
             page.set_viewport_size({"width": width, "height": 600})
@@ -322,13 +331,16 @@ with sync_playwright() as p:
               ev("document.getElementById('right').offsetWidth"))
         page.set_viewport_size({"width": 1280, "height": 860})
         check("afspeelbalk breed: de sneltoetsen staan er", ev("getComputedStyle(document.getElementById('keys')).display") != "none")
-        check("werkbalk breed: lettertjes en labels staan er", ev("getComputedStyle(document.querySelector('#splitBtn kbd')).display") != "none"
-              and ev("getComputedStyle(document.getElementById('hearLabel')).display") != "none")
+        check("werkbalk breed: de labels staan er", ev("getComputedStyle(document.getElementById('hearLabel')).display") != "none")
 
         # 4. Instellingen: een andere regel verandert de waarschuwingen, niet de verdeling en niet het bestand.
         before_file = srt.read_text(encoding="utf-8")
         page.click("#rulesBtn")
         check("instellingen: hetzelfde formulier, nu onder de knop", page.locator("#rules #ex_cps").is_visible())
+        page.hover("#fitBtn")
+        tip.wait_for(timeout=3000)
+        check("symbool: Inpassen zegt wat het doet, binnen het venster", tip.inner_text().startswith("Inpassen") and "met de hand" in tip.inner_text()
+              and tip.bounding_box()["x"] + tip.bounding_box()["width"] <= 1280, tip.inner_text())
         warned = ev("blocks.filter(b => b.chk.level).length")
         page.fill("#ex_cps", "8")
         page.wait_for_function("R.cps === 8")

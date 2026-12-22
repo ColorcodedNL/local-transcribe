@@ -9,7 +9,7 @@ formaatversie; een bestand zonder versie (tot stap 4) had alleen asset_id en wor
 enige Iconik.
 
 De lijst blijft bewaard tot de gebruiker hem zelf opruimt. Wat bij een herstart nog liep of wachtte, komt terug als
-"afgebroken": de opdracht wordt niet hervat. Opdrachten uit de rij in Iconik komen vanzelf terug, want die staan
+"afgebroken": de opdracht wordt niet hervat (een klik op Stop is "gestopt"). Opdrachten uit de rij in Iconik komen vanzelf terug, want die staan
 daar nog. Een gepauzeerde opdracht (de gevolgde map van zijn groep staat op pauze) blijft gepauzeerd tot
 Hervat.
 """

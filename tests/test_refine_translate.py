@@ -381,7 +381,9 @@ with sync_playwright() as p:
         page.wait_for_selector("#sugBtn", timeout=4000)
         first = ev("blocks[0].start")
         check("AI-suggesties: knop in de tellerbalk bij te snelle ondertitels, vóór Volgende",
-              page.locator("#sugBtn").inner_text() == "AI-suggesties" and ev("document.getElementById('sugBtn').nextElementSibling.id") == "warnNext")
+              page.locator("#sugBtn svg").count() == 1 and page.locator("#sugBtn").inner_text().strip() == "" and page.locator("#sugBtn").get_attribute("aria-label") == "AI-suggesties" and ev("document.getElementById('sugBtn').nextElementSibling.id") == "warnNext")
+        check("AI-suggesties: rechts in de balk, en die wordt er niet hoger van", ev("(() => { const c = document.getElementById('count').getBoundingClientRect(),"
+              " n = document.getElementById('warnNext').getBoundingClientRect(); return c.right - n.right < 14 && c.height < 36; })()"))
         page.click("#sugBtn")
         page.wait_for_function("sugRun === null && blocks.some(b => b.sug)", timeout=8000)
         check("AI-suggesties: eerst eerder beginnen in de stilte ervoor (hooguit 1 s)", abs(ev("blocks[0].start") - max(0, first - 1.0)) < 0.01, ev("blocks[0].start"))
