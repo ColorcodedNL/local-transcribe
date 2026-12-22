@@ -272,7 +272,7 @@ with sync_playwright() as p:
                       f"[...t.children].filter(c => c.offsetParent).every(c => c.getBoundingClientRect().right <= r.right + 1), "
                       f"['splitBtn', 'mergeBtn', 'newBtn'].every(id => document.getElementById(id).offsetWidth >= 30)]; }})()")
             check(f"werkbalk tijdlijn op {width} breed: past, niets erbuiten, de drie knoppen zichtbaar", fits == [True, True, True], fits)
-        check("werkbalk smal: de labels weg", ev("getComputedStyle(document.getElementById('hearLabel')).display") == "none")
+        check("werkbalk smal: het streepje weg", ev("getComputedStyle(document.getElementById('toolSep')).display") == "none")
         check("werkbalk smal: sneltoets en wat je hoort in de tooltip", ev("[...Object.values(document.getElementById('splitBtn').dataset)]")[:2] == ["Splitsen", "S"]
               and ev("document.getElementById('hear').title") == ev("document.getElementById('hear').textContent") != "",
               [ev("document.getElementById('splitBtn').dataset.tip"), ev("document.getElementById('hear').title")])
@@ -331,7 +331,16 @@ with sync_playwright() as p:
               ev("document.getElementById('right').offsetWidth"))
         page.set_viewport_size({"width": 1280, "height": 860})
         check("afspeelbalk breed: de sneltoetsen staan er", ev("getComputedStyle(document.getElementById('keys')).display") != "none")
-        check("werkbalk breed: de labels staan er", ev("getComputedStyle(document.getElementById('hearLabel')).display") != "none")
+        check("werkbalk breed: het streepje staat er", ev("getComputedStyle(document.getElementById('toolSep')).display") != "none")
+        zoomed = ev("+document.getElementById('zoom').value")
+        page.click("#zoomIn")
+        step = ev("+document.getElementById('zoom').value")
+        page.click("#zoomOut")
+        check("zoom: de vergrootglazen doen hetzelfde als + en -", step == min(1000, zoomed + 100) and ev("+document.getElementById('zoom').value") == step - 100,
+              (zoomed, step))
+        check("je hoort: een koptelefoon met een naam", page.locator("#hearLabel svg").count() == 1 and page.locator("#hearLabel").get_attribute("aria-label") == "Je hoort")
+        check("Bewaren: de diskette naast het woord", page.locator("#writeBtn svg").count() == 1 and page.locator("#writeBtn").inner_text().strip() == ev("T.write"),
+              page.locator("#writeBtn").inner_text())
 
         # 4. Instellingen: een andere regel verandert de waarschuwingen, niet de verdeling en niet het bestand.
         before_file = srt.read_text(encoding="utf-8")

@@ -67,18 +67,20 @@ header h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015e
 #lower { flex: none; margin: 12px 18px 0; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; display: flex; flex-direction: column; }
 #tools { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); container-type: inline-size; overflow: hidden; }
 #tools input[type=range] { width: 140px; }
-/* Smal venster: de knoppen blijven, de rest wijkt (eerst de lettertjes en "Zoom", dan "Je hoort:"); wat je hoort en de
+/* Smal venster: de knoppen blijven, de rest wijkt (het streepje en de kortere schuif); wat je hoort en de
    stand van de golfvormen krijgen een beletselteken en staan volledig in de tooltip. */
 #tools > * { flex-shrink: 0; }
 #tools > .grow { flex: 1 1 0; min-width: 0; }
 #tools > #hear, #tools > #wavesState { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tools > #hear { min-width: 60px; }
-@container (max-width: 1000px) { #zoomLabel { display: none; } }
-@container (max-width: 820px) { #hearLabel, #toolSep { display: none; } #tools input[type=range] { width: 90px; } }
+@container (max-width: 820px) { #toolSep { display: none; } #tools input[type=range] { width: 90px; } }
 #tools .btn { padding: 3px 10px; }
 /* Knoppen met alleen een symbool (0.15): de naam, de sneltoets en de uitleg staan in #tip, bij hover en toetsenbordfocus. */
 #tools .sym, #modebar .sym, #count .sym { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; height: 26px; min-width: 30px; padding: 0 7px; border: 0; border-radius: 6px; background: none; }
 #modebar .sym[hidden] { display: none; }
+#zoomOut { margin-right: -8px; } #zoomIn { margin-left: -8px; }   /* de vergrootglazen horen bij de schuif */
+#hearLabel { display: inline-flex; margin-right: -3px; }
+#save:not([hidden]), #writeBtn:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; } #save svg, #writeBtn svg { flex: none; }
 #count .sym { height: 22px; margin-top: -3px; margin-bottom: -3px; }   /* de balk wordt er niet hoger van */
 #tools .sym:hover:enabled, #modebar .sym:hover, #count .sym:hover, .sym[aria-expanded="true"] { background: var(--soft) !important; }
 .sym svg { flex: none; pointer-events: none; }
@@ -471,8 +473,9 @@ body.two #right { width: clamp(380px, 58%, 760px); }
     <span class="dim" id="hearLabel"></span><span id="hear"></span>
     <span class="grow"></span>
     <span class="dim" id="wavesState"></span><button class="btn" id="wavesGet" hidden></button>
-    <span class="dim" id="zoomLabel"></span>
+    <button class="btn" id="zoomOut"></button>
     <input type="range" id="zoom" min="0" max="1000" value="600">
+    <button class="btn" id="zoomIn"></button>
   </div>
   <div id="tl">
     <div id="labels"></div>
@@ -510,7 +513,7 @@ const TEXT = {
     restore: "Origineel terugzetten", restoreSure: "Zeker weten? Klik nogmaals", restoring: "Origineel terugzetten...",
     refinedState: "Gecorrigeerd transcript in Iconik", failed: e => `Niet gelukt: ${e}`,
     play: "Afspelen", pause: "Pauze", keys: "spatie · ← → frame · ⇧ ← → seconde · ↑ ↓ blok · J K L · + − zoom · \\ alles", blocks: n => `${n} blokken`, words: n => `${n} woorden`,
-    hear: "Je hoort:", mix: list => `mix van de gebruikte sporen (${list})`, solo: n => `alleen spoor ${n}`, zoom: "Zoom",
+    hear: "Je hoort", mix: list => `mix van de gebruikte sporen (${list})`, solo: n => `alleen spoor ${n}`, zoom: "Zoom", zoomIn: "Inzoomen", zoomOut: "Uitzoomen",
     text: "Tekst", speakerLane: "Sprekers", track: n => `Spoor ${n}`, used: "gebruikt", skipped: "overgeslagen",
     listen: "Luister alleen naar dit spoor", loading: "Laden...", video: "Beeld laden...", noVideo: "Geen beeld: alleen geluid",
     offline: "Origineel niet bereikbaar: alleen tekst. Koppel de opslag (ISG) voor beeld en geluid.",
@@ -633,7 +636,7 @@ const TEXT = {
     restore: "Put original back", restoreSure: "Are you sure? Click again", restoring: "Putting the original back...",
     refinedState: "Corrected transcript in Iconik", failed: e => `Did not work: ${e}`,
     play: "Play", pause: "Pause", keys: "space · ← → frame · ⇧ ← → second · ↑ ↓ block · J K L · + − zoom · \\ all", blocks: n => `${n} blocks`, words: n => `${n} words`,
-    hear: "You hear:", mix: list => `mix of the used tracks (${list})`, solo: n => `track ${n} only`, zoom: "Zoom",
+    hear: "You hear", mix: list => `mix of the used tracks (${list})`, solo: n => `track ${n} only`, zoom: "Zoom", zoomIn: "Zoom in", zoomOut: "Zoom out",
     text: "Text", speakerLane: "Speakers", track: n => `Track ${n}`, used: "used", skipped: "skipped",
     listen: "Listen to this track only", loading: "Loading...", video: "Loading picture...", noVideo: "No picture: audio only",
     offline: "Original not reachable: text only. Connect the storage (ISG) for picture and sound.",
@@ -1763,9 +1766,9 @@ function updated(save, keep) {
   $("discard").hidden = sub || tra() || !edits; $("discard").textContent = T.discard; discardArmed = 0;
   if (!job) $("status").textContent = sub ? (edits ? T.subUnsaved(edits) : subTarget ? T.subSaved(subTarget.names.join(", ")) : "")
     : toSave ? T.changes(toSave) : (D.refined ? T.refinedState : T.clean);
-  $("save").hidden = sub; $("save").disabled = !toSave || busy || !!job; $("save").textContent = T.save;
+  $("save").hidden = sub; $("save").disabled = !toSave || busy || !!job; saveText("save", T.save);
   $("restore").hidden = sub || tra() || !(D.refined && D.original_kept) || edits > 0; $("restore").textContent = T.restore; restoreArmed = 0;
-  $("writeBtn").hidden = !sub; $("writeBtn").textContent = T.write; $("writeBtn").disabled = busy;
+  $("writeBtn").hidden = !sub; saveText("writeBtn", T.write); $("writeBtn").disabled = busy;
   modeUi();
   draw();
   if (save) scheduleSave();
@@ -2065,7 +2068,7 @@ $("mkGo").onclick = async () => {
 // --- bewaren, inpassen en het menu achter de puntjes ---
 $("writeBtn").onclick = async () => {
   if (busy) return;
-  busy = true; $("writeBtn").disabled = true; $("writeBtn").textContent = T.writing;
+  busy = true; $("writeBtn").disabled = true; saveText("writeBtn", T.writing);
   try {
     if (saveTimer) await saveDraft();
     const j = await call(`/refine/subtitles/write${subQ()}`);
@@ -2156,7 +2159,7 @@ async function post(path) {
 }
 $("save").onclick = async () => {
   if (busy) return;
-  busy = true; $("save").disabled = true; $("save").textContent = T.saving2; $("discard").hidden = true;
+  busy = true; $("save").disabled = true; saveText("save", T.saving2); $("discard").hidden = true;
   try {
     if (saveTimer) await saveDraft();
     const spokenEdits = tra() ? layer.transcript.edits : edits;
@@ -2466,6 +2469,7 @@ function newBlock() {
   change(() => { blocks.push(fresh); }, fresh);
   startEdit(blocks.indexOf(fresh), 0);
 }
+$("zoomOut").onclick = () => zoomStep(-1); $("zoomIn").onclick = () => zoomStep(1);
 $("splitBtn").onclick = splitAtPlayhead; $("mergeBtn").onclick = mergeNext; $("newBtn").onclick = newBlock;
 // De melding in de kop: naast de titel als hij daar op één regel past (een lange melding: als er minstens STATUS_WIDE
 // pixels zijn, dan in twee regels), anders als eigen regel eronder. Nooit in stukjes naast de titel.
@@ -3240,6 +3244,10 @@ const SYMBOLS = {
   mergeBtn: drawing('<path d="M1.5 8h4.3M3.8 5.8 6 8l-2.2 2.2M14.5 8h-4.3M12.2 5.8 10 8l2.2 2.2M8 2.5v11"/>'),
   newBtn: drawing('<rect x="1.5" y="3.5" width="13" height="9" rx="1.8"/><path d="M8 5.8v4.4M5.8 8h4.4"/>'),
   rulesBtn: drawing('<path d="M2 5h6.2M12 5h2M2 11h2M7.8 11H14"/><circle cx="10.1" cy="5" r="1.9"/><circle cx="5.9" cy="11" r="1.9"/>'),
+  zoomOut: drawing('<circle cx="7" cy="7" r="4.7"/><path d="m10.5 10.5 3.7 3.7M5 7h4"/>'),
+  zoomIn: drawing('<circle cx="7" cy="7" r="4.7"/><path d="m10.5 10.5 3.7 3.7M5 7h4M7 5v4"/>'),
+  hear: drawing('<path d="M2.5 10V8a5.5 5.5 0 0 1 11 0v2"/><rect x="2" y="9.5" width="3" height="4.5" rx="1"/><rect x="11" y="9.5" width="3" height="4.5" rx="1"/>'),
+  save: drawing('<path d="M3.3 2h7.4L14 5.3v7.4a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 12.7V3.3A1.3 1.3 0 0 1 3.3 2z"/><path d="M5 2v3.5h5V2M4.7 14V9h6.6v5"/>', 14),
   fitBtn: drawing('<path d="M2 3v10M14 3v10M4.6 8h6.8M6.6 6l-2 2 2 2M9.4 6l2 2-2 2"/>'),
   sugBtn: '<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M8.2 3H3.3A1.8 1.8 0 0 0 1.5 4.8v6.4A1.8 1.8 0 0 0 3.3 13h9.4a1.8 1.8 0 0 0 1.8-1.8V8.3M4.5 7.2h4M4.5 10h7"/><path d="M12.9 0.3Q13.43 2.87 16 3.4Q13.43 3.93 12.9 6.5Q12.37 3.93 9.8 3.4Q12.37 2.87 12.9 0.3z" fill="currentColor"/></svg>'};
 function symbol(b, name, key = "", help = "") {
@@ -3247,6 +3255,7 @@ function symbol(b, name, key = "", help = "") {
   Object.assign(b.dataset, {tip: name, key, help});
   if (key) b.setAttribute("aria-keyshortcuts", key);
 }
+function saveText(id, text) { $(id).innerHTML = `${SYMBOLS.save}<span>${esc(text)}</span>`; }   // de diskette naast het woord
 let tipTimer = 0, tipFor = null;
 function hideTip() { clearTimeout(tipTimer); tipFor = null; $("tip").hidden = true; }
 function askTip(b, wait) {
@@ -3285,7 +3294,8 @@ async function start() {
   $("replOne").textContent = T.replOne; $("replOne").title = T.replOneHint; $("replAll").textContent = T.replAll; $("replAll").title = T.replAllHint; $("addWord").textContent = T.addWord;
   symbol($("splitBtn"), T.split, "S"); symbol($("mergeBtn"), T.merge, "M"); symbol($("newBtn"), T.newBlock, "N");
   $("verAdd").textContent = T.verAdd; $("verMore").title = T.verMore; $("verMore").setAttribute("aria-label", T.verMore);
-  $("hearLabel").textContent = T.hear; $("zoomLabel").textContent = T.zoom; $("note").textContent = T.note;
+  $("hearLabel").innerHTML = SYMBOLS.hear; $("hearLabel").dataset.tip = T.hear; $("hearLabel").setAttribute("role", "img"); $("hearLabel").setAttribute("aria-label", T.hear);
+  symbol($("zoomOut"), T.zoomOut, "−"); symbol($("zoomIn"), T.zoomIn, "+"); $("zoom").setAttribute("aria-label", T.zoom); $("note").textContent = T.note;
   if (D.error) { $("title").textContent = ITEM || QUERY.get("asset") || ""; showError(D.error); return; }
   document.title = D.title + " · Refine"; $("title").textContent = D.title;
   fps = D.fps || 25; dur = D.duration || 0;
