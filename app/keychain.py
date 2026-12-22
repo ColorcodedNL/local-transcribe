@@ -56,19 +56,25 @@ def put(instance, name, value):
 
 
 def delete(instance, name):
-    """Haalt het geheim weg. Geeft False als weghalen niet lukte (dan staat het er misschien nog)."""
+    """Haalt het geheim weg. Geeft False als weghalen niet lukte: dan staat het er nog, en het geheugen blijft dat
+    ook zeggen. Anders lijkt het weg tot de app opnieuw start."""
     which = account(instance, name)
     with _lock:
-        _cache[(instance, name)] = None
         import keyring
         try:
             keyring.delete_password(base.KEYCHAIN_SERVICE, which)
         except Exception as error:
-            if type(error).__name__ == "PasswordDeleteError":   # stond er niet: ook goed
-                return True
-            base.print(f"Geheim weghalen uit de sleutelhanger mislukte ({type(error).__name__}).")
-            return False
+            if type(error).__name__ != "PasswordDeleteError":   # stond er niet: ook goed
+                base.print(f"Geheim weghalen uit de sleutelhanger mislukte ({type(error).__name__}).")
+                return False
+        _cache[(instance, name)] = None
         return True
+
+
+def hide(instance, name):
+    """Doet tot de volgende start alsof het geheim er niet is, ook als het in de sleutelhanger bleef staan."""
+    with _lock:
+        _cache[(instance, name)] = None
 
 
 def forget(instance=None):

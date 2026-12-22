@@ -2299,7 +2299,10 @@ def iconik_instance(r):
 @route("/logout", protected=True)
 def _logout(h, r):
     instance = iconik_instance(r)
-    transcribe.clear_login(instance)
+    if not transcribe.clear_login(instance, hide=False):
+        return h.reply_json({"ok": False, "error": transcribe.L(
+            "Uitloggen lukte niet: macOS haalde de inlog niet uit de sleutelhanger. Probeer het opnieuw.",
+            "Could not log out: macOS did not remove the login from the keychain. Try again.")})
     bits(instance)["who"].clear()
     bits(instance)["actions"].clear()
     return _ok(h)

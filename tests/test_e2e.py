@@ -304,8 +304,17 @@ with sync_playwright() as p:
         serve.full_update_hook = None
         serve.update.clear()
 
-        # 3. Uitloggen
+        # 3. Uitloggen, eerst terwijl macOS het weghalen uit de sleutelhanger weigert
         page.goto(BASE + "/settings-window?tab=integrations")
+        real_delete = kr.delete_password
+        def refuse(service, user):
+            raise RuntimeError("geweigerd")
+        kr.delete_password = refuse
+        page.locator("#logout").click()
+        page.locator("#logoutErr").wait_for(timeout=5000)
+        check("uitloggen geweigerd: melding, en nog steeds ingelogd", logged_in() and "sleutelhanger" in page.locator("#logoutErr").inner_text()
+              and page.locator("#logout").count() == 1)
+        kr.delete_password = real_delete
         page.locator("#logout").click()
         page.locator("#login").wait_for(timeout=5000)
         check("uitloggen: inlog weg uit de sleutelhanger", not logged_in())

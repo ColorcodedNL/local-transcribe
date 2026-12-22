@@ -114,6 +114,18 @@ keychain.forget()
 check("ook niet als het oude item er nog zou staan", transcribe.load_login() is None)
 refuse_delete[0] = False
 
+# macOS weigert het weghalen van de inlog zelf: uitloggen zegt dat, in plaats van tot de volgende start uitgelogd te lijken.
+inst = fresh_config()
+store[(SERVICE, f"{inst}:login")] = json.dumps(login("BLIJFT"))
+transcribe.load_login()
+refuse_delete[0] = True
+check("uitloggen geweigerd: dat is te zien en de inlog blijft", transcribe.clear_login(hide=False) is False
+      and transcribe.has_login() and transcribe.load_login()["access_token"] == "BLIJFT")
+check("  een inlog die niet meer past, wordt toch niet meer gebruikt", transcribe.clear_login() is False
+      and not transcribe.has_login() and transcribe.load_login() is None)
+refuse_delete[0] = False
+check("  opnieuw proberen haalt hem alsnog weg", transcribe.clear_login(hide=False) is True and not store)
+
 # --- het geheugen, per exemplaar ---
 inst = fresh_config()
 key = (SERVICE, f"{inst}:login")

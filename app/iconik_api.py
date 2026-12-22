@@ -140,14 +140,20 @@ def save_login(login, instance=None):
     _has_login[instance] = (True, time.monotonic())
 
 
-def clear_login(instance=None):
+def clear_login(instance=None, hide=True):
+    """Haalt de inlog weg. Geeft False als macOS dat weigerde. Met `hide` gebruikt de app hem dan toch niet meer tot
+    de volgende start: nodig als de inlog niet meer bij de koppeling past (een ander adres, een dubbele omgeving,
+    verlopen). Zonder `hide` blijft de koppeling ingelogd, zodat het venster niets anders zegt dan er is."""
     instance = _instance(instance)
     if not instance:
-        return
-    _has_login[instance] = (False, time.monotonic())
-    keychain.delete(instance, LOGIN)
+        return True
+    gone = keychain.delete(instance, LOGIN)
+    if not gone and hide:
+        keychain.hide(instance, LOGIN)
+    _has_login[instance] = (not gone and not hide, time.monotonic())
     if settings.instances("iconik") == [instance]:
         _delete_legacy()   # een oud item dat bij het verhuizen bleef staan, gaat nu alsnog weg
+    return gone
 
 
 # Is er een inlog? Het venster vraagt dat elke seconde; daarvoor hoeft de sleutelhanger niet elke keer.
