@@ -94,10 +94,12 @@ cp "$HERE/docs/licenses/ffmpeg-COPYING.LGPLv2.1.txt" "$RES/licenses/ffmpeg-COPYI
 [ -f "$HERE/build/ffmpeg-out/licenses/dav1d-COPYING.txt" ] || { echo "build/ffmpeg-out is gebouwd zonder dav1d, draai scripts/build_ffmpeg.sh opnieuw"; exit 1; }
 DAV1D_VERSION="$(cat "$HERE/build/ffmpeg-out/licenses/dav1d-VERSION.txt")"
 cp "$HERE/build/ffmpeg-out/licenses/dav1d-COPYING.txt" "$RES/licenses/dav1d-COPYING.txt"
+[ -f "$HERE/build/ffmpeg-out/licenses/ffmpeg-CONFIGURE.txt" ] || { echo "build/ffmpeg-out is van een oudere versie, draai scripts/build_ffmpeg.sh opnieuw"; exit 1; }
+FFMPEG_VERSION="$(cat "$HERE/build/ffmpeg-out/licenses/ffmpeg-VERSION.txt")"
 cat > "$RES/licenses/ffmpeg-README.txt" <<TXT
-FFmpeg 9.0.3 (ffmpeg and ffprobe), licensed under the LGPL version 2.1 or later.
-Source: https://ffmpeg.org/releases/ffmpeg-9.0.3.tar.xz
-Built unmodified with: ./configure --disable-gpl --disable-nonfree --disable-autodetect --enable-zlib --enable-libdav1d --pkg-config-flags=--static --disable-doc --disable-ffplay --disable-debug --disable-network
+FFmpeg $FFMPEG_VERSION (ffmpeg and ffprobe), licensed under the LGPL version 2.1 or later.
+Source: https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz
+Built unmodified with: $(cat "$HERE/build/ffmpeg-out/licenses/ffmpeg-CONFIGURE.txt")
 
 Statically linked: dav1d $DAV1D_VERSION (AV1 decoder by VideoLAN), BSD-2-Clause, license in dav1d-COPYING.txt.
 Source: https://downloads.videolan.org/pub/videolan/dav1d/$DAV1D_VERSION/dav1d-$DAV1D_VERSION.tar.xz

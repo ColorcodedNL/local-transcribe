@@ -18,7 +18,7 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | CPython | 3.12.16 | uv-managed Python, copied by `scripts/build_python.sh` | |
 | OpenSSL | 3.5.10 | linked into CPython | TLS to the Iconik API, Hugging Face and GitHub (updates) |
 | Expat | 2.11.0 | linked into CPython | |
-| FFmpeg (ffmpeg, ffprobe) | 9.0.3 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-zlib --enable-libdav1d`. Runs as a separate process per file |
+| FFmpeg (ffmpeg, ffprobe) | 9.1 | built from the official tarball by `scripts/build_ffmpeg.sh`, sha256 checked | LGPL, no network, only the demuxers, filters and encoders the app uses (the full configure line is in `licenses/ffmpeg-README.txt` in the bundle). Runs as a separate process per file |
 | dav1d | 1.5.5 | built from the official VideoLAN tarball by `scripts/build_ffmpeg.sh`, sha256 checked | AV1 decoder, statically linked into ffmpeg and ffprobe. Used when Refine plays an AV1 video |
 | Sparkle | 2.10.1 | official release tarball, fetched by `scripts/fetch_sparkle.sh`, sha256 checked | Full updates of the app, in `Contents/Frameworks`. The XPC services (only for sandboxed apps) are left out |
 | zlib | 1.3.2 | bundled in the torchcodec wheel | |
@@ -113,12 +113,12 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic-core==2.50.5
 pynacl==1.6.2
-pyobjc-core==12.2.2
-pyobjc-framework-cocoa==12.2.2
-pyobjc-framework-quartz==12.2.2
-pyobjc-framework-security==12.2.2
-pyobjc-framework-uniformtypeidentifiers==12.2.2
-pyobjc-framework-webkit==12.2.2
+pyobjc-core==13.1
+pyobjc-framework-cocoa==13.1
+pyobjc-framework-quartz==13.1
+pyobjc-framework-security==13.1
+pyobjc-framework-uniformtypeidentifiers==13.1
+pyobjc-framework-webkit==13.1
 pyparsing==3.3.4
 python-dateutil==2.9.0.post0
 pytorch-lightning==2.6.6

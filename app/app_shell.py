@@ -27,7 +27,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-SHELL_VERSION = 10   # 0.14.0: het pakket mlx-lm (vertalen) zit alleen in de bundel; een code-update zou zonder komen
+SHELL_VERSION = 11   # 0.15.0: FFmpeg 9.1 en pyobjc 13 zitten alleen in de bundel; een code-update zou zonder komen
 # (9: 0.12.0, Sparkle en het nieuwe icoon)
 # (8: 0.11.0, FFmpeg met dav1d)
 # (7: 0.7.1, FFmpeg 9.0.3)
