@@ -19,6 +19,7 @@ Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalm
 - **Help › Sneltoetsen…** (⌥⌘K) opent een overzicht van alle sneltoetsen in Instellingen.
 
 ## Verbeterd
+- **De tijdlijn in Refine schuift mee** met de tekst die je kiest, tot het hele blok in beeld staat, ook als je de tijdlijn eerst zelf had verschoven.
 - **Geen stukken tekst meer die stil wegvallen.** Whisper sluit een stuk van 30 seconden soms te vroeg af en slaat de rest dan over, vooral bij een andere taal of een zwaar accent. De app leest zo'n gat met geluid nu nog een keer en zet wat er gezegd wordt alsnog op zijn plek.
 
 ## Goed om te weten

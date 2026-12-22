@@ -20,6 +20,7 @@ Translating in Refine: a transcript of its own per language, with proposals from
 - **Help › Keyboard Shortcuts…** (⌥⌘K) opens an overview of all shortcuts in Settings.
 
 ## Improved
+- **The timeline in Refine moves along** with the text you choose, until the whole block is in view, also after you moved the timeline yourself.
 - **No more stretches of text that silently drop out.** Whisper sometimes closes a 30-second stretch too early and skips the rest of it, especially with another language or a heavy accent. The app now reads such a gap with sound once more and puts what was said in its place.
 
 ## Good to know

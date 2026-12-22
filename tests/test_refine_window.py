@@ -340,6 +340,27 @@ with sync_playwright() as p:
         page.wait_for_function("saveTimer === null && saving === 0", timeout=4000)
         check("instellingen: de regels gaan mee met de laag op deze Mac", refine.load_subtitles(A1)["rules"]["cps"] == 17)
 
+        # 4b. De tijdlijn schuift mee met de gekozen tekst, ook nadat iemand hem zelf verschoof (alle lagen).
+        page.evaluate("window.wasZoom = $('zoom').value; $('zoom').value = 1000; setZoom(); span = Math.min(span, 6); viewStart = 0; draw()")
+        in_view = "(i => blocks[i].start >= viewStart - 0.001 && Math.min(blocks[i].end, dur) <= viewStart + span + 0.001)"   # uitloop kan voorbij het eind van de video lopen
+        for tab, laag in (("#modeS", "ondertitels"), ("#modeT", "transcript")):
+            page.click(tab)
+            page.wait_for_function(f"mode === '{'subtitles' if tab == '#modeS' else 'transcript'}'")
+            last = ev("blocks.findLastIndex(b => b.end - b.start < span)")
+            first = ev("blocks.findIndex(b => b.end - b.start < span)")
+            page.evaluate("viewStart = 0; clampView(); follow = false; draw()")
+            page.click(f"#b{last} .meta")
+            check(f"tijdlijn, {laag}: klik op tekst rechts buiten beeld schuift erheen", last > first and ev(f"{in_view}({last})"), ev("[viewStart, span]"))
+            page.evaluate("follow = false")
+            page.click(f"#b{first} .meta")
+            check(f"tijdlijn, {laag}: ook terug naar links, terwijl de video stilstaat", ev(f"{in_view}({first})"), ev("[viewStart, span]"))
+            stil = ev("viewStart")
+            page.click(f"#b{first} .meta")
+            check(f"tijdlijn, {laag}: al in beeld, dan blijft hij staan", ev("viewStart") == stil)
+        page.click("#modeS")
+        page.wait_for_function("mode === 'subtitles'")
+        page.evaluate("$('zoom').value = window.wasZoom; setZoom(); viewStart = 0; clampView(); draw()")
+
         # 5. Naar de volgende waarschuwing, een ondertitel inkorten, en bewaren.
         page.click("#sugBtn")                                 # het taalmodel staat nog uit: eerst aanzetten
         page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
