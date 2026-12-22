@@ -258,7 +258,7 @@ def skipped(path):
 
 
 def remove_written(key, others=()):
-    """Ook het transcript naast de media weghalen (stap 6f, het vinkje bij Ook van deze Mac verwijderen): voor elke
+    """Ook het transcript naast de media weghalen (stap 6f, het vinkje bij Uit de opdrachtenlijst halen en Clip resetten): voor elke
     plek waar de app dit bestand zag het transcript, plus `others` (de ondertitelbestanden van Refine of de
     automatische ronde). Alleen wat de app zelf schreef en sindsdien niet veranderde (de hash in sidecars.json), en
     alleen naar de prullenmand: lukt dat niet, dan blijft het staan. Een bestand in een gevolgde map wordt daarna niet
@@ -318,7 +318,7 @@ def wipe(paths):
 
 
 def forget(key):
-    """Haalt een vingerafdruk uit local-files.json (Ook van deze Mac weghalen). True als hij er was."""
+    """Haalt een vingerafdruk uit local-files.json (Uit de opdrachtenlijst halen). True als hij er was."""
     with _lock:
         found = _load()
         if found.pop(key, None) is None:

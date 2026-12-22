@@ -837,8 +837,8 @@ def wipe_beside(token):
     with wipe_lock:
         offer = wipe_offers.pop(token or "", None)
     if offer is None or time.time() - offer[1] > WIPE_SECONDS:
-        return {"ok": False, "error": transcribe.L("Dat kan niet meer: kies opnieuw Verwijder ook van deze Mac.",
-                                                   "That is no longer possible: choose Also remove from this Mac again.")}
+        return {"ok": False, "error": transcribe.L("Dat kan niet meer: haal de clip opnieuw weg, of reset hem opnieuw.",
+                                                   "That is no longer possible: remove the clip again, or reset it again.")}
     result = local_files.wipe(offer[0])
     print(f"[{datetime.now():%H:%M:%S}] naast de media definitief gewist: {len(result['wiped'])}"
           + "".join(f", {name} blijft staan ({why})" for name, why in result["kept"]))
@@ -855,8 +855,16 @@ def remove_jobs(number, everything=False, sidecars=False):
     if error:
         return {"ok": False, "error": error}
     save_jobs()
+    if not (everything and item):
+        return {"ok": True, "removed": len(gone), "files": [], "trashed": [], "kept": []}
+    return {"ok": True, "removed": len(gone), **forget_clip(item, sidecars)}
+
+
+def forget_clip(item, sidecars=False):
+    """Alles weg wat de app op deze Mac over een item bewaart, met `sidecars` ook wat hij naast de media schreef.
+    Geeft {"files", "trashed", "kept"} en soms "wipe" (geen prullenmand)."""
     beside = {"trashed": [], "kept": []}
-    if everything and sidecars and item and items.source(item) == local_files.NAME:
+    if sidecars and items.source(item) == local_files.NAME:
         beside = local_files.remove_written(items.key(item), refine.subtitle_paths(item))
         paths = beside.pop("wipe")
         if paths:   # geen prullenmand: het venster biedt Toch wissen, met dit kenmerk in plaats van de paden
@@ -869,10 +877,62 @@ def remove_jobs(number, everything=False, sidecars=False):
         if beside["trashed"] or beside["kept"]:
             print(f"[{datetime.now():%H:%M:%S}] naast de media: {len(beside['trashed'])} naar de prullenmand"
                   + "".join(f", {name} blijft staan ({why})" for name, why in beside["kept"]))
-    files = refine.forget_item(item) if everything and item else []
+    files = refine.forget_item(item)
+    refine.drop_session(item)
     if files:
         print(f"[{datetime.now():%H:%M:%S}] van deze Mac verwijderd: {len(files)} bestand(en) van één item")
-    return {"ok": True, "removed": len(gone), "files": files, **beside}
+    return {"files": files, **beside}
+
+
+def reset_job(number, sidecars=False):
+    """Clip resetten: de app vergeet de clip zoals bij weghalen, maar de regel blijft staan en wacht op Transcribeer.
+    Staat bij de bron een in Refine verbeterd transcript, dan zou de nieuwe opdracht geweigerd worden (een correctie wordt
+    nooit overschreven) terwijl het origineel hier al weg is. In Iconik kan het daarom niet; naast de media alleen als
+    dat transcript meegaat."""
+    job = jobs.find(number)
+    if job is not None and job.item and refine.marks(job.item)["refined"]:
+        if items.is_iconik(job.item):
+            return {"ok": False, "error": transcribe.L(
+                "In Iconik staat een transcript met correcties uit Refine. Zet in Refine eerst het origineel terug.",
+                "Iconik has a transcript with corrections from Refine. Put the original back in Refine first.")}
+        if not sidecars:
+            return {"ok": False, "error": transcribe.L(
+                "Naast de media staat een transcript met correcties uit Refine. Haal dat mee weg om opnieuw te beginnen.",
+                "Next to the media is a transcript with corrections from Refine. Remove it too to start again.")}
+    item, error = jobs.reset(number)
+    if error:
+        return {"ok": False, "error": error}
+    result = forget_clip(item, sidecars)
+    save_jobs()
+    return {"ok": True, **result}
+
+
+def start_reset(number):
+    """Transcribeer bij een geresette regel: dezelfde regel gaat de rij in, met de instellingen van nu."""
+    problem = None
+    job = jobs.find(number)
+    if job is None or job.status != job_list.RESET:
+        return {"ok": False}
+    if job.path:
+        if not Path(job.path).is_file():
+            return {"ok": False, "error": transcribe.L("Het bestand is hier niet te vinden.", "The file cannot be found here.")}
+        try:
+            problem = local_files.can_write(local_files.directory_for(Path(job.path)))
+        except Problem:
+            pass   # In één map zonder map: de opdracht zegt het zelf
+    with jobs_lock:
+        if job.status != job_list.RESET or any(j.item == job.item and j.active for j in jobs):
+            return {"ok": False}
+        job.set(added=datetime.now())
+        if problem:
+            job.set(status=PLACE, message=transcribe.L(f"Kan hier niet schrijven: {local_files.reason_text(problem)}.",
+                                                       f"Cannot write here: {local_files.reason_text(problem)}."))
+        elif job.group and job.group in paused_folders():
+            job.set(status=PAUSED)
+        else:
+            _again(job)
+    touch_jobs()
+    return {"ok": True}
 
 
 def add_failed(title, message):
@@ -1123,7 +1183,7 @@ def watch_view():
 def _active_paths():
     """Bestanden waar een opdracht voor wacht, loopt of op een plek wacht: een gevolgde map voegt ze niet opnieuw toe."""
     with jobs_lock:
-        return {job.path for job in jobs if job.path and (job.active or job.status in (PLACE, PAUSED))}
+        return {job.path for job in jobs if job.path and (job.active or job.status in (PLACE, PAUSED, job_list.RESET))}
 
 
 def watch_round(now=time.time):
@@ -2265,6 +2325,16 @@ def _jobs_remove(h, r):
     except ValueError:
         return h.reply_json({"ok": False, "error": "n"})
     return h.reply_json(remove_jobs(number, everything=r.first("all") == "1", sidecars=r.first("beside") == "1"))
+
+
+@route("/jobs/reset", protected=True, errors="json")
+def _jobs_reset(h, r):
+    return h.reply_json(reset_job(int(r.first("n")), sidecars=r.first("beside") == "1"))
+
+
+@route("/jobs/again", protected=True, errors="json")
+def _jobs_again(h, r):
+    return h.reply_json(start_reset(int(r.first("n"))))
 
 
 @route("/local/wipe", protected=True)

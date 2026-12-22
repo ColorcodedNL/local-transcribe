@@ -605,16 +605,19 @@ with sync_playwright() as p:
         page.locator(f"#job-{twin.n}").click(button="right", position={"x": 4, "y": 4})
         menu = page.locator("#menu")
         check("rechtsklik: menu met de vier keuzes", menu.get_by_role("menuitem").count() == 4)
-        check("rechtsklik: uitleg bij 'ook van deze Mac'", "mediabestand blijft altijd staan"
-              in (menu.get_by_role("menuitem", name="Verwijder ook van deze Mac…").get_attribute("title") or ""))
-        menu.get_by_role("menuitem", name="Verwijder ook van deze Mac…").click()
+        menu.get_by_role("menuitem", name="Uit de opdrachtenlijst halen…").click()
         dialog = page.get_by_role("dialog")
+        check("weghalen: de gegevens op deze Mac staan standaard niet aangevinkt", not dialog.locator("#sheetData").is_checked())
+        page.keyboard.press("Escape")
+        page.keyboard.press("Meta+Backspace")
+        check("⌘⌫: vraagt het eerst, met de gegevens aangevinkt en de knop klaar voor Enter", dialog.locator("#sheetData").is_checked()
+              and page.evaluate("document.activeElement.id") == "sheetGo" and any(j.n == twin.n for j in serve.jobs))
         check("bevestiging zegt dat het mediabestand blijft", dialog.get_by_text("Blijft altijd staan: het mediabestand zelf").count() == 1)
         check("bevestiging bij Iconik: geen vinkje voor naast de media", dialog.locator("#sheetBeside").count() == 0)
         serve.clear_log_hook = lambda: True
         dialog.get_by_role("button", name="Log wissen").click()
         dialog.get_by_text("Log gewist.").wait_for(timeout=5000)
-        dialog.get_by_role("button", name="Verwijder").click()
+        dialog.get_by_role("button", name="Uit de lijst halen", exact=True).click()
         page.locator(f"#job-{twin.n}").wait_for(state="detached", timeout=5000)
         check("ook van deze Mac: beide regels van A1 weg, de wachtende blijft",
               [j.asset_id for j in serve.jobs] == ["A3"], [j.asset_id for j in serve.jobs])
@@ -622,6 +625,30 @@ with sync_playwright() as p:
         serve.clear_log_hook = None
         for job in serve.jobs:
             job.set(status="klaar")
+        # Clip resetten: de regel blijft staan en wacht op Transcribeer
+        third = page.locator(f"#job-{waiting.n}")
+        third.get_by_text("klaar", exact=True).wait_for(timeout=5000)
+        real_marks, serve.refine.marks = serve.refine.marks, lambda item: {"refined": True, "draft": False, "subtitles": False}
+        third.get_by_text("Gecorrigeerd").wait_for(timeout=5000)
+        third.click(button="right", position={"x": 4, "y": 4})
+        menu.get_by_role("menuitem", name="Clip resetten…").click()
+        check("reset bij correcties in Iconik: alleen uitleg", dialog.get_by_text("Zet in Refine eerst het origineel terug").count() == 1
+              and dialog.locator("#sheetGo").count() == 0)
+        page.keyboard.press("Escape")
+        serve.refine.marks = real_marks
+        third.get_by_text("Gecorrigeerd").wait_for(state="detached", timeout=5000)
+        third.click(button="right", position={"x": 4, "y": 4})
+        menu.get_by_role("menuitem", name="Clip resetten…").click()
+        dialog.get_by_role("button", name="Resetten", exact=True).click()
+        third.get_by_role("button", name="Transcribeer").wait_for(timeout=5000)
+        check("reset: de regel blijft staan en er begint niets", waiting.status == "gereset")
+        started, real_start = [], serve.start_reset
+        serve.start_reset = lambda number: started.append(number) or {"ok": True}
+        third.get_by_role("button", name="Transcribeer").click()
+        page.wait_for_timeout(400)
+        check("reset: Transcribeer start die regel", started == [waiting.n], started)
+        serve.start_reset = real_start
+        waiting.set(status="klaar")
 
         # Lijst opruimen vanuit het venster
         page.locator("#clear").click()
@@ -745,12 +772,14 @@ with sync_playwright() as p:
         serve.local_files.system.trash = lambda path: os.replace(path, trash_bin / Path(path).name)
         page.locator(".job", has_text="los.wav").get_by_text("klaar", exact=True).wait_for(timeout=5000)
         page.locator(".job", has_text="los.wav").click(button="right")
-        page.get_by_role("menuitem", name="Verwijder ook van deze Mac…").click()
+        page.get_by_role("menuitem", name="Uit de opdrachtenlijst halen…").click()
         dialog = page.get_by_role("dialog")
         box = dialog.get_by_label("Ook het transcript naast de media (los.transcript.json)")
         check("ook van deze Mac, lokaal: het vinkje staat er en is uit", box.count() == 1 and not box.is_checked())
+        check("zonder de gegevens op deze Mac blijft ook het transcript naast de media", box.is_disabled())
+        dialog.locator("#sheetData").check()
         box.check()
-        dialog.get_by_role("button", name="Verwijder").click()
+        dialog.get_by_role("button", name="Uit de lijst halen", exact=True).click()
         page.get_by_text("1 bestand naast de media naar de prullenmand.").wait_for(timeout=5000)
         check("ook van deze Mac, lokaal: het transcript naast de media in de prullenmand, het bestand zelf blijft",
               not beside.exists() and (trash_bin / "los.transcript.json").is_file() and loose.is_file())
@@ -764,10 +793,11 @@ with sync_playwright() as p:
         serve.local_files.system.trash = lambda path: serve.local_files.system.NO_TRASH
         page.locator(f"#job-{share_job.n}").get_by_text("klaar", exact=True).wait_for(timeout=5000)
         page.locator(f"#job-{share_job.n}").click(button="right")
-        page.get_by_role("menuitem", name="Verwijder ook van deze Mac…").click()
+        page.get_by_role("menuitem", name="Uit de opdrachtenlijst halen…").click()
         dialog = page.get_by_role("dialog")
+        dialog.locator("#sheetData").check()
         dialog.get_by_label("Ook het transcript naast de media (los.transcript.json)").check()
-        dialog.get_by_role("button", name="Verwijder").click()
+        dialog.get_by_role("button", name="Uit de lijst halen", exact=True).click()
         page.get_by_role("button", name="Toch wissen…").wait_for(timeout=5000)
         check("geen prullenmand: blijft staan, met de reden en Toch wissen…", beside.is_file()
               and "geen prullenmand" in page.locator("#note").inner_text())

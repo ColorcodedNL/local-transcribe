@@ -40,7 +40,7 @@ def prepare():
 
 
 def clear_log():
-    """Log wissen ("Verwijder ook van deze Mac"): het lopende log leeg en het vorige weg. Het proces schrijft in
+    """Log wissen ("Uit de opdrachtenlijst halen"): het lopende log leeg en het vorige weg. Het proces schrijft in
     toevoegmodus, dus het schrijft daarna gewoon vooraan verder."""
     try:
         os.truncate(LOGDIR / "serve.log", 0)

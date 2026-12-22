@@ -1168,7 +1168,7 @@ def subtitle_paths(item):
 
 
 def forget_item(item):
-    """Alles wat de app op deze Mac over dit item bewaart weg ("Verwijder ook van deze Mac"): de kopie van het
+    """Alles wat de app op deze Mac over dit item bewaart weg ("Uit de opdrachtenlijst halen" met het vinkje, en "Clip resetten"): de kopie van het
     transcript, de golfvormen, een bewaarde proxy, het concept, het origineel, de vertalingen en de ondertitellagen van Refine, en
     de paden van de ondertitelbestanden in sidecars.json. Nooit Iconik, nooit de media en nooit bestanden naast de media.
     Geeft de namen van wat weg is."""

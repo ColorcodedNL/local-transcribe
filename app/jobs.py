@@ -24,6 +24,8 @@ import items
 ACTIVE = ("wachtend", "bezig")
 PAUSED = "gepauzeerd"   # de gevolgde map van de groep is gepauzeerd: blijft bij Wis afgeronde, start na Hervat
 PROXY = "proxy"         # het origineel is niet bereikbaar: wacht tot iemand de proxy of een map kiest, ook na een herstart
+RESET = "gereset"       # de app vergat de clip; de regel blijft staan tot iemand op Transcribeer klikt
+RESETTABLE = ("klaar", "overgeslagen", "fout", "afgebroken", "gestopt")
 MAX_KEPT = 500
 VERSION = 2
 # asset_id gaat mee voor een oudere versie van de app die dezelfde supportmap leest (0.6 slaat een regel zonder
@@ -138,11 +140,12 @@ class JobList:
 
     def add(self, item, remote=0, auto=False, title="", group="", path=""):
         """Een nieuwe wachtende opdracht, of None als dit item al wacht of loopt. Staat er nog een vraag over de proxy
-        open, dan komt de nieuwe opdracht daarvoor in de plaats: die kijkt opnieuw of het origineel er is."""
+        open, dan komt de nieuwe opdracht daarvoor in de plaats: die kijkt opnieuw of het origineel er is. Net zo voor
+        een geresette regel, die op een klik wacht."""
         with lock:
             if any(j.item == item and j.active for j in self._items):
                 return None
-            asked = [j for j in self._items if j.item == item and j.status == PROXY]
+            asked = [j for j in self._items if j.item == item and j.status in (PROXY, RESET)]
             self._items[:] = [j for j in self._items if not any(j is a for a in asked)]
             self.cleared += len(asked)
             return self.append(Job(n=self.next_number(), item=item, remote=remote, auto=auto, title=title,
@@ -157,7 +160,7 @@ class JobList:
 
     def clear_finished(self):
         with lock:
-            keep = [j for j in self._items if j.active or j.status in (PAUSED, PROXY)]
+            keep = [j for j in self._items if j.active or j.status in (PAUSED, PROXY, RESET)]
             self.cleared += len(self._items) - len(keep)
             self._items[:] = keep
 
@@ -180,6 +183,24 @@ class JobList:
             self._items[:] = [j for j in self._items if not any(j is g for g in gone)]
             self.cleared += len(gone)
         return gone, item, ""
+
+    def reset(self, number):
+        """Een afgeronde regel weer leeg, klaar voor een nieuwe start; de andere regels van hetzelfde item gaan weg.
+        Geeft (item, foutmelding). Wat er een opdracht van op afstand of automatisch van maakte, vervalt: wie nu
+        op Transcribeer klikt, start hem zelf."""
+        with lock:
+            job = self.find(number)
+            if job is None or not job.item or job.status not in RESETTABLE:
+                return "", base.L("Deze opdracht kan nu niet gereset worden.", "This job cannot be reset now.")
+            same = [j for j in self._items if j.item == job.item and j is not job]
+            if any(j.active for j in same):
+                return "", base.L("Er wacht of loopt nog een opdracht voor deze clip.", "A job for this clip is still waiting or running.")
+            self._items[:] = [j for j in self._items if not any(j is s for s in same)]
+            self.cleared += len(same)
+            job.set(status=RESET, message="", started=None, finished=None, stage="", fraction=None, tracks=[],
+                    duration=None, result=None, language=None, remote=0, auto=False, local=False, abandoned=False,
+                    prefetch=None, proxy=None, stop=base.Stop(), stopping=False)
+            return job.item, ""
 
     def remove_source(self, source):
         """Alle regels van één bron weg (een Iconik die wordt weggehaald, met "ook van deze Mac"). Een opdracht die

@@ -221,10 +221,14 @@ const TEXT = {
     stripRemote: "Op afstand", stripAuto: "Automatisch", stripStorage: "Opslag (ISG)", remoteOn: "Aan, wacht op aanvragen", remoteOff: "Uit",
     storageOk: "gekoppeld", storageGone: names => `${names} niet bereikbaar`, storageChecking: "Kijkt of de opslag bereikbaar is…", toIntegrations: "Opent Instellingen › Integraties",
     notAllOn: names => `Niet ingelogd: ${names}`,
-    openRefine: "Openen in Refine", openIconik: "Openen in Iconik", removeRow: "Verwijder uit lijst", removeAll: "Verwijder ook van deze Mac…",
-    removeAllTip: "Wist wat de app op deze Mac over dit item bewaart: de kopie van het transcript, golfvormen, concept en origineel van Refine. Het mediabestand blijft altijd staan.",
-    removeTitle: t => `„${t}” ook van deze Mac verwijderen?`,
-    removeText: "De app wist wat hij zelf over dit item bewaart: de opdracht (ook andere regels van hetzelfde item), de kopie van het transcript, golfvormen, en het concept, het origineel, de vertalingen en de ondertitels van Refine.",
+    openRefine: "Openen in Refine", openIconik: "Openen in Iconik", removeRow: "Uit de opdrachtenlijst halen", removeAsk: "Uit de opdrachtenlijst halen…", resetClip: "Clip resetten…",
+    removeTitle: t => `„${t}” uit de opdrachtenlijst halen?`, remove: "Uit de lijst halen",
+    removeData: "Ook het transcript, de vertalingen en de ondertitels van deze Mac wissen",
+    removeDataHelp: "Alles wat de app over deze clip bewaart, ook golfvormen, het concept en het origineel van Refine. Andere regels van dezelfde clip gaan ook uit de lijst.",
+    resetTitle: t => `„${t}” resetten?`, reset: "Resetten", again: "Transcribeer", againTip: "Opnieuw beginnen, met de instellingen van nu",
+    resetText: "De app vergeet deze clip: het transcript, de vertalingen, de ondertitels, golfvormen en wat je in Refine nog niet had opgeslagen. De clip blijft in de lijst staan. Transcriberen begint pas als jij op Transcribeer klikt.",
+    resetRefined: "In Iconik staat een transcript met correcties uit Refine. Dat wordt nooit overschreven. Zet in Refine eerst het origineel terug, daarna kun je de clip resetten.",
+    resetRefinedBeside: "Dit transcript heeft correcties uit Refine. Het moet mee weg, anders kan de app de clip niet opnieuw transcriberen.",
     removeKeep: "Blijft altijd staan: het mediabestand zelf, en alles in Iconik.",
     removeBeside: name => `Ook het transcript naast de media (${name})`,
     removeBesideHelp: "Naar de prullenmand, alleen als de app het zelf schreef en het daarna niet veranderde. Ondertitelbestanden (.srt, .vtt) net zo. Een bestand in een gevolgde map wordt daarna niet vanzelf opnieuw gedaan.",
@@ -236,7 +240,7 @@ const TEXT = {
     wipeText: "Deze schijf heeft geen prullenmand. Gewist is weg: dit kan niet ongedaan worden. Alleen wat de app zelf schreef en daarna niet veranderde.",
     wiped: (n, kept) => (n ? `${n} bestand${n === 1 ? "" : "en"} definitief gewist.` : "")
       + (kept.length ? ` Blijft staan: ${kept.map(([f, why]) => `${f} (${why})`).join(", ")}.` : ""),
-    removeLog: "De naam kan nog in het log staan.", clearLog: "Log wissen", logCleared: "Log gewist.", cancel: "Annuleer", remove: "Verwijder", mountsTitle: "ISG Mount Points",
+    removeLog: "De naam kan nog in het log staan.", clearLog: "Log wissen", logCleared: "Log gewist.", cancel: "Annuleer", mountsTitle: "ISG Mount Points",
     change: "Kies andere map",
     updateAvail: v => `Versie ${v} van Local Transcribe is beschikbaar.`, updateGet: "Downloaden", updateInstall: "Installeren", updateRetry: "Opnieuw proberen", updateFull: "Deze versie vraagt een nieuwe installatie.", updateBusy: v => `Versie ${v} wordt gedownload en gecontroleerd...`, updateReady: v => `Versie ${v} is geïnstalleerd. De app start opnieuw op...`, updateWaiting: v => `Versie ${v} staat klaar. De app start opnieuw op zodra de opdrachten klaar zijn.`, updateFail: e => `Updaten is mislukt: ${e}`, version: "Versie",
     btnMissing: "De knoppen Local Transcribe en Refine transcript staan nog niet (allebei) in deze Iconik-omgeving. Dat hoeft maar één keer, voor alle gebruikers tegelijk.",
@@ -259,7 +263,7 @@ const TEXT = {
     spokenHelp: "Herkennen kijkt naar de luidste stukken van de opname. Zet de taal alleen vast als al je materiaal in één taal is. Herkennen werkt ook voor andere talen die Whisper ondersteunt (niet getest). We hebben Nederlands en Engels getest.", langAuto: "Volg macOS",
     stages: ["Audio lezen", "Transcriberen", "Sprekers", "Naar Iconik"], stagesLocal: ["Audio lezen", "Transcriberen", "Sprekers", "Opslaan"],
     download: "Whisper-model downloaden (eenmalig, ca. 3 GB)",
-    status: {wachtend: "wacht sinds", bezig: "bezig", klaar: "klaar", overgeslagen: "overgeslagen", fout: "fout", afgebroken: "afgebroken", gestopt: "gestopt", teruggezet: "teruggezet in de rij", proxy: "wacht op je keuze", plek: "wacht op een plek", gepauzeerd: "gepauzeerd"},
+    status: {wachtend: "wacht sinds", bezig: "bezig", klaar: "klaar", overgeslagen: "overgeslagen", fout: "fout", afgebroken: "afgebroken", gestopt: "gestopt", teruggezet: "teruggezet in de rij", proxy: "wacht op je keuze", plek: "wacht op een plek", gepauzeerd: "gepauzeerd", gereset: "gereset"},
     audioLength: "Audio duurt", result: (l, s) => `${l} ${l === 1 ? "regel" : "regels"}, ${s} ${s === 1 ? "spreker" : "sprekers"}`,
     doneIn: (t, x) => `klaar in ${t} (${x} keer realtime)`, hide: "Verberg sporen", tracks: n => `${n} ${n === 1 ? "spoor" : "sporen"}`,
     ignored: "genegeerd", done: "Afgerond", of: "van", audioDone: "Audio getranscribeerd", skipped: "Overgeslagen of fout",
@@ -312,10 +316,14 @@ const TEXT = {
     stripRemote: "Remote", stripAuto: "Automatic", stripStorage: "Storage (ISG)", remoteOn: "On, waiting for requests", remoteOff: "Off",
     storageOk: "linked", storageGone: names => `${names} not reachable`, storageChecking: "Checking whether the storage is reachable…", toIntegrations: "Opens Settings › Integrations",
     notAllOn: names => `Not logged in: ${names}`,
-    openRefine: "Open in Refine", openIconik: "Open in Iconik", removeRow: "Remove from list", removeAll: "Also remove from this Mac…",
-    removeAllTip: "Removes what the app keeps about this item on this Mac: the copy of the transcript, waveforms, draft and original of Refine. The media file always stays.",
-    removeTitle: t => `Also remove “${t}” from this Mac?`,
-    removeText: "The app removes what it keeps about this item: the job (also other rows of the same item), the copy of the transcript, waveforms, and the draft, original, translations and subtitles of Refine.",
+    openRefine: "Open in Refine", openIconik: "Open in Iconik", removeRow: "Remove from job list", removeAsk: "Remove from job list…", resetClip: "Reset clip…",
+    removeTitle: t => `Remove “${t}” from the job list?`, remove: "Remove",
+    removeData: "Also remove transcript, translations and subtitles from this Mac",
+    removeDataHelp: "Everything the app keeps about this clip, also waveforms and the draft and original of Refine. Other rows of the same clip leave the list too.",
+    resetTitle: t => `Reset “${t}”?`, reset: "Reset", again: "Transcribe", againTip: "Start again, with the settings of now",
+    resetText: "The app forgets this clip: the transcript, translations, subtitles, waveforms and anything you did not save in Refine yet. The clip stays in the list. Transcribing only starts when you click Transcribe.",
+    resetRefined: "Iconik has a transcript with corrections from Refine. It is never overwritten. Put the original back in Refine first, then you can reset the clip.",
+    resetRefinedBeside: "This transcript has corrections from Refine. It has to go too, or the app cannot transcribe the clip again.",
     removeKeep: "Always stays: the media file itself, and everything in Iconik.",
     removeBeside: name => `Also the transcript next to the media (${name})`,
     removeBesideHelp: "To the Trash, only if the app wrote it itself and it did not change since. Subtitle files (.srt, .vtt) the same. A file in a watched folder is not done again by itself afterwards.",
@@ -327,7 +335,7 @@ const TEXT = {
     wipeText: "This disk has no Trash. Deleted is gone: this cannot be undone. Only what the app wrote itself and that did not change since.",
     wiped: (n, kept) => (n ? `${n} file${n === 1 ? "" : "s"} deleted permanently.` : "")
       + (kept.length ? ` Left in place: ${kept.map(([f, why]) => `${f} (${why})`).join(", ")}.` : ""),
-    removeLog: "The name may still be in the log.", clearLog: "Clear log", logCleared: "Log cleared.", cancel: "Cancel", remove: "Remove", mountsTitle: "ISG Mount Points",
+    removeLog: "The name may still be in the log.", clearLog: "Clear log", logCleared: "Log cleared.", cancel: "Cancel", mountsTitle: "ISG Mount Points",
     change: "Choose another folder",
     updateAvail: v => `Version ${v} of Local Transcribe is available.`, updateGet: "Download", updateInstall: "Install", updateRetry: "Try again", updateFull: "This version needs a full install.", updateBusy: v => `Downloading and checking version ${v}...`, updateReady: v => `Version ${v} is installed. The app is restarting...`, updateWaiting: v => `Version ${v} is ready. The app restarts when the jobs are done.`, updateFail: e => `Updating failed: ${e}`, version: "Version",
     btnMissing: "The Local Transcribe and Refine transcript buttons are not (both) in this Iconik environment yet. This is needed only once, for all users at the same time.",
@@ -350,7 +358,7 @@ const TEXT = {
     spokenHelp: "Detection looks at the loudest parts of the recording. Only fix the language if all your footage is in one language. Detection also works for other languages Whisper supports (untested). We tested Dutch and English.", langAuto: "Follow macOS",
     stages: ["Read audio", "Transcribe", "Speakers", "Send to Iconik"], stagesLocal: ["Read audio", "Transcribe", "Speakers", "Save"],
     download: "Downloading Whisper model (once, about 3 GB)",
-    status: {wachtend: "waiting since", bezig: "running", klaar: "done", overgeslagen: "skipped", fout: "failed", afgebroken: "interrupted", gestopt: "stopped", teruggezet: "back in the queue", proxy: "waiting for your choice", plek: "waiting for a place", gepauzeerd: "paused"},
+    status: {wachtend: "waiting since", bezig: "running", klaar: "done", overgeslagen: "skipped", fout: "failed", afgebroken: "interrupted", gestopt: "stopped", teruggezet: "back in the queue", proxy: "waiting for your choice", plek: "waiting for a place", gepauzeerd: "paused", gereset: "reset"},
     audioLength: "Audio length", result: (l, s) => `${l} ${l === 1 ? "line" : "lines"}, ${s} ${s === 1 ? "speaker" : "speakers"}`,
     doneIn: (t, x) => `done in ${t} (${x}x realtime)`, hide: "Hide tracks", tracks: n => `${n} ${n === 1 ? "track" : "tracks"}`,
     ignored: "ignored", done: "Finished", of: "of", audioDone: "Audio transcribed", skipped: "Skipped or failed",
@@ -402,10 +410,11 @@ if (NOTE) { $("note").textContent = NOTE; $("note").hidden = false; }
 $("clear").onclick = () => act("/clear").then(tick);
 let jobsByN = {};
 function select(n) { selected = n; drawn = Object.fromEntries(Object.entries(drawn).filter(([k]) => !k.startsWith("job-"))); tick(); }
-async function removeJob(n, everything, beside) {
-  const r = await fetch(`/jobs/remove?n=${n}${everything ? "&all=1" : ""}${beside ? "&beside=1" : ""}`, H).then(r => r.json()).catch(() => ({ok: false}));
+const removeJob = (n, everything, beside) => forgetJob(`/jobs/remove?n=${n}${everything ? "&all=1" : ""}${beside ? "&beside=1" : ""}`);
+async function forgetJob(path) {
+  const r = await fetch(path, H).then(r => r.json()).catch(() => ({ok: false}));
   if (!r.ok && r.error) { $("note").textContent = r.error; $("note").hidden = false; }
-  if (r.ok && beside && ((r.trashed || []).length || (r.kept || []).length)) {
+  if (r.ok && ((r.trashed || []).length || (r.kept || []).length)) {
     const text = T.trashed((r.trashed || []).length, r.kept || []).trim();
     $("note").textContent = text; $("note").hidden = false;
     if (r.wipe) {   // geen prullenmand: Toch wissen, met een tweede bevestiging; de melding blijft dan staan
@@ -428,7 +437,7 @@ function openMenu(job, x, y) {
   const item = (id, label, on, key = "", tip = "") => `<button role="menuitem" data-act="${id}"${on ? "" : " disabled"}${tip ? ` title="${esc(tip)}"` : ""}><span>${esc(label)}</span><kbd>${key}</kbd></button>`;
   $("menu").innerHTML = item("refine", T.openRefine, job.status === "klaar" && !job.replaced && !!ref)
     + (job.local ? item("finder", T.reveal, !job.gone) : item("iconik", T.openIconik, !!asset))
-    + "<hr>" + item("remove", T.removeRow, can, "⌫") + item("all", T.removeAll, can && !!ref, "", T.removeAllTip);
+    + "<hr>" + item("reset", T.resetClip, resettable(job)) + item("remove", T.removeAsk, can);
   const m = $("menu");
   m.hidden = false;
   m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + "px";
@@ -439,8 +448,8 @@ function openMenu(job, x, y) {
     if (b.dataset.act === "refine") location.href = "/refine?item=" + encodeURIComponent(ref);
     else if (b.dataset.act === "iconik") act(openAsset(asset, ref));
     else if (b.dataset.act === "finder") act("/local/reveal?n=" + job.n);
-    else if (b.dataset.act === "remove") removeJob(job.n, false);
-    else confirmAll(job);
+    else if (b.dataset.act === "reset") confirmReset(job);
+    else confirmRemove(job, false);
   };
 }
 function confirmWipe(offer) {
@@ -482,26 +491,47 @@ async function showNews(update) {
   $("newsClose").onclick = closeSheet;
   $("newsAll").onclick = () => act("/whatsnew/releases");
 }
-function confirmAll(job) {
-  $("sheet").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.removeTitle(job.title || job.asset_id))}">
-    <h2>${esc(T.removeTitle(job.title || job.asset_id))}</h2><p class="msg">${esc(T.removeText)}</p>
-    <div class="keep"><b>${esc(T.removeKeep)}</b></div>
-    ${job.local ? `<label class="beside"><input type="checkbox" id="sheetBeside"><span>${esc(T.removeBeside((job.title || "").replace(/\.[^.]*$/, "") + ".transcript.json"))}</span></label>
-    <p class="msg help">${esc(T.removeBesideHelp)}</p>` : ""}
-    <p class="msg">${esc(T.removeLog)} <button class="plain" id="clearLog">${esc(T.clearLog)}</button></p>
-    <div class="foot"><button class="btn" id="sheetCancel">${esc(T.cancel)}</button><button class="go danger" id="sheetRemove">${esc(T.remove)}</button></div></div>`;
+// Het vinkje voor het transcript naast de media, in beide vensters (alleen bij een lokaal bestand).
+const besideBox = (job, on, off, help) => !job.local ? "" : `<label class="beside"><input type="checkbox" id="sheetBeside"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc(T.removeBeside((job.title || "").replace(/\.[^.]*$/, "") + ".transcript.json"))}</span></label>
+    <p class="msg help">${esc(help)}</p>`;
+const ticked = id => !!($(id) && $(id).checked);
+function askSheet(title, body, button) {
+  $("sheet").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${body}
+    <div class="foot"><button class="btn" id="sheetCancel">${esc(T.cancel)}</button>${button ? `<button class="go danger" id="sheetGo">${esc(button)}</button>` : ""}</div></div>`;
   $("sheet").hidden = false;
-  $("sheetCancel").focus();
   $("sheetCancel").onclick = closeSheet;
+  $(button ? "sheetGo" : "sheetCancel").focus();   // Enter bevestigt, Esc annuleert
+}
+const keepLine = () => `<div class="keep"><b>${esc(T.removeKeep)}</b></div>`;
+const logLine = () => `<p class="msg">${esc(T.removeLog)} <button class="plain" id="clearLog">${esc(T.clearLog)}</button></p>`;
+function wireLog() {
   $("clearLog").onclick = async e => { const r = await act("/log/clear").then(r => r.json()).catch(() => ({})); if (r.ok) e.target.replaceWith(T.logCleared); };
-  $("sheetRemove").onclick = () => { const beside = !!($("sheetBeside") && $("sheetBeside").checked); closeSheet(); removeJob(job.n, true, beside); };
+}
+// Uit de opdrachtenlijst halen: standaard alleen de regel, met een vinkje ook wat de app op deze Mac bewaart.
+function confirmRemove(job, data) {
+  if (!job.item) { removeJob(job.n, false); return; }   // een rode regel zonder clip: er is niets om te kiezen
+  askSheet(T.removeTitle(job.title || job.asset_id), `${keepLine()}
+    <label class="beside"><input type="checkbox" id="sheetData"${data ? " checked" : ""}><span>${esc(T.removeData)}</span></label>
+    <p class="msg help">${esc(T.removeDataHelp)}</p>${besideBox(job, false, !data, T.removeBesideHelp)}${logLine()}`, T.remove);
+  wireLog();
+  $("sheetData").onchange = () => { const b = $("sheetBeside"); if (b) { b.disabled = !ticked("sheetData"); if (b.disabled) b.checked = false; } };
+  $("sheetGo").onclick = () => { const all = ticked("sheetData"), beside = ticked("sheetBeside"); closeSheet(); removeJob(job.n, all, beside); };
+}
+// Clip resetten: de app vergeet de clip, de regel blijft staan met Transcribeer.
+function confirmReset(job) {
+  const refined = !!(job.refine || {}).refined, title = T.resetTitle(job.title || job.asset_id);
+  if (refined && !job.local) { askSheet(title, `<p class="msg">${esc(T.resetRefined)}</p>`, ""); return; }
+  askSheet(title, `<p class="msg">${esc(T.resetText)}</p>${keepLine()}${besideBox(job, refined, refined, refined ? T.resetRefinedBeside : T.removeBesideHelp)}`, T.reset);
+  $("sheetGo").onclick = () => { const beside = ticked("sheetBeside"); closeSheet(); forgetJob(`/jobs/reset?n=${job.n}${beside ? "&beside=1" : ""}`); };
 }
 document.addEventListener("click", e => { if (!e.target.closest("#menu")) closeMenu(); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { closeMenu(); closeSheet(); return; }
   if (!$("sheet").hidden || e.target.matches("input, textarea, select")) return;
+  // ⌫ haalt alleen de regel weg en vraagt niets; ⌘⌫ vraagt het, met de gegevens op deze Mac al aangevinkt.
   if ((e.key === "Backspace" || e.key === "Delete") && selected != null && jobsByN[selected] && removable(jobsByN[selected])) {
-    e.preventDefault(); removeJob(selected, false);
+    e.preventDefault();
+    if (e.metaKey) confirmRemove(jobsByN[selected], true); else removeJob(selected, false);
   }
 });
 $("list").addEventListener("contextmenu", e => {
@@ -531,6 +561,10 @@ $("list").onclick = e => {
     drawn = Object.fromEntries(Object.entries(drawn).filter(([k]) => !k.startsWith("grp-") && !k.startsWith("job-"))); tick(); }); return; }
   const halt = e.target.closest("[data-stop]");
   if (halt) { act("/jobs/stop?n=" + halt.dataset.stop).then(tick); return; }
+  const again = e.target.closest("[data-again]");
+  if (again) { again.disabled = true; const n = again.dataset.again; act("/jobs/again?n=" + n).then(r => r.json()).then(r => {
+    if (!r.ok && r.error) { $("note").textContent = r.error; $("note").hidden = false; }
+    delete drawn["job-" + n]; tick(); }); return; }
   const useProxy = e.target.closest("[data-proxy]");
   if (useProxy) { useProxy.disabled = true; const n = useProxy.dataset.proxy; act("/jobs/proxy?n=" + n).then(() => { delete drawn["job-" + n]; tick(); }); return; }
   const original = e.target.closest("[data-original]");
@@ -616,6 +650,7 @@ function groupHead(folder, members) {
     + `<button class="eye${folder.watched ? " on" : ""}" data-watch="${esc(folder.path)}" data-on="${folder.watched ? 1 : 0}" aria-pressed="${!!folder.watched}" title="${esc(folder.watched ? T.followingTip : T.followTip)}">${EYE}${esc(folder.watched ? T.following : T.follow)}</button>`;
 }
 const proxyShape = p => T.channels(p.channels || 0) + (p.size ? `, ${Math.round(p.size / 1e6)} MB` : "");
+const resettable = job => !!job.item && !job.gone && ["klaar", "overgeslagen", "fout", "afgebroken", "gestopt"].includes(job.status);
 const removable = job => !["wachtend", "bezig"].includes(job.status);
 // Het label vooraan: de naam van de Iconik als er meer zijn, anders alleen als lokaal en Iconik door elkaar staan.
 const fromName = job => job.group ? "" : job.source || (mixed ? (job.local ? T.local : "Iconik") : "");
@@ -633,12 +668,13 @@ function row(job, isOpen) {
   const toggle = tracks.length ? `<button class="plain more" data-toggle="${job.n}" data-open="${isOpen ? 1 : 0}">${isOpen ? T.hide : T.tracks(tracks.length)}</button>` : "";
   const stop = job.status === "bezig" && !job.stopping && job.stage !== "schrijven" ? `<button class="plain more" data-stop="${job.n}" title="${T.stopTip}">${T.stopJob}</button>` : "";
   const refine = job.status === "klaar" && !job.replaced ? `<button class="plain more" data-refine="${esc(job.item)}">Refine</button>` : "";
+  const again = job.status === "gereset" && !job.gone ? `<button class="plain more" data-again="${job.n}" title="${T.againTip}">${T.again}</button>` : "";
   const rf = job.refine || {};
   const marks = (rf.refined ? `<span class="tag">${T.refinedTag}</span>` : "") + (rf.draft ? `<span class="tag draft">${T.draftTag}</span>` : "")
     + (rf.subtitles ? `<button class="tag jump" data-subtitles="${esc(job.item)}" title="${T.subtitlesOpen}">${T.subtitlesTag}</button>` : "");
   const from = fromName(job), viaProxy = !!(job.proxy || {}).use;
   if (from && viaProxy && !msg) msg = "\u00a0";   // de tweede regel is er altijd: daar staat proxy
-  let html = `<div class="top">${from ? `<span class="from ${job.local ? "here" : "cloud"}"><b title="${esc(from)}">${esc(from)}</b>${viaProxy ? `<span class="proxied" title="${T.viaProxyTip}">proxy</span>` : ""}</span>` : ""}<div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${toggle}<span class="gap"></span>${viaProxy && !from ? `<span class="tag proxied" title="${T.viaProxyTip}">Proxy</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${stop}<div class="state ${job.gone || job.replaced ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
+  let html = `<div class="top">${from ? `<span class="from ${job.local ? "here" : "cloud"}"><b title="${esc(from)}">${esc(from)}</b>${viaProxy ? `<span class="proxied" title="${T.viaProxyTip}">proxy</span>` : ""}</span>` : ""}<div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${toggle}<span class="gap"></span>${viaProxy && !from ? `<span class="tag proxied" title="${T.viaProxyTip}">Proxy</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${again}${stop}<div class="state ${job.gone || job.replaced ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
   if (job.status === "plek" && !job.group) html += `<div class="place"><span class="why">${esc(placeError[job.n] || job.message)}</span>${placeButtons(job.n)}</div>`;
   else if (job.status === "proxy") html += `<div class="place"><span class="why">${esc(T.noOriginal)} ${esc(placeError[job.n] || job.message)}</span>`
     + `<button class="go" data-proxy="${job.n}" title="${esc(T.useProxyTip)}">${esc(T.useProxy(proxyShape(job.proxy || {})))}</button><button class="btn" data-original="${job.n}">${T.chooseFolder}</button></div>`;
@@ -651,7 +687,7 @@ function row(job, isOpen) {
 }
 
 function summary(all) {
-  const jobs = all.filter(j => !["afgebroken", "gestopt", "teruggezet"].includes(j.status));   // telt niet mee in de cijfers
+  const jobs = all.filter(j => !["afgebroken", "gestopt", "teruggezet", "gereset"].includes(j.status));   // telt niet mee in de cijfers
   const done = jobs.filter(j => !["wachtend", "bezig", "plek", "gepauzeerd", "proxy"].includes(j.status));
   const good = jobs.filter(j => j.status === "klaar" && j.elapsed && j.duration);
   const audio = good.reduce((a, j) => a + j.duration, 0), spent = good.reduce((a, j) => a + j.elapsed, 0);
@@ -664,7 +700,7 @@ function summary(all) {
     `<dl><dt>${T.skipped}</dt><dd>${other}</dd></dl>` +
     `<dl><dt>${T.speed}</dt><div class="rate"><dd>${spent ? num(audio / spent) + "×" : "&nbsp;"}</dd>` +
     (last.length ? `<div class="speeds">${last.map(j => `<i title="${esc(j.title)}: ${num(j.duration / j.elapsed)} ${T.times}" style="height:${Math.max(6, j.duration / j.elapsed / top * 100)}%"></i>`).join("")}</div>` : "") + `</div></dl>`;
-  $("clear").disabled = !all.some(j => !["wachtend", "bezig", "proxy"].includes(j.status));
+  $("clear").disabled = !all.some(j => !["wachtend", "bezig", "proxy", "gereset"].includes(j.status));
 }
 
 function autoReason(a) {
@@ -788,7 +824,7 @@ async function tick() {
   });
   // Binnen een groep: wat loopt, dan wat wacht, dan wat klaar is (nieuwste eerst), en onderaan wat weggehaald is. Zo
   // staat nieuw werk bovenaan en verdwijnt het nooit achter "toon alles". De lijst komt nieuwste eerst binnen.
-  const rank = j => j.gone ? 3 : j.status === "bezig" ? 0 : ["wachtend", "plek", "gepauzeerd"].includes(j.status) ? 1 : 2;
+  const rank = j => j.gone ? 3 : j.status === "bezig" ? 0 : ["wachtend", "plek", "gepauzeerd", "gereset"].includes(j.status) ? 1 : 2;
   Object.values(members).forEach(list => list.sort((a, b) => rank(a) - rank(b)));
   const blocks = [];
   (s.folders || []).filter(f => !members[f.path]).forEach(f => blocks.push({group: f, jobs: []}));
