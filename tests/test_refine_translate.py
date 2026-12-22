@@ -389,9 +389,28 @@ with sync_playwright() as p:
         i = ev("blocks.findIndex(b => b.sug)")
         check("AI-suggesties: schuin onder de ondertitel, met een teller in de balk",
               page.locator(f"#b{i} .sug").is_visible() and "suggestie" in page.locator("#count").inner_text() and sug.startswith("Dus") is not None, sug)
+        check("voorstel: de woorden die wegvallen staan doorgestreept, de rest niet",
+              ev(f"[...document.querySelectorAll('#b{i} .w:not(.cut)')].every(w => dropped([w.textContent], blocks[{i}].sug).size === 0)")
+              and page.locator(f"#b{i} .w.cut").count() == ev(f"dropped(blocks[{i}].words.map(w => w.text), blocks[{i}].sug).size") > 0)
+        check("labels: elke aangepaste ondertitel heeft er een, met de tijden van daarvoor",
+              ev("blocks.filter(aiOf).length") == page.locator(".blk:has(.lbl.ai)").count() > 0 and ev("blocks.filter(aiOf).every(b => b.ai.old.length > 0)"))
+        check("doorstrepen: volgorde telt, hoofdletters en leestekens niet",
+              ev("[...dropped(['Ja,', 'dus', 'we', 'gaan', 'we', 'nu.'], 'We gaan nu')].join()") == "0,1,4")
+        was = ev(f"blocks[{i}].display")
         page.click(f"#b{i} .sug > span")
         page.wait_for_function(f"!blocks[{i}].sug", timeout=4000)
         check("klik op de suggestie: overgenomen in de ondertitel", ev(f"blocks[{i}].display") == sug and "Overgenomen" in page.locator("#status").inner_text(), ev(f"blocks[{i}].display"))
+        check("overgenomen: label ingekort en de teller in de balk",
+              "ingekort" in page.locator(f"#b{i} .meta").inner_text() and "aangepast" in page.locator("#count").inner_text())
+        page.locator(f"#b{i} .lbl.ai").last.click()
+        check("klik op het label: hoe het was, met de weggevallen woorden doorgestreept",
+              page.locator(f"#b{i} .was").is_visible() and page.locator(f"#b{i} .was s").count() > 0, page.locator(f"#b{i}").inner_text())
+        if os.environ.get("SHOT5"):
+            page.screenshot(path=os.environ["SHOT5"])
+        page.click(f"#b{i} [data-aiback]")
+        check("Zet terug: de oude tekst zonder label", ev(f"blocks[{i}].display") == was and not ev(f"!!aiOf(blocks[{i}])"), ev(f"blocks[{i}].display"))
+        page.keyboard.press("Meta+z" if sys.platform == "darwin" else "Control+z")
+        check("⌘Z na Zet terug: ingekort en het label terug", ev(f"blocks[{i}].display") == sug and ev(f"!!aiOf(blocks[{i}])"))
         page.keyboard.press("Meta+z" if sys.platform == "darwin" else "Control+z")
         check("⌘Z: de oude tekst en de suggestie terug", ev(f"blocks[{i}].display") != sug and ev(f"blocks[{i}].sug") == sug)
         page.click(f"#b{i} .sugx")
@@ -484,6 +503,23 @@ with sync_playwright() as p:
           const terug = JSON.stringify(blocks.map(b => b.display)) === begin; blocks = JSON.parse(oud); updated(false); return {res, stappen, anders, terug}; }""", [SLOW, FAST])
         check("herverdelen en eerder beginnen: samen één stap terug met ⌘Z, geteld als opgelost",
               same["res"]["divided"] == 1 and same["stappen"] == 1 and same["anders"] and same["terug"], same)
+
+        same = page.evaluate("""r => { const oud = JSON.stringify(blocks), tekst = () => JSON.stringify(blocks.map(b => [b.start, b.end, b.display])), res = {};
+          blocks = maak(r); updated(false); const begin = tekst(); rearrange();
+          const groep = blocks.filter(aiOf); res.samen = groep.length > 1 && groep.every(b => b.ai.n === groep.length && b.ai.kinds[0] === "divided");
+          showAi(blocks.indexOf(groep[0])); res.knop = document.querySelector("[data-aiback]").textContent; aiBack(blocks.indexOf(groep[0])); res.terug = tekst() === begin;
+          undo(); const b = blocks.find(aiOf), i = blocks.indexOf(b); change(() => { b.words[0].text = "Zelf"; }, b); res.eigen = !aiOf(b);
+          const rest = blocks.findIndex(aiOf); showAi(rest); res.deel = !document.querySelector("[data-aiback]") && document.querySelector(".was").textContent.includes("⌘Z");
+          blocks = JSON.parse(oud); updated(false); return res; }""", [["1", 0, 0.5, "Toen we daar gisteren met zijn allen heel laat aankwamen,"],
+            ["1", 5.1, 0.2, "bleek de hele ploeg alweer vertrokken naar het andere stadion aan de rand van de stad."]])
+        check("herverdeeld: de groep gaat samen terug naar precies hoe het was; zelf aangepast is geen AI-label meer",
+              same["samen"] and same["terug"] and "terug" in same["knop"] and same["eigen"] and same["deel"], same)
+        page.evaluate("() => { const b = blocks[0]; aiNote(b, 'earlier', {old: [aiCopy(b)]}); updated(false); }")
+        had = page.locator(".lbl.ai").count()
+        page.click("#writeBtn")
+        page.wait_for_function("!busy && !blocks.some(b => b.ai)", timeout=8000)
+        check("Bewaren: de labels zijn weg en staan niet in het concept of het bestand",
+              had > 0 and page.locator(".lbl.ai").count() == 0 and "kinds" not in json.dumps(refine.load_subtitles(A1), default=str))
 
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
         page.goto(f"{BASE}/settings-window?tab=translate")

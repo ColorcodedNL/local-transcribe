@@ -262,6 +262,14 @@ body.two #right { width: clamp(380px, 58%, 760px); }
   outline: 1px dashed var(--wave-off); outline-offset: 2px; border-radius: 3px; cursor: pointer; }
 .blk .sug:hover { color: var(--text); }
 .blk .sug .sugx { all: unset; cursor: pointer; font-style: normal; padding: 0 4px; margin-left: auto; color: var(--muted); }
+/* Wat AI-suggesties weglaat of veranderde: doorgestreept in het voorstel, een label per ondertitel, en eronder hoe het was. */
+.blk .w.cut, .blk .was s { text-decoration: line-through; text-decoration-color: var(--bad); opacity: .65; }
+.blk .lbl.ai { all: unset; font-size: 10.5px; border-radius: 4px; padding: 0 5px; white-space: nowrap; color: var(--accent); border: 1px solid var(--accent); cursor: pointer; }
+.blk .lbl.ai:hover, .blk .lbl.ai[aria-expanded="true"] { background: var(--accent); color: #fff; }
+.blk .lbl.ai:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.blk .was { grid-column: 2; font-size: 12.5px; line-height: 1.45; margin-top: 5px; padding: 5px 8px; border-radius: 5px; background: var(--soft); color: var(--muted); display: grid; gap: 2px; }
+.blk .was .mono { font-size: 11px; margin-right: 6px; }
+.blk .was .btn { justify-self: start; margin-top: 4px; padding: 1px 9px; font-size: 12px; }
 #count .prop { gap: 6px; }
 #count .prop button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px;
          color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; }
@@ -547,6 +555,9 @@ const TEXT = {
     trCancel: "Annuleer", trTyped: "Zelf typen", trGo: "Vertalen", trGoSetup: "Aanzetten en vertalen", trUses: m => `Vertaalt met ${m}.`,
     savedLangs: list => `Ook opgeslagen: ${list.map(c => c.toUpperCase()).join(", ")}.`, savedOnly: list => `Opgeslagen: ${list.map(c => c.toUpperCase()).join(", ")}.`,
     shortenMenu: "Korter maken (AI-suggestie)", shortening: "Inkorten…",
+    aiNames: {divided: "herverdeeld", timed: "tijd aangepast", earlier: "eerder begonnen", short: "ingekort"}, aiHint: "Laat zien hoe het was", aiCount: n => `${n} aangepast`, aiNext: "Naar de volgende ondertitel die AI-suggesties aanpaste",
+    aiWas: m => m > 1 ? `Was, voor deze ${m} ondertitels samen:` : "Was:", aiEarlier: s => `Begint nu ${s} eerder.`,
+    aiBack: m => m > 1 ? `Zet deze ${m} terug` : "Zet terug", aiPart: "Een van deze ondertitels is daarna nog veranderd, dus samen terugzetten kan niet meer. ⌘Z kan wel.", aiBackDone: "Teruggezet zoals het was. ⌘Z maakt dat ongedaan.",
     sugBtn: "AI-suggesties", sugBtnHint: "Te snelle ondertitels: eerst de woorden beter verdelen en eerder laten beginnen waar dat kan, daarna stelt het taalmodel kortere versies voor",
     sugRunning: (a, b) => `AI-suggesties… ${a} van ${b}`, sugTiming: "Herverdelen…", sugOpen: n => `${n} ${n === 1 ? "suggestie" : "suggesties"}`,
     sugNextHint: "Naar de volgende suggestie", sugHint: "Klik om deze versie over te nemen", sugDrop: "Suggestie weglaten",
@@ -663,6 +674,9 @@ const TEXT = {
     trCancel: "Cancel", trTyped: "Type it myself", trGo: "Translate", trGoSetup: "Turn on and translate", trUses: m => `Translates with ${m}.`,
     savedLangs: list => `Also saved: ${list.map(c => c.toUpperCase()).join(", ")}.`, savedOnly: list => `Saved: ${list.map(c => c.toUpperCase()).join(", ")}.`,
     shortenMenu: "Make shorter (AI suggestion)", shortening: "Shortening…",
+    aiNames: {divided: "divided again", timed: "timing changed", earlier: "starts earlier", short: "shortened"}, aiHint: "Show how it was", aiCount: n => `${n} changed`, aiNext: "To the next subtitle that AI suggestions changed",
+    aiWas: m => m > 1 ? `Was, for these ${m} subtitles together:` : "Was:", aiEarlier: s => `Now starts ${s} earlier.`,
+    aiBack: m => m > 1 ? `Put these ${m} back` : "Put back", aiPart: "One of these subtitles changed again afterwards, so they can no longer be put back together. ⌘Z still can.", aiBackDone: "Put back as it was. ⌘Z undoes that.",
     sugBtn: "AI suggestions", sugBtnHint: "Subtitles that are too fast: first divide the words better and start earlier where there is room, then the language model proposes shorter versions",
     sugRunning: (a, b) => `AI suggestions… ${a} of ${b}`, sugTiming: "Dividing…", sugOpen: n => `${n} ${n === 1 ? "suggestion" : "suggestions"}`,
     sugNextHint: "Go to the next suggestion", sugHint: "Click to use this version", sugDrop: "Leave this suggestion out",
@@ -928,16 +942,17 @@ function renderList() {
     // Ondertitels: de regels zoals ze in beeld komen, met erbij wat niet aan de regels voldoet.
     const breaks = new Set();
     if (sub) { let n = 0; for (const line of b.chk.lines.slice(0, -1)) { n += line.split(" ").length; breaks.add(n); } }
+    const cut = sub && b.sug ? dropped(b.words.map(w => w.text), b.sug) : null;   // wat het voorstel weglaat, staat doorgestreept
     const words = b.text && !b.words.length ? (sub ? b.chk.lines.map(esc).join("<br>") : esc(b.text))
-      : b.words.map((w, k) => `${breaks.has(k) ? "<br>" : k ? " " : ""}<span class="w${w.score < 0.5 ? " low" : ""}" data-w="${k}">${esc(w.text)}</span>`).join("");
+      : b.words.map((w, k) => `${breaks.has(k) ? "<br>" : k ? " " : ""}<span class="w${w.score < 0.5 ? " low" : ""}${cut && cut.has(k) ? " cut" : ""}" data-w="${k}">${esc(w.text)}</span>`).join("");
     const level = sub ? b.chk.level : 0, tone = ["", "warm", "bad"];
     const fast = sub && b.chk.warn.find(x => x === "fast" || x === "unreadable");
     const extra = !sub ? "" : `<span${fast ? ` class="${tone[fast === "fast" ? 1 : 2]}"` : ""}>${Math.round(b.chk.cps)} ${T.cpsUnit}</span>`
       + b.chk.warn.map(x => `<span class="${tone[x === "fast" || x === "short" || x === "long" ? 1 : 2]}">${T.warnNames[x]}</span>`).join("")
-      + (b.chk.linger >= 0.1 ? `<span>${T.lingered(secs(b.chk.linger))}</span>` : "");
+      + (b.chk.linger >= 0.1 ? `<span>${T.lingered(secs(b.chk.linger))}</span>` : "") + aiLabels(b, i);
     // Een AI-suggestie: schuin met een stippellijn, zoals een vertaalvoorstel. Klik neemt hem over, × laat hem weg.
     const sugg = sub && b.sug ? `<span class="sug" data-sug="${i}" title="${esc(T.sugHint)}"><span>${esc(b.sug)}</span><button class="sugx" data-sugx="${i}" title="${esc(T.sugDrop)}" aria-label="${esc(T.sugDrop)}">×</button></span>` : "";
-    return `<div class="blk${level ? " warn" + level : ""}" id="b${i}" data-i="${i}"><span class="nr${level ? " " + tone[level] : ""}">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span>${extra}<span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span></span><span class="txt">${words}</span>${sugg}</div>`;
+    return `<div class="blk${level ? " warn" + level : ""}" id="b${i}" data-i="${i}"><span class="nr${level ? " " + tone[level] : ""}">${i + 1}</span><span class="meta"><span class="mono">${tc(b.start)} → ${tc(b.end)}</span><span>${secs(b.end - b.start)}</span>${extra}<span class="who"><i class="sw" style="background:${sp.color}"></i>${esc(sp.name)}</span></span><span class="txt">${words}</span>${sugg}${sub ? aiWas(b, i) : ""}</div>`;
   }).join("");
   $("list").innerHTML = html;
   if (finder.open) { findScan(); paintFind(); }   // de tekst kan veranderd zijn: de treffers opnieuw
@@ -963,10 +978,12 @@ function pick(i, jump) {
 }
 $("list").addEventListener("click", e => {
   if (e.target.closest("[contenteditable]")) return;
-  const act = e.target.closest("[data-relink], [data-sugx], [data-sug]");
+  const act = e.target.closest("[data-relink], [data-sugx], [data-sug], [data-ai], [data-aiback]");
   if (act) {
     if (act.dataset.relink !== undefined) relink(+act.dataset.relink);
     else if (act.dataset.sugx !== undefined) { delete blocks[+act.dataset.sugx].sug; updated(false, blocks[picked]); }
+    else if (act.dataset.ai !== undefined) showAi(+act.dataset.ai, true);
+    else if (act.dataset.aiback !== undefined) aiBack(+act.dataset.aiback);
     else takeSug(+act.dataset.sug);
     return;
   }
@@ -1909,6 +1926,7 @@ $("count").addEventListener("click", e => {
   else if (e.target.id === "sugBtn") suggest();
   else if (e.target.id === "sugStop" && sugRun) { sugRun.stop = true; e.target.disabled = true; }
   else if (e.target.id === "sugNext") nextSug();
+  else if (e.target.closest("#aiNext")) nextAi();
 });
 $("exPreset").onchange = () => { const preset = D.export.presets[$("exPreset").value]; if (preset) { rulesFill(preset); rulesChanged(); } };
 $("setForm").addEventListener("keydown", e => e.stopPropagation());   // typen in de velden is geen sneltoets
@@ -2022,7 +2040,7 @@ $("writeBtn").onclick = async () => {
   try {
     if (saveTimer) await saveDraft();
     const j = await call(`/refine/subtitles/write${subQ()}`);
-    busy = false; edits = j.edits; subTarget = j.target; updated(false, blocks[picked]); fileStatus(j.files);
+    busy = false; edits = j.edits; subTarget = j.target; aiForget(); updated(false, blocks[picked]); fileStatus(j.files);
   } catch (e) { busy = false; updated(false); $("status").textContent = T.failed(e.message || e); }
 };
 $("fitBtn").onclick = async () => {
@@ -2065,7 +2083,7 @@ $("subMenu").onclick = async e => {
       const j = await call(`/refine/subtitles/write-as${subQ()}`);
       busy = false;
       if (j.cancelled) { updated(false, blocks[picked]); return; }
-      edits = j.edits; subTarget = j.target; updated(false, blocks[picked]); fileStatus(j.files);
+      edits = j.edits; subTarget = j.target; aiForget(); updated(false, blocks[picked]); fileStatus(j.files);
     } else {                                  // verwijderen: de laag weg, een bestand dat er al is blijft staan
       clearTimeout(saveTimer); saveTimer = null;
       await call(`/refine/subtitles/discard${subQ()}`);
@@ -2934,9 +2952,69 @@ function sugBar(warnings) {
     const text = st ? jobText(st) : sugRun.total ? T.sugRunning(sugRun.done, sugRun.total) : T.sugTiming;
     return `<span class="trrun"><span class="trbar${st && st.state === "loading" ? " wait" : ""}"><i style="width:${Math.round(f * 100)}%"></i></span><span>${esc(text)}</span></span><button id="sugStop">${T.stop}</button>`;
   }
-  const open = blocks.filter(b => b.sug).length;
-  return (open ? `<span class="prop">${T.sugOpen(open)}<button id="sugNext" title="${esc(T.sugNextHint)}" aria-label="${esc(T.sugNextHint)}">${arrow(1)}</button></span>` : "")
+  const open = blocks.filter(b => b.sug).length, done = blocks.filter(aiOf).length;
+  return (done ? `<span class="prop">${T.aiCount(done)}<button id="aiNext" title="${esc(T.aiNext)}" aria-label="${esc(T.aiNext)}">${arrow(1)}</button></span>` : "") + (open ? `<span class="prop">${T.sugOpen(open)}<button id="sugNext" title="${esc(T.sugNextHint)}" aria-label="${esc(T.sugNextHint)}">${arrow(1)}</button></span>` : "")
     + (warnings ? `<button id="sugBtn" title="${esc(T.sugBtnHint)}">${T.sugBtn}</button>` : "");
+}
+// Wat AI-suggesties veranderde, blijft te zien tot je bewaart: b.ai = {id, kinds, old, sig, g, n}. old: de ondertitels zoals ze
+// waren; g en n: welke en hoeveel ondertitels samen herverdeeld zijn; sig: hoe hij er daarna uitzag. Pas je hem zelf aan, dan
+// is het jouw versie en vervalt het label. Het staat op het blok, dus ⌘Z neemt het vanzelf mee; naar de app gaat het niet.
+let aiOpen = 0, aiId = 1;
+const aiOf = b => b.ai && b.ai.sig === sig(b) ? b.ai : null;
+const aiGroup = a => blocks.filter(b => aiOf(b) && b.ai.g === a.g);
+function aiCopy(b) { const c = JSON.parse(JSON.stringify(b)); delete c.ai; delete c.sug; return c; }
+// known: het label van vóór deze wijziging, dat groeit dan mee en houdt de oorspronkelijke tekst.
+function aiNote(b, kind, was, known) {
+  b.display = b.text || b.words.map(w => w.text).join(" ");
+  b.ai = known ? Object.assign({}, known, {kinds: [...known.kinds.filter(k => k !== kind && k !== "timed"), kind]}) : Object.assign({id: aiId++, kinds: [kind], n: 1}, was);
+  b.ai.sig = sig(b);
+}
+// Welke woorden er in de nieuwe tekst niet meer staan: buiten de langste gelijke reeks. Hoofdletters en leestekens tellen niet.
+function dropped(old, text) {
+  const norm = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""), a = old.map(norm), c = text.split(/\s+/).map(norm);
+  const L = Array.from({length: a.length + 1}, () => new Array(c.length + 1).fill(0)), out = new Set();
+  for (let i = a.length - 1; i >= 0; i--) for (let j = c.length - 1; j >= 0; j--) L[i][j] = a[i] === c[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  for (let i = 0, j = 0; i < a.length; i++) {
+    while (j < c.length && a[i] !== c[j] && L[i][j + 1] === L[i][j]) j++;
+    if (j < c.length && a[i] === c[j]) j++; else out.add(i);
+  }
+  return out;
+}
+function aiLabels(b, i) {
+  const a = aiOf(b); if (!a) return "";
+  return a.kinds.map(k => `<button class="lbl ai" data-ai="${i}" aria-expanded="${aiOpen === a.id}" title="${esc(T.aiHint)}">${T.aiNames[k]}</button>`).join("");
+}
+function aiWas(b, i) {
+  const a = aiOf(b); if (!a || aiOpen !== a.id) return "";
+  const own = !a.g, moved = own ? a.old[0].start - b.start : 0;
+  const rows = `<span>${T.aiWas(a.n)}</span>` + a.old.map(o => {
+    const list = o.display.split(/\s+/), gone = own ? dropped(list, b.display) : new Set();
+    return `<span><span class="mono">${tc(o.start)} → ${tc(o.end)}</span>${list.map((w, k) => gone.has(k) ? `<s>${esc(w)}</s>` : esc(w)).join(" ")}</span>`;
+  }).join("");
+  return `<span class="was">${rows}${moved > 0.04 ? `<span>${T.aiEarlier(secs(moved))}</span>` : ""}`
+    + (own || aiGroup(a).length === a.n ? `<button class="btn" data-aiback="${i}">${T.aiBack(a.n)}</button>` : `<span>${T.aiPart}</span>`) + `</span>`;
+}
+function showAi(i, toggle) {
+  const a = aiOf(blocks[i]); if (!a) return;
+  aiOpen = toggle && aiOpen === a.id ? 0 : a.id;
+  updated(false, blocks[picked]); follow = true; pick(i, true);
+}
+function aiBack(i) {
+  const a = blocks[i] && aiOf(blocks[i]); if (!a || busy || sugRun) return;
+  const mine = a.g ? aiGroup(a) : [blocks[i]]; if (mine.length !== a.n) return flash(T.aiPart);
+  const old = a.old.map(aiCopy), after = blocks[blocks.indexOf(mine[mine.length - 1]) + 1], tail = old[old.length - 1];
+  // Wat erna komt, kan intussen eerder beginnen: dan stopt de laatste daarvoor, zolang zijn woorden erin passen.
+  if (after && tail.end > after.start) tail.end = Math.max(tail.words.length ? tail.words[tail.words.length - 1].end : tail.start + 0.1, after.start - R.gap_ms / 1000);
+  change(() => { blocks = blocks.filter(x => !mine.includes(x)).concat(old); }, old[0]);
+  flash(T.aiBackDone);
+}
+function aiForget() { blocks.forEach(b => delete b.ai); aiOpen = 0; }   // bewaard: vanaf hier is dit de ondertitel
+function nextAi() {
+  const from = picked >= 0 ? picked : blockAt(now());
+  for (let n = 1; n <= blocks.length; n++) {
+    const i = (from + n + blocks.length) % blocks.length;
+    if (aiOf(blocks[i])) return showAi(i);
+  }
 }
 function nextSug() {
   const from = picked >= 0 ? picked : blockAt(now());
@@ -3015,8 +3093,17 @@ function redistribute(list) {
     for (let m = hot + 1; m < list.length && m <= hot + 2 && joined(list[m - 1], list[m]); m++) { end = m; if (tooFast(list[m]) && end - i < 12) hot = m; }
     const old = list.slice(i, end + 1), next = list[end + 1] || null, fresh = divide(old, next ? next.start : null);
     fresh.forEach((b, m) => b.chk = check(b, fresh[m + 1] || next));
-    if (troubles(fresh) < troubles(old)) { fresh.forEach(b => b.o = sig(b)); out.push(...fresh); }
-    else out.push(...old);
+    if (troubles(fresh) < troubles(old)) {
+      fresh.forEach(b => b.o = sig(b));
+      const most = Math.min(old.length, fresh.length);
+      let head = 0, foot = 0;                      // wat aan de randen gelijk bleef, hoort niet bij de verandering
+      while (head < most && sig(old[head]) === fresh[head].o) head++;
+      while (foot < most - head && sig(old[old.length - 1 - foot]) === fresh[fresh.length - 1 - foot].o) foot++;
+      const mine = fresh.slice(head, fresh.length - foot), was = {old: old.slice(head, old.length - foot).map(aiCopy)};
+      const alone = mine.length === 1 && was.old.length === 1;          // dezelfde woorden, alleen andere tijden
+      mine.forEach(b => aiNote(b, alone ? "timed" : "divided", alone ? was : was.g ? was : Object.assign(was, {g: aiId++, n: mine.length})));
+      out.push(...old.slice(0, head), ...mine, ...old.slice(old.length - foot));
+    } else out.push(...old);
     i = end + 1;
   }
   audit(out);
@@ -3030,7 +3117,11 @@ function earlier(list) {
     const d = b.end - b.start, need = b.chk.cps * d / R.cps - d;
     const floor = Math.max(0, i ? list[i - 1].end + gap : 0, b.start - LEAD, b.end - R.max_ms / 1000);
     const start = Math.max(floor, b.start - need);
-    if (start < b.start - 0.04) { b.start = Math.ceil(start * 1000 - 0.001) / 1000; moved++; }
+    if (start < b.start - 0.04) {
+      const known = aiOf(b), was = {old: [aiCopy(b)]};
+      b.start = Math.ceil(start * 1000 - 0.001) / 1000; moved++;
+      aiNote(b, "earlier", was, known);
+    }
   });
   audit(list);
   return moved;
@@ -3105,7 +3196,11 @@ async function shorten(i) {
 function takeSug(i) {
   const b = blocks[i]; if (!b || !b.sug) return;
   const text = b.sug;
-  change(() => { b.words = retime(b, text); b.text = ""; delete b.sug; }, b);
+  change(() => {
+    const known = aiOf(b), was = {old: [aiCopy(b)]};
+    b.words = retime(b, text); b.text = ""; delete b.sug;
+    aiNote(b, "short", was, known);
+  }, b);
   flash(T.shortDone);
 }
 
