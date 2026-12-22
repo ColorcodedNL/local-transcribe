@@ -129,6 +129,10 @@ Logs: `~/Library/Logs/Local Transcribe for Iconik/serve.log`.
 - Test the shared queue with more than two Macs and with separate Iconik accounts
 - A one-click button in Iconik for remote jobs (needs an endpoint Iconik can reach)
 
+## Good to know
+
+**Made with AI models.** Transcripts, translations, speakers and suggestions can contain mistakes, also when they sound right. Check them before you publish or pass them on. There is no guarantee that they are correct or complete.
+
 ## Credits and licenses
 
 This project is released under the [MIT license](LICENSE). It builds on Whisper (OpenAI), MLX and mlx-whisper (Apple), pyannote (pyannoteAI), PyTorch, ffmpeg and pywebview. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).

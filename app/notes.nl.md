@@ -24,7 +24,7 @@ Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalm
 
 ## Goed om te weten
 - Deze versie heeft een nieuw onderdeel voor het taalmodel (mlx-lm) en komt daarom als volledige update.
-- Vertalingen zijn voorstellen: kijk ze altijd na. Vooral vakjargon en losse korte zinnen gaan soms mis.
+- Vertalingen zijn voorstellen: kijk ze altijd na. Vooral vakjargon en losse korte zinnen gaan soms mis. Dat AI-modellen fouten maken en dat er geen garantie op is, staat nu ook in Over Local Transcribe.
 
 # 0.13.0
 

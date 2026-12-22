@@ -288,6 +288,7 @@ body.two #right { width: clamp(380px, 58%, 760px); }
 #trBox .sub .line > span:first-child { width: 80px; flex: none; color: var(--muted); }
 #trBox input[type=text], #trBox input[type=password], #trBox select { font: inherit; flex: 1; min-width: 0; color: var(--text); background: var(--window);
          border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; -webkit-user-select: text; user-select: text; }
+#trBox #trCare { font-size: 12px; margin: 12px 0 4px; }
 #trBox .warnline { color: var(--warm); font-size: 12px; }
 #trBox #trMsg { min-height: 18px; font-size: 12px; margin: 8px 0; }
 #trBox .end { display: flex; justify-content: flex-end; gap: 8px; }
@@ -367,6 +368,7 @@ body.two #right { width: clamp(380px, 58%, 760px); }
         </div>
       </div>
     </div>
+    <p id="trCare"></p>
     <div id="trMsg" aria-live="polite"></div>
     <div class="end"><button class="btn left" id="trTest"></button><button class="btn" id="trCancel"></button><button class="btn" id="trTyped"></button><button class="btn primary" id="trGo"></button></div>
   </div>
@@ -521,6 +523,7 @@ const TEXT = {
     trDone: "Vertaald. Kijk de schuine voorstellen na.", trStopped: "Vertalen gestopt. Wat klaar was, staat erin.", trFailed: e => `Vertalen mislukte: ${e}`,
     trBusyEdit: "Even wachten: er wordt vertaald.",
     trTitle: "Vertaling maken", trIntro: "Een eigen versie van het transcript in een andere taal. Wat al in die taal gezegd is, blijft zoals het is; de rest krijgt een voorstel dat je nakijkt.",
+    trCare: "Gemaakt met AI-modellen. Transcripten, vertalingen, sprekers en suggesties kunnen fouten bevatten, ook als ze goed klinken. Controleer ze voordat je ze publiceert of doorstuurt. Er is geen garantie op de juistheid of volledigheid.", trCareShort: "Voorstellen kunnen fouten bevatten, kijk ze na.",
     trLangHead: "Taal", trModelHead: "Vertalen aanzetten",
     trSetupIntro: "Vertalen doet een taalmodel. Het aanbevolen model draait op deze Mac en wordt één keer gedownload; daarna gaat er niets over internet.",
     trQwen: "Qwen 3.5 4B (aanbevolen)", trQwenInfo: (maker, gb, lic) => `Van ${maker} · ${String(gb).replace(".", ",")} GB download · licentie ${lic} · draait op deze Mac`,
@@ -631,6 +634,7 @@ const TEXT = {
     trDone: "Translated. Check the slanted proposals.", trStopped: "Translating stopped. What was done is in.", trFailed: e => `Translating failed: ${e}`,
     trBusyEdit: "One moment: translating.",
     trTitle: "Make a translation", trIntro: "A version of the transcript in another language. What was already said in that language stays as it is; the rest gets a proposal for you to check.",
+    trCare: "Made with AI models. Transcripts, translations, speakers and suggestions can contain mistakes, also when they sound right. Check them before you publish or pass them on. There is no guarantee that they are correct or complete.", trCareShort: "Proposals can contain mistakes, check them.",
     trLangHead: "Language", trModelHead: "Turn on translating",
     trSetupIntro: "A language model does the translating. The recommended model runs on this Mac and is downloaded once; after that nothing goes over the internet.",
     trQwen: "Qwen 3.5 4B (recommended)", trQwenInfo: (maker, gb, lic) => `By ${maker} · ${gb} GB download · ${lic} license · runs on this Mac`,
@@ -2712,6 +2716,7 @@ function openTranslate(forSug = false) {
   for (const r of document.getElementsByName("trOwnKind")) r.checked = r.value === (st.with === "claude" ? "claude" : "server");
   $("trTest").textContent = T.trTest; $("trCancel").textContent = T.trCancel; $("trTyped").textContent = T.trTyped;
   $("trMsg").textContent = ""; $("trSetup").hidden = st.enabled;
+  $("trCare").textContent = st.enabled ? T.trCareShort : T.trCare;   // de volledige tekst staat ook in Over (app_main.AI_NOTICE)
   $("trLangHead").hidden = !!trFor; $("trTyped").hidden = !!trFor;
   if (trFor) { $("trDirBox").hidden = true; $("trTitle").textContent = T.sugSetupTitle; $("trIntro").textContent = T.sugSetupIntro; }
   $("trBack").hidden = false; trUi(); $("trGo").focus();

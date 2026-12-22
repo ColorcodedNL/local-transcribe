@@ -25,7 +25,7 @@ Translating in Refine: a transcript of its own per language, with proposals from
 
 ## Good to know
 - This version adds a part for the language model (mlx-lm), so it comes as a full update.
-- Translations are proposals: always check them. Jargon and short loose sentences in particular sometimes go wrong.
+- Translations are proposals: always check them. Jargon and short loose sentences in particular sometimes go wrong. About Local Transcribe now also says that AI models make mistakes and that there is no guarantee.
 
 # 0.13.0
 

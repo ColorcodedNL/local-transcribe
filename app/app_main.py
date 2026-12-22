@@ -672,9 +672,14 @@ def show_news():
     window.evaluate_js(NEWS_SCRIPT)
 
 
+# Dezelfde tekst staat in + Vertaling (refine.html, trCare), de gids en de README; tests/test_notice.py vergelijkt ze.
+AI_NOTICE = ("Gemaakt met AI-modellen. Transcripten, vertalingen, sprekers en suggesties kunnen fouten bevatten, ook als ze goed klinken. Controleer ze voordat je ze publiceert of doorstuurt. Er is geen garantie op de juistheid of volledigheid.",
+             "Made with AI models. Transcripts, translations, speakers and suggestions can contain mistakes, also when they sound right. Check them before you publish or pass them on. There is no guarantee that they are correct or complete.")
+
+
 def about_credits():
     """De regel onder de versie in het venster Over: Release notes (de releasepagina op GitHub) en Wat is er nieuw…
-    (een link naar de app zelf, die send_link opvangt), en daaronder het contactadres."""
+    (een link naar de app zelf, die send_link opvangt), daaronder het contactadres en dat AI-modellen fouten maken."""
     import AppKit
     L = transcribe.L
     style = AppKit.NSMutableParagraphStyle.alloc().init()
@@ -686,7 +691,7 @@ def about_credits():
     parts = ((L("Handleiding", "Guide"), help_link()), (" · ", None),
              (L("Release notes", "Release notes"), serve.RELEASES_PAGE), (" · ", None),
              (L("Wat is er nieuw…", "What's New…"), NEWS_LINK), ("\n", None),
-             (CONTACT, "mailto:" + CONTACT))
+             (CONTACT, "mailto:" + CONTACT), ("\n\n" + L(*AI_NOTICE), None))
     for words, link in parts:
         attributes = dict(base_style)
         if link:

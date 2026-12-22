@@ -107,6 +107,8 @@ with sync_playwright() as p:
         check("+ Vertaling: venster met taal en (eerste keer) de modelkeuze",
               page.locator("#trBack").is_visible() and page.locator("#trSetup").is_visible()
               and "Qwen 3.5 4B (aanbevolen)" in page.locator("#trBox").inner_text())
+        check("+ Vertaling: bij de modelkeuze staat dat AI-modellen fouten maken, zonder garantie",
+              "geen garantie" in page.locator("#trCare").inner_text())
         check("+ Vertaling: tweetalig, dus eerst de taal van het transcript (de Engelse stukken erin vertalen)",
               page.locator("#trLang").input_value() == "nl")
         check("+ Vertaling: Qwen staat standaard gekozen, Test alleen bij een eigen model",
@@ -213,6 +215,7 @@ with sync_playwright() as p:
               and not refine._version_path(A1, "nl").exists())
         page.click("#verAdd")
         check("tweede keer: geen modelkeuze meer", not page.locator("#trSetup").is_visible() and "Vertaalt met proefmodel" in page.locator("#trIntro").inner_text())
+        check("tweede keer: alleen de korte regel", page.locator("#trCare").inner_text() == "Voorstellen kunnen fouten bevatten, kijk ze na.")
         page.check('input[name="trDir"][value="one"]')
         page.select_option("#trLang", "en")
         page.click("#trTyped")
