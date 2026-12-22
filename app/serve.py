@@ -736,12 +736,30 @@ def iconik_account(instance=None):
     return account, client_id
 
 
+def replaced_rows(rows):
+    """De nummers van klare regels waarvan dezelfde clip later nog eens getranscribeerd is. Per item is er één transcript,
+    dus zo'n regel zou in Refine het nieuwere openen. Een kopie op een andere plek is een eigen regel (het pad telt mee)."""
+    newest, old = {}, set()
+    for row in rows:
+        if row["status"] != "klaar" or not row["item"]:
+            continue
+        key = (row["item"], row["path"])
+        other = newest.get(key)
+        if other is None or (row["finished"] or datetime.min, row["n"]) > (other["finished"] or datetime.min, other["n"]):
+            newest[key], row = row, other
+        if row is not None:
+            old.add(row["n"])
+    return old
+
+
 def app_state():
     """Alles wat het venster toont, als gegevens."""
     now = datetime.now()
     out = []
     several = len(iconiks()) > 1
-    for row in jobs.views():
+    rows = jobs.views()
+    replaced = replaced_rows(rows)
+    for row in rows:
         end = row["finished"] or now
         out.append({
             "n": row["n"], "item": row["item"], "asset_id": row["asset_id"], "title": row["title"],
@@ -750,7 +768,8 @@ def app_state():
             "fraction": row["fraction"], "tracks": row["tracks"],
             "duration": row["duration"],
             "result": row["result"], "language": row["language"],
-            "refine": refine.marks(row["item"]) if row["status"] == "klaar" and row["item"] else None,
+            "refine": refine.marks(row["item"]) if row["status"] == "klaar" and row["item"] and row["n"] not in replaced else None,
+            "replaced": row["n"] in replaced,
             "elapsed": (end - row["started"]).total_seconds() if row["started"] else None,
             "auto": row["auto"], "proxy": row["proxy"], "stopping": row["stopping"],
             "source": iconik_name(items.source(row["item"])) if several and items.is_iconik(row["item"]) else "",

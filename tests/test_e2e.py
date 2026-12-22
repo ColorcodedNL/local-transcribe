@@ -526,6 +526,19 @@ with sync_playwright() as p:
         ask1.set(status="klaar", stopping=False, result={"segments": 12, "speakers": 2})
         first_row.get_by_text("12 regels").wait_for(timeout=5000)
         check("proxy: het label blijft als hij klaar is", first_row.locator(".tag.proxied").count() == 1)
+        # Dezelfde clip nog eens gedaan, nu op het origineel: alleen de nieuwste regel opent Refine
+        again = serve.jobs.append(serve.job_list.Job(
+            n=serve.jobs.next_number(), item=ask1.item, title=ask1.title, status="klaar", finished=serve.datetime.now(),
+            result={"segments": 10, "speakers": 2}))
+        first_row.get_by_text("vervangen door een nieuwere").wait_for(timeout=5000)
+        check("opnieuw gedaan: de oude regel heeft geen Refine", first_row.get_by_role("button", name="Refine").count() == 0
+              and page.locator(f"#job-{again.n}").get_by_role("button", name="Refine").count() == 1)
+        check("opnieuw gedaan: de oude regel houdt het label Proxy", first_row.locator(".tag.proxied").count() == 1)
+        if os.environ.get("LT_SHOT_REPLACED"):
+            page.screenshot(path=os.environ["LT_SHOT_REPLACED"])
+        serve.jobs.remove(again.n)
+        first_row.get_by_role("button", name="Refine").wait_for(timeout=5000)
+        check("opnieuw gedaan: is de nieuwe regel weg, dan opent de oude weer", True)
         if os.environ.get("LT_SHOT_TAG"):
             page.screenshot(path=os.environ["LT_SHOT_TAG"])
         real_choose, serve.choose_original = serve.choose_original, lambda n: {"ok": False, "error": "Geen mount point gekozen."}

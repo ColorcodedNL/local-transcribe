@@ -203,7 +203,7 @@ const TEXT = {
     noOriginal: "Origineel niet bereikbaar.", useProxy: x => `Proxy gebruiken (${x})`, chooseFolder: "Map kiezen…", viaProxyTip: "Gemaakt op de proxy uit Iconik, niet op het origineel",
     channels: n => n ? `${n} ${n === 1 ? "kanaal" : "kanalen"}` : "gemixt geluid", getProxy: "Proxy ophalen",
     useProxyTip: "Downloadt de proxy van deze clip en transcribeert die. Iconik rekent dat als dataverkeer.",
-    reveal: "Toon in Finder", existing: "bestaand transcript neergezet", gone: "niet meer in de map", checking: "controleert het bestand…",
+    reveal: "Toon in Finder", existing: "bestaand transcript neergezet", gone: "niet meer in de map", replaced: "vervangen door een nieuwere", checking: "controleert het bestand…",
     stripWatch: "Gevolgde mappen", watchIdle: n => `${n} ${n === 1 ? "map" : "mappen"}, niets nieuw`, watchNew: n => `${n} nieuw`,
     watchWait: (n, why) => `${n} nieuw, wacht: ${why}`, watchOff: names => `${names} niet bereikbaar`,
     watchSettling: (n, names) => n === 1 ? `Nieuw: ${names[0] || "1 bestand"}. Controleert het bestand…` : `${n} nieuw. Controleert de bestanden…`,
@@ -294,7 +294,7 @@ const TEXT = {
     noOriginal: "Original not reachable.", useProxy: x => `Use proxy (${x})`, chooseFolder: "Choose folder…", viaProxyTip: "Made from the proxy in Iconik, not from the original",
     channels: n => n ? `${n} ${n === 1 ? "channel" : "channels"}` : "mixed audio", getProxy: "Download proxy",
     useProxyTip: "Downloads the proxy of this clip and transcribes it. Iconik counts that as data traffic.",
-    reveal: "Show in Finder", existing: "existing transcript placed", gone: "no longer in the folder", checking: "checking the file…",
+    reveal: "Show in Finder", existing: "existing transcript placed", gone: "no longer in the folder", replaced: "replaced by a newer one", checking: "checking the file…",
     stripWatch: "Watch folders", watchIdle: n => `${n} ${n === 1 ? "folder" : "folders"}, nothing new`, watchNew: n => `${n} new`,
     watchWait: (n, why) => `${n} new, waiting: ${why}`, watchOff: names => `${names} not reachable`,
     watchSettling: (n, names) => n === 1 ? `New: ${names[0] || "1 file"}. Checking the file…` : `${n} new. Checking the files…`,
@@ -416,7 +416,7 @@ function closeMenu() { $("menu").hidden = true; $("menu").innerHTML = ""; }
 function openMenu(job, x, y) {
   const can = removable(job), ref = job.item, asset = job.asset_id;
   const item = (id, label, on, key = "", tip = "") => `<button role="menuitem" data-act="${id}"${on ? "" : " disabled"}${tip ? ` title="${esc(tip)}"` : ""}><span>${esc(label)}</span><kbd>${key}</kbd></button>`;
-  $("menu").innerHTML = item("refine", T.openRefine, job.status === "klaar" && !!ref)
+  $("menu").innerHTML = item("refine", T.openRefine, job.status === "klaar" && !job.replaced && !!ref)
     + (job.local ? item("finder", T.reveal, !job.gone) : item("iconik", T.openIconik, !!asset))
     + "<hr>" + item("remove", T.removeRow, can, "⌫") + item("all", T.removeAll, can && !!ref, "", T.removeAllTip);
   const m = $("menu");
@@ -608,7 +608,7 @@ function groupHead(folder, members) {
 const proxyShape = p => T.channels(p.channels || 0) + (p.size ? `, ${Math.round(p.size / 1e6)} MB` : "");
 const removable = job => !["wachtend", "bezig"].includes(job.status);
 function row(job, isOpen) {
-  let state = job.gone ? T.gone : T.status[job.status] || job.status, msg = job.message || "";
+  let state = job.gone ? T.gone : job.replaced ? T.replaced : T.status[job.status] || job.status, msg = job.message || "";
   if (job.status === "bezig" && job.stopping) state = T.stopping;
   if (job.status === "bezig") msg = job.duration ? T.audioLength + " " + clock(job.duration) : "";
   else if (job.status === "klaar") {
@@ -620,11 +620,11 @@ function row(job, isOpen) {
   const tracks = job.tracks || [];
   const toggle = tracks.length ? `<button class="plain more" data-toggle="${job.n}" data-open="${isOpen ? 1 : 0}">${isOpen ? T.hide : T.tracks(tracks.length)}</button>` : "";
   const stop = job.status === "bezig" && !job.stopping && job.stage !== "schrijven" ? `<button class="plain more" data-stop="${job.n}" title="${T.stopTip}">${T.stopJob}</button>` : "";
-  const refine = job.status === "klaar" ? `<button class="plain more" data-refine="${esc(job.item)}">Refine</button>` : "";
+  const refine = job.status === "klaar" && !job.replaced ? `<button class="plain more" data-refine="${esc(job.item)}">Refine</button>` : "";
   const rf = job.refine || {};
   const marks = (rf.refined ? `<span class="tag">${T.refinedTag}</span>` : "") + (rf.draft ? `<span class="tag draft">${T.draftTag}</span>` : "")
     + (rf.subtitles ? `<button class="tag jump" data-subtitles="${esc(job.item)}" title="${T.subtitlesOpen}">${T.subtitlesTag}</button>` : "");
-  let html = `<div class="top"><div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${job.source ? `<span class="tag source">${esc(job.source)}</span>` : ""}${mixed && !job.group ? `<span class="tag kind">${job.local ? T.local : "Iconik"}</span>` : ""}${(job.proxy || {}).use ? `<span class="tag proxied" title="${T.viaProxyTip}">Proxy</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${toggle}${stop}<div class="state ${job.gone ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
+  let html = `<div class="top"><div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${job.source ? `<span class="tag source">${esc(job.source)}</span>` : ""}${mixed && !job.group ? `<span class="tag kind">${job.local ? T.local : "Iconik"}</span>` : ""}${(job.proxy || {}).use ? `<span class="tag proxied" title="${T.viaProxyTip}">Proxy</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${toggle}${stop}<div class="state ${job.gone || job.replaced ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
   if (job.status === "plek" && !job.group) html += `<div class="place"><span class="why">${esc(placeError[job.n] || job.message)}</span>${placeButtons(job.n)}</div>`;
   else if (job.status === "proxy") html += `<div class="place"><span class="why">${esc(T.noOriginal)} ${esc(placeError[job.n] || job.message)}</span>`
     + `<button class="go" data-proxy="${job.n}" title="${esc(T.useProxyTip)}">${esc(T.useProxy(proxyShape(job.proxy || {})))}</button><button class="btn" data-original="${job.n}">${T.chooseFolder}</button></div>`;
@@ -798,7 +798,7 @@ async function tick() {
   const putJob = (job, child) => {
     const id = "job-" + job.n, isOpen = open[job.n] ?? job.status === "bezig";
     jobsByN[job.n] = job;
-    const el = put(id, "job" + (child ? " child" : "") + (job.gone ? " gone" : ""), row(job, isOpen));
+    const el = put(id, "job" + (child ? " child" : "") + (job.gone || job.replaced ? " gone" : ""), row(job, isOpen));
     el.classList.toggle("sel", job.n === selected);
     el.querySelector(".el").textContent = job.status === "bezig" ? " " + clock(job.elapsed || 0) : "";
   };

@@ -293,6 +293,20 @@ reset()
 serve.load_jobs()
 check("veel draden tegelijk: het bestand is daarna gewoon te lezen", len(serve.jobs) == len(numbers))
 
+# --- dezelfde clip vaker gedaan: alleen de laatst afgeronde regel telt nog
+def done(n, item, minute, status="klaar", path=""):
+    return {"n": n, "item": item, "status": status, "path": path, "finished": datetime(2026, 12, 1, 12, minute)}
+
+
+rows = [done(5, "iconik-aaaaaa:A", 3), done(4, "iconik-aaaaaa:A", 0, "afgebroken"), done(3, "iconik-aaaaaa:A", 1),
+        done(2, "iconik-bbbbbb:A", 1), done(1, "iconik-aaaaaa:A", 9)]
+check("vervangen: op het moment van afronden, niet op volgorde; een andere Iconik telt apart", serve.replaced_rows(rows) == {5, 3},
+      serve.replaced_rows(rows))
+check("vervangen: een nieuwe poging die nog loopt of mislukte vervangt niets",
+      serve.replaced_rows([done(2, "local:x", 2, "fout"), done(1, "local:x", 1)]) == set())
+check("vervangen: een kopie op een andere plek is een eigen regel",
+      serve.replaced_rows([done(2, "local:x", 2, path="/b/c.mov"), done(1, "local:x", 1, path="/a/c.mov")]) == set())
+
 # --- de app gebruikt de oude vorm (een dict per opdracht) nergens meer
 import re  # noqa: E402
 # (refine.py heeft een eigen `job` voor het uitrekenen van golfvormen; dat is een andere zaak)
