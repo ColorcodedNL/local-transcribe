@@ -170,8 +170,10 @@ def listener_key():
     except OSError:
         key = secrets.token_hex(16)
         KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        KEY_FILE.write_text(key)
-        KEY_FILE.chmod(0o600)
+        # Meteen met de juiste rechten aanmaken: na schrijven pas dichtzetten laat hem even leesbaar voor anderen.
+        with open(os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as out:
+            os.fchmod(out.fileno(), 0o600)   # een bestand dat er al stond, houdt anders zijn oude rechten
+            out.write(key)
         return key
 
 

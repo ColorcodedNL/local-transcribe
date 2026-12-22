@@ -7,6 +7,7 @@ Draaien: uv run --no-project --with pynacl --with requests --with numpy python -
 """
 import json
 import os
+import stat
 import sys
 import tempfile
 import threading
@@ -105,6 +106,14 @@ check("start: de oude regels horen bij dezelfde Iconik", rows[1].item == f"{sour
 check("start: wat nog liep is afgebroken, niet hervat", rows[2].status == "afgebroken" and serve.work.empty())
 
 # --- de draden en de ontvanger ---
+check("sleutelbestand: alleen leesbaar voor deze gebruiker", stat.S_IMODE(serve.KEY_FILE.stat().st_mode) == 0o600)
+serve.KEY_FILE.unlink()
+opened, real_open = [], os.open
+os.open = lambda path, flags, mode=0o777, **k: opened.append((str(path), mode)) or real_open(path, flags, mode, **k)
+key = serve.listener_key()
+os.open = real_open
+check("  en meteen zo aangemaakt, niet pas na het schrijven", opened == [(str(serve.KEY_FILE), 0o600)]
+      and serve.KEY_FILE.read_text() == key == serve.listener_key(), opened)
 names = {t.name for t in threading.enumerate()}
 check("draden: ontvanger, werkrij, waker, opslag, bewaren en mappen draaien", {"ontvanger", "werkrij", "waker", "opslag", "bewaren", "mappen"} <= names,
       sorted(names))
