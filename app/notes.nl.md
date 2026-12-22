@@ -2,6 +2,31 @@ Wat er nieuw is per versie, in het Nederlands. De app toont dit na een update ("
 gelijk in het Engels; het Engelse stuk van een nieuwe versie is ook de tekst van de release op GitHub.
 Elke versie begint met een regel "# <versie>", nieuwste bovenaan. Daaronder: gewone tekst, "## Kopje" en regels met "- ".
 
+# 0.15.0
+
+Een onderhoudsversie: de download is bijna gehalveerd, Refine en de opdrachtenlijst zijn rustiger, en staat het origineel van een Iconik-clip niet binnen bereik, dan werk je met de proxy.
+
+## Nieuw
+- **Werken met de proxy uit Iconik.** Is het origineel niet bereikbaar, dan speelt Refine de proxy af en haalt alleen het stuk op dat je bekijkt. Start je zelf een transcriptie, dan vraagt de app per clip wat je wilt: **Proxy gebruiken** of **Map kiezen…**. Heeft de proxy de sporen los, dan wordt elk spoor apart beoordeeld, net als bij het origineel. Opdrachten op afstand en auto transcribe gebruiken de proxy niet, die blijven op het origineel.
+- **Proxy's bewaren op deze Mac** (Instellingen › Integraties, staat uit): de volgende keer hoeft er niets opnieuw op en komen de golfvormen vanzelf. Een proxy die je 30 dagen niet opent, gaat weg.
+- **Stop** bovenaan bij de lopende opdracht. Er wordt niets weggeschreven, een eerder transcript blijft staan en de volgende opdracht gaat door.
+- **Clip resetten…** (rechtsklik op een opdracht) wist wat de app op deze Mac over een clip bewaart, maar laat hem in de lijst staan om opnieuw te beginnen.
+
+## Verbeterd
+- **Kleiner.** De download gaat van 521 naar ongeveer 270 MB, de app zelf van 1,6 naar 1,2 GB. Alles wat niet gebruikt werd, is eruit.
+- **Rustiger in Refine.** De knoppen bij de tijdlijn en de ondertitels zijn symbolen. Naam, sneltoets en uitleg zie je als je de muis erop houdt.
+- **Opdrachtenlijst.** Staan er clips uit Iconik en van je Mac door elkaar, dan staat de herkomst vooraan in een eigen kolom. Doe je een clip opnieuw, dan wordt de oude regel grijs: er is één transcript per clip.
+- **Uit de opdrachtenlijst halen…** vraagt nu in één venster of ook de gegevens op deze Mac weg mogen. ⌫ haalt meteen alleen de regel weg, **⌘⌫** opent het venster met dat vinkje aan. Vertalingen gaan nu ook echt mee.
+- **Opnieuw transcriberen** haalt een oude vertaling weg waar je nog niets aan had gedaan. Wat je zelf goedkeurde, typte of bewaarde, blijft.
+- **Geen dubbele zinnetjes meer** bij een clip die van taal wisselt.
+- **AI-suggesties** korten een ondertitel niet meer zo in dat de zin in de volgende ondertitel niet meer klopt.
+- Lange clips zijn sneller klaar na het transcriberen, en zonder opdrachten of met het venster uit beeld doet de app vrijwel niets meer.
+- Lukt het bij uitloggen niet om de inlog uit de sleutelhanger te halen, dan zegt de app dat nu.
+
+## Goed om te weten
+- FFmpeg 9.1 en PyObjC 13 zijn nieuw in deze versie, daarom komt hij als volledige update.
+- De app heeft geen uitzonderingen op de beveiliging van macOS meer nodig.
+
 # 0.14.0
 
 Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalmodel op je Mac die je nakijkt. Plus AI-suggesties voor te snelle ondertitels, ondertitels per taal en een overzicht van de sneltoetsen.

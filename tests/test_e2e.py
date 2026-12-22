@@ -386,6 +386,7 @@ with sync_playwright() as p:
         main.locator("#strip").get_by_text("Uit", exact=True).wait_for(timeout=5000)
         page.goto(BASE + "/settings-window?tab=integrations")
         first = serve.first_iconik()
+        page.locator("#f-iconik-keep_proxies").wait_for(timeout=5000)   # eerst getekend, dan pas de proxy: anders telt hij soms al mee
         kept_proxy = serve.items.path(serve.proxy.KEEP_DIR, f"{first}:P1", ".mp4")
         kept_proxy.parent.mkdir(parents=True)
         kept_proxy.write_bytes(b"x" * 2_500_000)

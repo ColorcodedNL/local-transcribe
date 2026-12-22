@@ -3,6 +3,31 @@ version is also the text of its release on GitHub (scripts/build_update.sh). Kee
 Each version starts with a line "# <version>", newest at the top. Under it: plain text, "## Heading" and "- " lines.
 Text between <!-- github --> and <!-- /github --> only goes on GitHub, not in the app (for example "take the .dmg below").
 
+# 0.15.0
+
+A maintenance release: the download is almost half the size, Refine and the job list are calmer, and when the original of an Iconik clip is out of reach you work with the proxy.<!-- github --> This is a full release: apps on 0.12.0 or later install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->
+
+## New
+- **Working with the Iconik proxy.** When the original cannot be reached, Refine plays the proxy and fetches only the part you watch. When you start a transcription yourself, the app asks per clip what you want: **Use proxy** or **Choose folder…**. If the proxy has separate tracks, each track is judged on its own, as with the original. Remote jobs and auto transcribe do not use the proxy: they stay on the original.
+- **Keep proxies on this Mac** (Settings › Integrations, off by default): nothing is downloaded again next time and the waveforms come by themselves. A proxy you do not open for 30 days is removed.
+- **Stop** at the top of the running job. Nothing is written, an earlier transcript stays and the next job goes on.
+- **Reset clip…** (right-click a job) removes what the app keeps about a clip on this Mac, but leaves it in the list for a fresh start.
+
+## Improved
+- **Smaller.** The download goes from 521 to about 270 MB, the app itself from 1.6 to 1.2 GB. Everything that was not used is out.
+- **Calmer in Refine.** The buttons at the timeline and the subtitles are symbols. Hold the mouse over one for its name, shortcut and explanation.
+- **Job list.** With clips from Iconik and from your Mac in one list, a column in front shows where each comes from. When you do a clip again, the old row turns grey: there is one transcript per clip.
+- **Remove from job list…** now asks in one window whether the data on this Mac can go too. ⌫ removes just the row right away, **⌘⌫** opens the window with that box ticked. Translations now really go along.
+- **Transcribing again** removes an old translation you had not worked on yet. What you approved, typed or saved stays.
+- **No more doubled short sentences** in a clip that changes language.
+- **AI suggestions** no longer shorten a subtitle in a way that breaks the sentence in the next one.
+- Long clips finish faster after transcribing, and with no jobs or the window out of sight the app does next to nothing.
+- When logging out cannot remove the login from the keychain, the app now says so.
+
+## Good to know
+- FFmpeg 9.1 and PyObjC 13 are new in this version, so it comes as a full update.
+- The app no longer needs any exception to the security of macOS.
+
 # 0.14.0
 
 Translating in Refine: a transcript of its own per language, with proposals from a language model on your Mac for you to check. Plus AI suggestions for subtitles that are too fast, subtitles per language and an overview of the keyboard shortcuts.<!-- github --> This is a full release: apps on 0.12.0 or later install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->

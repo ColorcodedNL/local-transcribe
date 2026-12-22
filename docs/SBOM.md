@@ -2,10 +2,10 @@
 
 What is inside the app bundle of Local Transcribe for Iconik, and the known vulnerabilities that affect it. This lists what actually ships in the macOS bundle, not everything in `uv.lock` (which also resolves CUDA, Linux and Windows packages that are never installed on a Mac).
 
-- App version: 0.14.0 (shell as in `app/app_shell.py`), macOS 13.0 or later
-- Built from: the tag `v0.14.0`
-- Last updated: 2026-12-19
-- Last vulnerability check: 2026-12-19
+- App version: 0.15.0 (shell as in `app/app_shell.py`), macOS 13.0 or later
+- Built from: the tag `v0.15.0`
+- Last updated: 2026-12-22
+- Last vulnerability check: 2026-12-22
 
 A machine-readable version (CycloneDX 1.6) is attached to every release from 0.4.0 on as `sbom-<version>.cdx.json`, made by `scripts/build_sbom.py`. Scan it with for example `grype sbom:sbom-0.4.0.cdx.json`.
 
@@ -203,6 +203,14 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-12-19 | PyPI advisories for the packages that come with mlx-lm (mlx-lm 0.32.2, transformers 5.27.1, tokenizers 0.23.3, sentencepiece 0.2.3, pydantic 2.14.4, pydantic-core 2.50.5, kernels 0.19.3, typer 0.29.5 and their small helpers) | Python packages | Not affected | No known vulnerabilities |
 | 2026-12-19 | Supply chain | Qwen 3.5 4B model | Pinned | Revision `32f3e8e` (`REVISION` in `app/translate_mlx.py`), license checked on the model page (Apache 2.0, unchanged) |
 | 2026-12-22 | Supply chain | Qwen 3.5 9B model | Pinned | Revision `938d891` (`LOCAL` in `app/translate_mlx.py`), LICENSE file of Qwen/Qwen3.5-9B checked (Apache 2.0, unchanged) |
+| 2026-12-22 | PyPI advisories, all 115 packages in the bundle | Python packages | Not affected, except Pillow (next line) | No other known vulnerabilities |
+| 2026-12-22 | CVE-2026-137940 | Pillow 13.0.0, ImageMath | Not affected | Integer division crash in ImageMath, which the app does not use. No fixed release yet (13.0.0 is the newest) |
+| 2026-12-22 | FFmpeg 9.1: the CVEs fixed in 9.1 (CVE-2026-135706 to -135743) | FFmpeg 9.1 | Fixed in 0.15.0 | 9.1 is the fixed release |
+| 2026-12-22 | FFmpeg "through 9.1", filters: CVE-2026-151018 to -151045, CVE-2026-156395 to -156418, CVE-2026-135733 | FFmpeg 9.1 | Not affected, except hflip (next line) | Filters the app does not build in since 0.15 (see `FILTERS` in `scripts/build_ffmpeg.sh`) |
+| 2026-12-22 | CVE-2026-151033 | FFmpeg 9.1, hflip filter | Low, no fix released | Only with raw Bayer video one pixel wide: ffmpeg can crash on that file. FFmpeg runs as a separate process, the app keeps running |
+| 2026-12-22 | CVE-2026-150003 | FFmpeg 9.1, libswscale | Low, no fix released | A crafted file with unassigned color values can crash ffmpeg while making the picture for Refine. Separate process, the app keeps running. Take the next FFmpeg release |
+| 2026-12-22 | CVE-2026-150646 | FFmpeg 9.1, libswscale | Not affected | Needs control over the parameters of the scaler, which the app sets itself |
+| 2026-12-22 | OpenSSL 3.5.10, CPython 3.12.16, Sparkle 2.10.1 (CVE-2026-47121, -47122 and -115568 are fixed in 2.9.2 to 2.9.5) | Native components | Not affected | Newest fixed releases |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file
