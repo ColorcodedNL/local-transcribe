@@ -37,6 +37,7 @@ CAPABILITIES = (
     "source",       # opdrachten over items in dit systeem: openen en het mediabestand vinden
     "write_back",   # een transcript terugschrijven
     "read_back",    # een transcript teruglezen (Refine)
+    "proxy",        # een kleine versie van de media op een webadres (Refine zonder origineel)
     "queue",        # een wachtrij die meerdere Macs delen (opdrachten op afstand)
     "auto_scan",    # zelf werk zoeken als deze Mac ruimte heeft (automatisch transcriberen)
     "export",       # elk klaar of gecorrigeerd transcript ontvangen en ergens anders neerzetten (Premiere Pro)
@@ -48,6 +49,7 @@ FORM = {
     "source": ("open", "find_media"),
     "write_back": ("write",),
     "read_back": ("read",),
+    "proxy": ("proxies",),
     "queue": ("poll", "report", "beat"),
     "auto_scan": (),                                       # poll neemt dan ook automatisch werk mee
     "export": ("export",),

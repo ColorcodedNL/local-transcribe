@@ -9,6 +9,8 @@ functie, ...), met alleen gewone gegevens erin en eruit:
   write(i, info, doc, engine_info, from_queue, replace)
                                        een transcript (transcript.to_dict) naar Iconik; {"id", "segments"}
   read(i, info, which)                 het eigen transcript ("own") of de correctie ("refined") als dict, of None
+  proxies(i, key)                      de proxy's die af te spelen zijn, als lijst {"id", "url", "size", "channels",
+                                       "multichannel"}; de url is een ondertekende link die na uren verloopt
   poll(i, who, enabled, auto)          één asset uit de wachtrij aannemen: {"key", "attempt", "auto"} of None
   report(i, job, who)                  het resultaat van een opdracht uit de rij terugmelden
   beat(i, healthy)                     het laatste teken van de lopende opdracht verversen
@@ -23,7 +25,7 @@ import transcript as tmodel
 
 NAME = "iconik"
 TITLE = ("Iconik", "Iconik")
-CAPABILITIES = ("source", "write_back", "read_back", "queue", "auto_scan")
+CAPABILITIES = ("source", "write_back", "read_back", "proxy", "queue", "auto_scan")
 SETTINGS = iconik_api.SETTINGS
 REINDEX_REALMS = ["TRANSCRIPTIONS", "SEGMENTS"]   # de namen die Iconik voor transcripten gebruikt
 
@@ -263,6 +265,16 @@ def read(instance, info, which="own", language=""):
         return tmodel.to_dict(found)
     found = _connector(instance).read(info, REFINED_NAMES if which == "refined" else OWN_NAMES)
     return tmodel.to_dict(found) if found is not None else None
+
+
+def proxies(instance, key):
+    connection = client(instance)
+    if connection is None:
+        return []
+    found = connection.get(f"files/v1/assets/{key}/proxies/").get("objects", [])
+    return [{"id": str(p.get("id") or ""), "url": p["url"], "size": int(p.get("size") or 0),
+             "channels": int(p.get("audio_channels") or 0), "multichannel": bool(p.get("is_multichannel"))}
+            for p in found if p.get("status") == "CLOSED" and str(p.get("url") or "").startswith("https://")]
 
 
 # --- de wachtrij ---

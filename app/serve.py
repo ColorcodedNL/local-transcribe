@@ -2594,10 +2594,19 @@ def _refine_chunk(h, r, item):
 
 @refine_route("/refine/waves")
 def _refine_waves(h, r, item):
+    size = refine.waves_size(item)
+    if size is not None:   # alleen via de proxy: eerst vragen (/refine/waves/fetch)
+        return h.reply_json({"ask": size})
     body, fraction = refine.waves(item)
     if body is None:
         return h.reply_json({"fraction": fraction})
     return h.reply_bytes(body, "application/octet-stream")
+
+
+@refine_route("/refine/waves/fetch", methods=("POST",), limit=65536)
+def _refine_waves_fetch(h, r, item):
+    refine.waves(item)
+    return _ok(h)
 
 
 @refine_route("/refine/originals/remove", methods=("POST",), limit=65536)

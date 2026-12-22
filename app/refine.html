@@ -463,7 +463,7 @@ body.two #right { width: clamp(380px, 58%, 760px); }
     <span id="toolSep" style="width: 1px; height: 20px; background: var(--line); margin: 0 4px"></span>
     <span class="dim" id="hearLabel"></span><span id="hear"></span>
     <span class="grow"></span>
-    <span class="dim" id="wavesState"></span>
+    <span class="dim" id="wavesState"></span><button class="btn" id="wavesGet" hidden></button>
     <span class="dim" id="zoomLabel"></span>
     <input type="range" id="zoom" min="0" max="1000" value="600">
   </div>
@@ -506,6 +506,9 @@ const TEXT = {
     text: "Tekst", speakerLane: "Sprekers", track: n => `Spoor ${n}`, used: "gebruikt", skipped: "overgeslagen",
     listen: "Luister alleen naar dit spoor", loading: "Laden...", video: "Beeld laden...", noVideo: "Geen beeld: alleen geluid",
     offline: "Origineel niet bereikbaar: alleen tekst. Koppel de opslag (ISG) voor beeld en geluid.",
+    proxyNote: "Origineel niet bereikbaar: je ziet de proxy uit Iconik.", originProxy: name => `Proxy uit Iconik · ${name}`,
+    proxyMix: "de mix van de proxy", wavesGet: n => `Golfvormen ophalen (${mb(n)} MB)`,
+    wavesGetWhy: "Hiervoor wordt de hele proxy gedownload; Iconik rekent dat als dataverkeer.",
     noSound: "niets, het origineel is niet bereikbaar", wavesOffline: "Golfvormen pas als het origineel bereikbaar is",
     waves: f => `Golfvormen uitrekenen ${Math.round(f * 100)}%`, wavesFail: "Golfvormen niet beschikbaar",
     from: { mac: "kopie op deze Mac", iconik: "uit Iconik", file: "uit het bestand naast de media" }, source: (e, o) => `Bron: ${e}, ${o}`,
@@ -626,6 +629,9 @@ const TEXT = {
     text: "Text", speakerLane: "Speakers", track: n => `Track ${n}`, used: "used", skipped: "skipped",
     listen: "Listen to this track only", loading: "Loading...", video: "Loading picture...", noVideo: "No picture: audio only",
     offline: "Original not reachable: text only. Connect the storage (ISG) for picture and sound.",
+    proxyNote: "Original not reachable: you see the proxy from Iconik.", originProxy: name => `Proxy from Iconik · ${name}`,
+    proxyMix: "the mix of the proxy", wavesGet: n => `Get waveforms (${mb(n)} MB)`,
+    wavesGetWhy: "This downloads the whole proxy; Iconik counts that as data traffic.",
     noSound: "nothing, the original is not reachable", wavesOffline: "Waveforms once the original is reachable",
     waves: f => `Calculating waveforms ${Math.round(f * 100)}%`, wavesFail: "Waveforms not available",
     from: { mac: "copy on this Mac", iconik: "from Iconik", file: "from the file next to the media" }, source: (e, o) => `Source: ${e}, ${o}`,
@@ -809,12 +815,18 @@ function tc(s) {
   return pad(Math.floor(t / 3600)) + ":" + pad(Math.floor(t / 60) % 60) + ":" + pad(t % 60) + ":" + pad(fr);
 }
 const secs = s => (lang === "nl" ? s.toFixed(1).replace(".", ",") : s.toFixed(1)) + " s";
+const mb = n => Math.max(1, Math.round(n / 1e6));
 const gb = n => { const v = (n / 1e9).toFixed(1); return lang === "nl" ? v.replace(".", ",") : v; };
 function note(text) {
   if (lang === "nl" || !text) return text;
   const same = /^zelfde signaal als spoor (\d+)$/.exec(text);
   return same ? `same signal as track ${same[1]}` : T.notes[text] || text;
 }
+
+// Het origineel is niet bereikbaar en er is ook geen proxy: alleen tekst. Met een proxy is er wel een speler, maar
+// valt er nog steeds niets naast de media te schrijven (D.offline).
+const mute = () => D.offline && !D.proxy;
+const mixOnly = () => !!D.proxy && !D.proxy.per_track;   // de sporen van het origineel zitten er niet los in
 
 // --- speler: stukjes van het origineel via Media Source Extensions (gemeten met tools/video_window_probe.py, in de git-geschiedenis) ---
 const v = $("video");
@@ -831,7 +843,7 @@ function buffered(t) {
 }
 function seek(t) {
   t = Math.max(0, Math.min(t, Math.max(dur - 1 / fps, 0)));
-  if (D.offline) { pending = t; draw(); return; }   // geen speler: alleen de afspeelkop verplaatsen
+  if (mute()) { pending = t; draw(); return; }   // geen speler: alleen de afspeelkop verplaatsen
   if (buffered(t)) { pending = null; v.currentTime = t; draw(); return; }
   pending = t; target = t; gen++; kick();
 }
@@ -890,7 +902,7 @@ v.addEventListener("timeupdate", () => { if (v.currentTime >= dur && !v.paused) 
 v.addEventListener("play", () => { wantPlay = true; playIcon(); });
 v.addEventListener("pause", () => { if (pending === null) wantPlay = false; playIcon(); });
 function toggle() {
-  if (D.offline) { flash(T.offline); return; }
+  if (mute()) { flash(T.offline); return; }
   if (!v.paused) { wantPlay = false; v.pause(); return; }
   wantPlay = true; follow = true; playIcon();
   if (pending !== null) return;               // de sprong die nog laadt, speelt daarna vanzelf af
@@ -1505,27 +1517,36 @@ function renderLabels() {
     + `<div style="height:${SPK}px">${T.speakerLane}</div>`;
   html += D.tracks.map(tr => {
     const state = (tr.label ? note(tr.label) + " · " : "") + (tr.used ? T.used : T.skipped);
-    return `<div style="height:${TRACK}px"><button class="listen"${D.offline ? " hidden" : ""} data-n="${tr.n}" aria-pressed="${solo === tr.n}" title="${T.listen}" aria-label="${T.listen}: ${T.track(tr.n)}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 10V8a5.5 5.5 0 0 1 11 0v2"/><rect x="2" y="9.5" width="3" height="4.5" rx="1"/><rect x="11" y="9.5" width="3" height="4.5" rx="1"/></svg></button><span class="lane-name"><b>${T.track(tr.n)}</b><span class="${tr.used ? "used" : ""}">${esc(state)}</span></span></div>`;
+    return `<div style="height:${TRACK}px"><button class="listen"${mute() || mixOnly() ? " hidden" : ""} data-n="${tr.n}" aria-pressed="${solo === tr.n}" title="${T.listen}" aria-label="${T.listen}: ${T.track(tr.n)}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 10V8a5.5 5.5 0 0 1 11 0v2"/><rect x="2" y="9.5" width="3" height="4.5" rx="1"/><rect x="11" y="9.5" width="3" height="4.5" rx="1"/></svg></button><span class="lane-name"><b>${T.track(tr.n)}</b><span class="${tr.used ? "used" : ""}">${esc(state)}</span></span></div>`;
   }).join("");
   $("labels").innerHTML = html;
   const used = D.tracks.filter(t => t.used).map(t => t.n).join(" + ");
-  $("hear").textContent = D.offline ? T.noSound : solo ? T.solo(solo) : T.mix(used);
+  $("hear").textContent = mute() ? T.noSound : mixOnly() ? T.proxyMix : solo ? T.solo(solo) : T.mix(used);
 }
 $("labels").addEventListener("click", e => {
   const eyeB = e.target.closest("[data-eye]"); if (eyeB) { eye = eyeB.dataset.eye; subShown = null; renderLabels(); return; }
   const lanePick = e.target.closest("[data-mode]");
   if (lanePick) { const code = lanePick.dataset.lang; setMode(lanePick.dataset.mode).then(() => code && code !== vlang && tra() ? switchVersion(code) : null); return; }
-  const b = e.target.closest(".listen"); if (!b || D.offline) return;
+  const b = e.target.closest(".listen"); if (!b || mute() || mixOnly()) return;
   const n = +b.dataset.n; solo = solo === n ? 0 : n;
   renderLabels(); startPlayer(now()); draw();
 });
+$("wavesGet").onclick = async () => {
+  $("wavesGet").hidden = true; $("wavesState").textContent = T.waves(0);
+  try { await post("/refine/waves/fetch"); } catch (e) { $("wavesState").textContent = T.wavesFail; console.log(e); return; }
+  loadWaves();
+};
 async function loadWaves() {
   for (;;) {
     let r;
     try { r = await fetch(`/refine/waves?${REF}`); } catch { $("wavesState").textContent = T.wavesFail; return; }
     if ((r.headers.get("Content-Type") || "").startsWith("application/json")) {
       const j = await r.json();
-      if (j.error) { $("wavesState").textContent = D.offline ? T.wavesOffline : T.wavesFail; console.log(j.error); return; }
+      if (j.ask !== undefined) {   // alleen via de proxy: ophalen als iemand erom vraagt
+        const get = $("wavesGet"); $("wavesState").textContent = "";
+        get.textContent = T.wavesGet(j.ask); get.title = T.wavesGetWhy; get.hidden = false; return;
+      }
+      if (j.error) { $("wavesState").textContent = mute() || mixOnly() ? T.wavesOffline : T.wavesFail; console.log(j.error); return; }
       $("wavesState").textContent = T.waves(j.fraction || 0);
       await new Promise(res => setTimeout(res, 800)); continue;
     }
@@ -3243,14 +3264,15 @@ async function start() {
   $("total").textContent = "/ " + tc(dur);
   const engine = [tr.engine.model, tr.engine.version ? "mlx-whisper " + tr.engine.version : ""].filter(Boolean).join(", ") || "Local Transcribe";
   $("source").textContent = T.source(engine, T.from[D.origin] || D.origin);
-  $("src").textContent = (D.offline ? T.originOff : T.origin)(D.media_name); $("src").hidden = false;
-  if (D.offline) { $("play").classList.add("off"); $("play").title = T.offline; }
-  $("busy").textContent = D.offline ? T.offline : D.video ? T.video : T.noVideo;
+  $("src").textContent = (D.proxy ? T.originProxy : D.offline ? T.originOff : T.origin)(D.media_name); $("src").hidden = false;
+  if (D.proxy) $("src").title = T.proxyNote;
+  if (mute()) { $("play").classList.add("off"); $("play").title = T.offline; }
+  $("busy").textContent = mute() ? T.offline : D.video ? T.video : T.noVideo;
   renderList(); renderLabels(); readColors(); playIcon();
   $("zoom").value = 600; setZoom(); sizeCanvas();
   new ResizeObserver(sizeCanvas).observe($("canvasBox"));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(); });
-  if (D.offline) seek(blocks.length ? blocks[0].start : 0); else startPlayer(blocks.length ? blocks[0].start : 0);
+  if (mute()) seek(blocks.length ? blocks[0].start : 0); else startPlayer(blocks.length ? blocks[0].start : 0);
   loadWaves();
   requestAnimationFrame(frame);
   new MutationObserver(() => { $("status").title = $("status").textContent; }).observe($("status"), {childList: true, characterData: true, subtree: true});

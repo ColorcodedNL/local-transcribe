@@ -9,6 +9,9 @@ De audio is de mix van de gebruikte sporen, of één spoor als iemand dat wil ho
 
 De golfvormen per spoor (50 punten per seconde) komen uit het bestand dat een opdracht bewaart
 (waves/); ontbreekt dat, dan rekent een draad ze hier uit en houdt de voortgang bij.
+
+Is het origineel niet bereikbaar, dan speelt Refine de proxy uit Iconik als die er is (proxy.py), met dezelfde
+stukjes. De sessie blijft `offline`: naast de media valt dan niets te schrijven.
 """
 import hashlib
 import json
@@ -30,6 +33,7 @@ import connectors
 import system
 import transcript as tmodel
 import names
+import proxy
 import vocabulary
 
 CHUNK_SECONDS = 6
@@ -39,6 +43,9 @@ WAVE_READ_RATE = 3200       # samplefrequentie om golfvormen uit te rekenen (64 
 
 _sessions = {}
 _lock = threading.Lock()
+_proxies = {}               # item -> proxy.Proxy, de laatst geopende achteraan
+PROXIES_OPEN = 3            # meer blijven er niet staan: ze houden elk een tijdelijk bestand vast
+_opening = threading.Lock()  # één proxy tegelijk openen
 _wave_jobs = {}             # item -> {"fraction": 0..1, "error": str} zolang er gerekend wordt
 
 
@@ -108,6 +115,47 @@ def _offline_shape(item, doc):
     return duration, float(info.get("fps") or 25), count
 
 
+def _open_proxy(item, count):
+    with _opening:
+        return _find_proxy(item, count)
+
+
+def _find_proxy(item, count):
+    """De proxy van dit item: (proxy.Proxy, sporen in de proxy, per spoor), of (None, [], False) als er geen is of hij
+    niet werkt. Dan blijft het bij alleen tekst; de reden staat in het log."""
+    source = items.source(item)
+    nothing = (None, [], False)
+    if not connectors.can(source, "proxy"):
+        return nothing
+    try:
+        found, per_track = proxy.choose(connectors.call(source, "proxies", key=items.key(item)), count)
+        if found is None:
+            return nothing
+
+        def renew():
+            again = connectors.call(source, "proxies", key=items.key(item))
+            return next((p["url"] for p in again if p["id"] == found["id"]), None)
+
+        with _lock:
+            opened = _proxies.pop(item, None)
+            if opened is not None and not opened.closed:
+                _proxies[item] = opened   # al open: wat al opgehaald is, blijft bruikbaar
+        if opened is None or opened.closed:
+            opened = proxy.Proxy(found["url"], renew)
+            with _lock:
+                _proxies[item] = opened
+                old = [_proxies.pop(i) for i in list(_proxies)[:-PROXIES_OPEN]]
+                for i in [i for i, s in _sessions.items() if s["proxy"] in old]:
+                    del _sessions[i]
+            for p in old:
+                p.close()
+        tracks = audio.list_tracks(opened.path)
+        return opened, tracks, per_track and len(tracks) == count
+    except Exception as error:
+        appbase.print(f"Refine: proxy niet te gebruiken ({type(error).__name__}).")
+        return nothing
+
+
 def open_session(item, reload=False):
     """De sessie voor een item: transcript, bestand en sporen. Gooit RefineError met een leesbare reden."""
     with _lock:
@@ -149,15 +197,26 @@ def open_session(item, reload=False):
         tracks = audio.list_tracks(media)
         _save_media_info(item, {"duration": duration, "fps": fps, "video": has_video, "tracks": len(tracks),
                                     "name": Path(media).name})
-        offline = False
+        offline, remote, mixed = False, None, None
     else:
-        # Zonder origineel (opslag niet gekoppeld): alleen tekst bewerken, met de golfvormen uit de cache.
+        # Zonder origineel (opslag niet gekoppeld): beeld en geluid uit de proxy als die er is, anders alleen tekst.
+        # De golfvormen komen uit de cache.
         media = doc.source.get("media") or ""
         duration, fps, count = _offline_shape(item, doc)
-        tracks, has_video, offline = [None] * count, False, True
+        tracks, has_video, offline, mixed = [None] * count, False, True, None
+        remote, found, per_track = _open_proxy(item, count)
+        if remote:
+            length, rate, has_video = _probe(remote.path)
+            duration = length or duration
+            fps = fps if _media_info_path(item).is_file() else rate
+            if per_track:
+                tracks = found
+            else:
+                mixed = found         # de sporen van het origineel zitten er niet los in
     used = [n for n in range(1, len(tracks) + 1) if known.get(n) and known[n].used] or [1]
     session = {"item": item, "doc": doc, "origin": origin, "media": media, "duration": duration,
                "fps": fps, "video": has_video, "tracks": tracks, "used": used, "offline": offline,
+               "proxy": remote, "mixed": mixed,
                "labels": {n: (known[n].label if n in known else "") for n in range(1, len(tracks) + 1)}}
     with _lock:
         _sessions[item] = session
@@ -172,6 +231,7 @@ def view(item):
         "item": item, "asset_id": items.asset_id(item), "title": doc.source.get("title") or items.key(item),
         "origin": s["origin"],
         "media_name": Path(s["media"]).name, "offline": s["offline"], "duration": s["duration"], "fps": s["fps"], "video": s["video"],
+        "proxy": {"per_track": s["mixed"] is None, "size": s["proxy"].size} if s["proxy"] else None,
         "transcript": tmodel.to_dict(doc),
         "tracks": [{"n": n, "label": s["labels"][n], "used": n in s["used"]} for n in range(1, len(s["tracks"]) + 1)],
         "chunk": CHUNK_SECONDS, "lang": appbase.app_language(), "draft": load_draft(item),
@@ -522,6 +582,8 @@ def discard_subtitles(item, language=""):
 def _audio_args(session, solo, ref=lambda k: f"0:a:{k}"):
     """ffmpeg-argumenten voor de audio van een stukje: de gebruikte sporen gemixt, of één spoor. `ref` geeft de
     verwijzing naar audiostream k (zie audio.inputs; bij OP-Atom staat elk spoor in een eigen invoer)."""
+    if session["mixed"] is not None:      # een proxy met alleen een mix: die zoals hij is
+        return (["-map", ref(0), "-c:a", "aac", "-b:a", "128k", "-ac", "2"] if session["mixed"] else ["-an"]), []
     chosen = [solo] if solo else session["used"]
     chosen = [n for n in chosen if 1 <= n <= len(session["tracks"])]
     if not chosen:
@@ -542,11 +604,16 @@ def _audio_args(session, solo, ref=lambda k: f"0:a:{k}"):
 def chunk(item, start, seconds=CHUNK_SECONDS, solo=0):
     """Een stukje van het origineel als fragmented mp4 (MPEG-4 beeld, AAC geluid)."""
     s = open_session(item)
-    if s["offline"]:
+    if s["offline"] and not s["proxy"]:
         raise RefineError(_offline_reason())
     start = max(0.0, min(float(start), max(s["duration"] - 0.05, 0)))
     seconds = max(0.5, min(float(seconds), 30.0))
-    source, ref = audio.inputs(s["media"], seek=start)
+    if s["proxy"]:
+        try:
+            s["proxy"].need(start, seconds)
+        except proxy.ProxyError as error:
+            raise RefineError(str(error)) from None
+    source, ref = audio.inputs(_playable(s), seek=start)
     audio_args, _ = _audio_args(s, int(solo or 0), ref)
     video = (["-map", "0:v:0", "-vf", f"scale={CHUNK_WIDTH}:-2", "-c:v", "mpeg4", "-q:v", "4", "-g", "25"]
              if s["video"] else [])
@@ -560,6 +627,11 @@ def chunk(item, start, seconds=CHUNK_SECONDS, solo=0):
     return result.stdout
 
 
+def _playable(session):
+    """Het bestand voor ffmpeg: de proxy als die open is, anders het origineel."""
+    return session["proxy"].path if session["proxy"] else session["media"]
+
+
 # --- golfvormen ---
 
 def _offline_reason():
@@ -571,13 +643,23 @@ def _waves_path(item):
     return items.path(appbase.WAVES_DIR, item, ".waves")
 
 
+def waves_size(item):
+    """Hoeveel bytes er opgehaald moeten worden voor de golfvormen, of None als dat niet hoeft of niet kan. Alleen bij
+    een proxy: daarvoor is al het geluid nodig, dus de hele proxy, en dat doet Refine pas als iemand erom vraagt."""
+    s = open_session(item)
+    if not s["proxy"] or s["mixed"] is not None or item in _wave_jobs or audio.read_waves(_waves_path(item)) is not None:
+        return None
+    return max(s["proxy"].size - s["proxy"].fetched, 0)
+
+
 def waves(item):
     """(bytes van het golfvormbestand, None) als ze er zijn, anders (None, voortgang 0 tot 1).
     Zijn ze er niet, dan begint een draad ze uit te rekenen."""
     path = _waves_path(item)
     if audio.read_waves(path) is not None:
         return path.read_bytes(), None
-    if open_session(item)["offline"]:
+    s = open_session(item)
+    if s["offline"] and (not s["proxy"] or s["mixed"] is not None):
         raise RefineError(_offline_reason())
     with _lock:
         job = _wave_jobs.get(item)
@@ -597,7 +679,11 @@ def _compute_waves(item, job):
         s = open_session(item)
         tracks, count = s["tracks"], len(s["tracks"])
         streams = sorted({t[0] for t in tracks})
-        source, ref = audio.inputs(s["media"])
+        part = 0.0                    # welk deel van de voortgang het ophalen van de proxy was
+        if s["proxy"]:
+            part = 0.9
+            s["proxy"].need_all(lambda done: job.update(fraction=done * part))
+        source, ref = audio.inputs(_playable(s))
         command = ["ffmpeg", "-nostdin", "-v", "error", *source, "-vn"]
         if len(streams) == 1:
             command += ["-map", ref(streams[0])]
@@ -625,7 +711,7 @@ def _compute_waves(item, job):
                     for i in range(count):
                         parts[i + 1].append(audio.wave_peaks(samples[:, i].copy(), WAVE_READ_RATE))
                     done += len(samples)
-                    job["fraction"] = min(done / total, 0.99)
+                    job["fraction"] = min(part + (1 - part) * done / total, 0.99)
         finally:
             process.stdout.close()
             process.wait()

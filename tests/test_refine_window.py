@@ -10,6 +10,7 @@ Eenmalig: uv run --no-project --with playwright playwright install chromium (of 
 """
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -555,6 +556,30 @@ with sync_playwright() as p:
         page.wait_for_function("edits === 0 && !busy", timeout=5000)
         check("inladen: Bewaren schrijft terug naar het ingeladen bestand",
               made_file.read_text(encoding="utf-8").endswith("\nEcht?\n") and "Niet te geloven" not in made_file.read_text(encoding="utf-8"), made_file.read_text(encoding="utf-8"))
+
+        # 15. Het origineel is weg, maar er is een proxy uit Iconik: sporen los, en de golfvormen pas op verzoek.
+        clip = TMP / "proxy.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "aevalsrc=0.3*sin(2000*t)|0.1*sin(3000*t):d=40:s=48000", "-c:a", "aac", str(clip)], check=True)
+        fake = types.SimpleNamespace(path=clip, size=153_000_000, fetched=0, closed=False, need=lambda *a: None, need_all=lambda progress=None: None)
+        refine._find_proxy = lambda item, count: (fake, [(0, 0, 2), (0, 1, 2)], True)
+        page.goto(f"{BASE}/refine?item={quote(A1)}")
+        page.locator("#wavesGet").wait_for(timeout=15000)
+        check("proxy: de knop voor de golfvormen noemt de grootte", page.locator("#wavesGet").inner_text() == "Golfvormen ophalen (153 MB)",
+              page.locator("#wavesGet").inner_text())
+        check("proxy: het venster zegt dat het de proxy is", page.locator("#src").inner_text().startswith("Proxy uit Iconik"), page.locator("#src").inner_text())
+        check("proxy: afspelen mag, en per spoor luisteren ook", "off" not in (page.locator("#play").get_attribute("class") or "")
+              and page.locator(".listen:visible").count() == 2)
+        if os.environ.get("LT_SHOT"):
+            page.screenshot(path=os.environ["LT_SHOT"])
+        page.click("#wavesGet")
+        page.wait_for_function("peaks[1] && peaks[2]", timeout=15000)
+        check("proxy: golfvormen getekend, de knop weg", not page.locator("#wavesGet").is_visible() and page.locator("#wavesState").inner_text() == "")
+        items.path(transcribe.WAVES_DIR, A1, ".waves").unlink()
+        refine._find_proxy = lambda item, count: (fake, [(0, 0, 2)], False)
+        page.goto(f"{BASE}/refine?item={quote(A1)}")
+        page.wait_for_function("document.getElementById('wavesState').textContent !== ''", timeout=15000)
+        check("proxy met alleen een mix: geen knop, geen losse sporen, en dat staat erbij", not page.locator("#wavesGet").is_visible()
+              and page.locator(".listen:visible").count() == 0 and page.locator("#hear").inner_text() == "de mix van de proxy")
     finally:
         browser.close()
 

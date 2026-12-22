@@ -84,7 +84,7 @@ EXPECTED = {
     "/names": (W, True, False, "window"),
     **{f"/names/{a}": (P, True, True, "window") for a in ("save", "delete", "import", "export")},
     "/refine/view": (W, True, False, "window"), "/refine/chunk": (W, True, False, "window"),
-    "/refine/waves": (W, True, False, "window"), "/refine/draft": (P, True, True, "window"),
+    "/refine/waves": (W, True, False, "window"), "/refine/waves/fetch": (P, True, True, "window"), "/refine/draft": (P, True, True, "window"),
     "/refine/discard": (P, True, True, "window"), "/refine/save": (P, True, True, "window"), "/refine/restore": (P, True, True, "window"),
     **{f"/refine/subtitles/{a}": (P, True, True, "window")
        for a in ("preview", "make", "import", "draft", "write", "write-as", "fit", "discard")},
