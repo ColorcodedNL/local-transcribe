@@ -63,6 +63,18 @@
 <figure class="shot"><picture><source srcset="images/en/app-result-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/app-result.webp" alt="" loading="lazy"></picture></figure>
 <p>When you quit the app with Cmd+Q while a job is running, it asks what to do. <b>After this job</b> finishes the running job, picks up nothing new and then quits by itself. <b>Quit anyway</b> stops the job; you can start it again later.</p>
 
+<h2>Getting the best result</h2>
+<div class="note"><b>Every step builds on the one before.</b> Translations and subtitles are made from the transcript. A mistake in there ends up in everything that follows. So take the most time for step 2.</div>
+<ol>
+<li><b>Transcribe.</b> Put names that come up often in the names list first (Settings › Words).</li>
+<li><b>Check the whole transcript</b> in Refine: text, names, speakers, and where the blocks start and end. A mistake that keeps coming back goes in the correction list.</li>
+<li><b>Translate</b>, if you need it, and go through every proposal. A translation can sound right and still be wrong.</li>
+<li><b>Make the subtitles</b>, for each language you need.</li>
+<li><b>Solve the warnings.</b> Let AI suggestions improve subtitles that are too fast, and adjust the rest by hand.</li>
+<li><b>Watch the clip once more with subtitles</b> before you deliver it.</li>
+</ol>
+<p>Found a mistake in the transcript later on? Correct it there, then check the translation and the subtitles too. They do not always change along.</p>
+
 <h2>Local files</h2>
 <h3>Where the transcript goes</h3>
 <p><code>clip.mov</code> gets <code>clip.transcript.json</code> next to it. Under <b>Settings › Files</b> (the gear at the top right, or Cmd+,) you can choose <b>In one folder…</b> instead: all transcripts then go to a folder you pick, with the same folder structure as the source, so two files called <code>clip.mov</code> do not clash. When <code>clip.mov</code> and <code>clip.wav</code> sit side by side, the second gets <code>clip.wav.transcript.json</code>.</p>
@@ -158,7 +170,7 @@
 <p>Under Settings › Translate you see which model is in use, choose the other one or turn translating off.</p>
 <figure class="shot settings"><picture><source srcset="images/en/settings-translate-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-translate.webp" alt="" loading="lazy"></picture></figure>
 <h3>Correct the transcript first</h3>
-<div class="note"><b>Advice:</b> check the whole spoken transcript before you start translating.</div>
+<div class="note"><b>Advice:</b> check the whole spoken transcript before you start translating. The full order of work is in <a href="#getting-the-best-result">Getting the best result</a>.</div>
 <p>The model translates what is written, not what was said. A misheard word or a misspelled name therefore ends up in the translation too, where it often looks like a normal sentence. So work in this order:</p>
 <ol>
 <li>Correct the text and the names in the Transcript tab.</li>
