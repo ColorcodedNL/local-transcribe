@@ -34,7 +34,7 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | mlx-community/Qwen3.5-4B-MLX-4bit | `32f3e8ecf65426fc3306969496342d504bfa13f3` | downloaded from Hugging Face only when someone turns on translating with the recommended model, at this revision (`REVISION` in `app/translate_mlx.py`) | Qwen 3.5 4B by Alibaba Cloud, Apache 2.0. Translations and shorter subtitles in Refine; never loaded together with Whisper |
 | mlx-community/Qwen3.5-9B-MLX-4bit | `938d8919941c6e7efd3c7150eff7fe9d12afa631` | downloaded from Hugging Face only when someone chooses this larger model, at this revision (`LOCAL` in `app/translate_mlx.py`) | Qwen 3.5 9B by Alibaba Cloud, Apache 2.0. Same use as 4B; never loaded together with 4B or Whisper |
 
-## Python packages (117)
+## Python packages (115)
 
 ```
 annotated-doc==0.0.7
@@ -72,7 +72,6 @@ keyring==25.7.0
 kiwisolver==1.5.1
 lightning==2.6.6
 lightning-utilities==0.15.3
-llvmlite==0.50.0
 markdown-it-py==4.4.0
 markupsafe==3.0.4
 matplotlib==3.11.2
@@ -85,7 +84,6 @@ more-itertools==11.2.1
 mpmath==1.3.0
 narwhals==2.31.0
 networkx==3.7
-numba==0.68.1
 numpy==2.5.5
 opentelemetry-api==1.46.2
 opentelemetry-exporter-http-transport==0.67b2
@@ -156,7 +154,7 @@ typing-inspection==0.4.5
 urllib3==2.8.1
 ```
 
-Left out of the bundle on purpose (`LEAVE_OUT` in `scripts/build_python.sh`): grpcio, opentelemetry-exporter-otlp-proto-grpc, sqlalchemy, alembic, mako, pygments, aiohttp and its dependencies.
+Left out of the bundle on purpose (`LEAVE_OUT` in `scripts/build_python.sh`): grpcio, opentelemetry-exporter-otlp-proto-grpc, sqlalchemy, alembic, mako, pygments, aiohttp and its dependencies, numba and llvmlite (the app calculates the word timings itself, `whisper_mlx.word_path`). From transformers only the code of the models the app uses stays (`scripts/slim_transformers.py`).
 
 ## Exposure
 

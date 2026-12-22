@@ -26,7 +26,7 @@ samples, microphones = transcribe.load_audio_tracks(path)
 samples = samples[: int(minutes * 60 * transcribe.SAMPLE_RATE)]
 model = transcribe.ensure_model("mlx-community/whisper-large-v3-mlx")
 language, _ = transcribe.detect_language(samples, model)
-import mlx_whisper  # noqa: E402
+mlx_whisper = transcribe.load_whisper()
 result = mlx_whisper.transcribe(samples, path_or_hf_repo=model, language=language, word_timestamps=True, verbose=None)
 for folder in (Path("/Applications/Local Transcribe.app/Contents/Resources/models/speaker-diarization-community-1"),):
     if (folder / "config.yaml").is_file():

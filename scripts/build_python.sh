@@ -18,9 +18,12 @@ mkdir -p build
 
 # Niet nodig voor de app: telemetrie-export via gRPC (staat uit), de database van optuna,
 # kleurtjes in tracebacks van rich, en netwerk voor fsspec. Met wat er alleen aan hangt.
+# numba (met llvmlite, 140 MB): mlx-whisper rekent er de woordtijden mee uit, de app doet dat zelf
+# (whisper_mlx.word_path).
 LEAVE_OUT=(grpcio opentelemetry-exporter-otlp-proto-grpc
            sqlalchemy alembic mako
            pygments
+           numba llvmlite
            aiohttp aiohappyeyeballs aiosignal attrs frozenlist multidict propcache yarl)
 
 uv python upgrade 3.12 || echo "Let op: uv python upgrade lukte niet, de geïnstalleerde 3.12 wordt gebruikt."
@@ -42,18 +45,5 @@ for p in "${LEAVE_OUT[@]}"; do
   fi
 done
 
-# Wat een job laadt: Whisper, het sprekermodel met alles wat pyannote meeneemt, het venster,
-# de sleutelhanger, updates, en het taalmodel voor vertalen (mlx-lm met transformers). Faalt dit,
-# dan is er te veel weggelaten.
-build/python/bin/python3.12 -I -c "
-import mlx_whisper, mlx_whisper.timing, torch, torchaudio, numba
-import pyannote.audio
-from pyannote.audio import Pipeline
-from pyannote.audio.pipelines import SpeakerDiarization
-import pyannote.audio.telemetry
-import scipy.cluster.hierarchy, sklearn, matplotlib, optuna, lightning, huggingface_hub, hf_xet
-import webview, keyring, requests, nacl.signing, certifi
-import mlx_lm, mlx_lm.sample_utils, transformers, tokenizers
-from mlx_lm import load, generate
-print('imports ok')
-"
+# Laadt alles wat een job laadt; faalt dit, dan is er te veel weggelaten.
+build/python/bin/python3.12 -I -B scripts/check_imports.py

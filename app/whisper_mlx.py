@@ -1,7 +1,10 @@
 """Whisper op MLX (Apple Silicon): de eerste engine. De vaste vorm staat in engine.py."""
 import sys
+import types
 from importlib.metadata import version as pkg_version
 from pathlib import Path
+
+import numpy as np
 
 from base import ENGINE_NAME, L, MEMORY_PROBES, SAMPLE_RATE, fail, load_config, print, tell  # noqa: F401
 import settings
@@ -23,6 +26,56 @@ LANGUAGE_WINDOWS = 5  # aantal stukken van 30 seconden waarop de taal wordt bepa
 MODEL_REVISIONS = {
     "mlx-community/whisper-large-v3-mlx": "49e6aa286ad60c14352c404340ded53710378a11",
 }
+
+
+def word_path(matrix):
+    """Het goedkoopste pad door een tabel van tekst (rijen) tegen tijd (kolommen): hieruit haalt Whisper wanneer elk
+    woord klinkt. Precies hetzelfde pad als dtw_cpu van mlx_whisper, ook bij gelijke kosten, maar dan met numpy per
+    schuine lijn: elk vakje hangt alleen af van de twee lijnen ervoor. Zo is numba niet nodig (met llvmlite 140 MB in de
+    bundel, een paar seconden compileren bij de eerste opdracht en een uitzondering op de beveiliging van macOS)."""
+    rows, columns = matrix.shape
+    came = np.full((rows + 1, columns + 1), 2, np.int8)      # 0: schuin, 1: van boven, 2: van links
+    before = np.full(rows + 1, np.inf, np.float32)           # de kosten op de lijn van twee terug, per rij
+    last = before.copy()                                     # en op de vorige lijn
+    before[0] = 0
+    for line in range(2, rows + columns + 1):
+        low, high = max(1, line - columns), min(rows, line - 1)
+        row = np.arange(low, high + 1)
+        slant, up, left = before[low - 1:high], last[low - 1:high], last[low:high + 1]
+        is_slant = (slant < up) & (slant < left)
+        is_up = (up < slant) & (up < left)
+        cost = matrix[row - 1, line - row - 1] + np.where(is_slant, slant, np.where(is_up, up, left))
+        came[row, line - row] = np.where(is_slant, 0, np.where(is_up, 1, 2))
+        before, last = last, np.full(rows + 1, np.inf, np.float32)
+        last[low:high + 1] = cost
+    came[0, :] = 2
+    came[:, 0] = 1
+    came = came.tolist()
+    path, i, j = [], rows, columns
+    while i > 0 or j > 0:
+        path.append((i - 1, j - 1))
+        step = came[i][j]
+        i, j = i - (step != 2), j - (step != 1)
+    return np.array(path)[::-1].T
+
+
+def load_whisper():
+    """mlx_whisper, met word_path in plaats van de versie voor numba. Het pakket vraagt numba al bij het importeren;
+    daarvoor staat er even een lege module, die daarna weer weg is (pandas en torch kijken ook of numba er is)."""
+    if "mlx_whisper" not in sys.modules:
+        stand_in = types.ModuleType("numba")
+        stand_in.jit = lambda *args, **options: lambda function: function
+        real = sys.modules.get("numba")
+        sys.modules["numba"] = stand_in
+        try:
+            import mlx_whisper  # noqa: F401
+        finally:
+            if real is None:
+                del sys.modules["numba"]
+            else:
+                sys.modules["numba"] = real
+        sys.modules["mlx_whisper.timing"].dtw_cpu = word_path
+    return sys.modules["mlx_whisper"]
 
 
 def ensure_model(repo):
@@ -83,7 +136,7 @@ def detect_language(samples, model_repo):
     op de eerste 30 seconden: daar zit vaak een leader of muziek.
     Geeft (taalcode, zekerheid) terug."""
     import mlx.core as mx
-    import mlx_whisper  # noqa: F401  laadt mlx_whisper.transcribe, waar ModelHolder hieronder vandaan komt
+    load_whisper()   # ook mlx_whisper.transcribe, waar ModelHolder hieronder vandaan komt
     from mlx_whisper.audio import N_FRAMES, log_mel_spectrogram, pad_or_trim
 
     model = sys.modules["mlx_whisper.transcribe"].ModelHolder.get_model(model_repo, mx.float16)
@@ -107,7 +160,7 @@ def detect_languages(samples, model_repo, spans, candidates, batch=8):
     Een stuk wordt tot 30 s aangevuld, zoals Whisper het wil; per `batch` stukken tegelijk door het model,
     want dat aanvullen maakt elk stuk even duur als een heel venster."""
     import mlx.core as mx
-    import mlx_whisper  # noqa: F401
+    load_whisper()
     from mlx_whisper.audio import N_FRAMES, log_mel_spectrogram, pad_or_trim
 
     model = sys.modules["mlx_whisper.transcribe"].ModelHolder.get_model(model_repo, mx.float16)
@@ -131,7 +184,7 @@ def detect_languages(samples, model_repo, spans, candidates, batch=8):
 
 def start(on_progress=None):
     """Voor een opdracht: de cachegrens van MLX zetten en de voortgang van Whisper volgen."""
-    import mlx_whisper  # noqa: F401  pas hier laden, dat scheelt opstarttijd bij fouten eerder in de opdracht
+    load_whisper()   # pas hier, dat scheelt opstarttijd bij fouten eerder in de opdracht
     import mlx.core as mx
 
     # MLX bewaart vrijgegeven werkgeheugen voor hergebruik. Bij Whisper groeit dat zonder
@@ -157,7 +210,7 @@ def start(on_progress=None):
 
 
 def transcribe(samples, model, language=None, prompt=None):
-    import mlx_whisper
+    mlx_whisper = load_whisper()
     options = dict(path_or_hf_repo=model, language=language, word_timestamps=True,
                    verbose=False)  # verbose=False: voortgangsbalk in de terminal
     if prompt:

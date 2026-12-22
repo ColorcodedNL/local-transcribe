@@ -9,6 +9,8 @@
   deze uitzondering stopt macOS het proces bij de eerste numba-functie en al bij `import mlx_whisper`.
   allow-jit alleen is niet genoeg (zelfde resultaat). torch, mlx, pyannote, pyobjc en ctypes hebben
   geen uitzondering nodig.
+  Sinds 0.15 zit numba niet meer in de bundel (whisper_mlx.word_path rekent de woordtijden uit). De uitzondering kan
+  dan waarschijnlijk weg; eerst meten met een echte opdracht en een vertaling op de gebouwde bundel.
 
   Bewust niet: disable-library-validation. Elke bibliotheek in de bundel is met hetzelfde certificaat
   getekend, dus de app laadt alleen eigen code en die van macOS.
