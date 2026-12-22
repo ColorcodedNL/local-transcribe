@@ -423,17 +423,51 @@ with sync_playwright() as p:
         page.wait_for_selector("#trWithSel", timeout=8000)
         check("Instellingen: vertalen aan, model eigen server met de velden",
               page.locator("#trWithSel").input_value() == "server" and page.locator("#f-refine-translate_server_model").input_value() == "proefmodel")
+        panel = page.locator("[data-panel=transcription]")
+        # Een eigen model: eerst de velden, pas bij Gebruik dit model in gebruik (Claude was zonder sleutel niet te kiezen).
+        page.select_option("#trWithSel", "claude")
+        check("Instellingen: Claude zonder sleutel toont de velden, het oude model blijft in gebruik",
+              page.locator("#trKeyIn").is_visible() and "verlaat deze Mac" in panel.inner_text() and translator.choice() == "server")
+        page.click("#trPickUse")
+        page.wait_for_function("document.querySelector('[data-panel=transcription]').innerText.includes('Vul de API-sleutel in')", timeout=8000)
+        check("Instellingen: Claude zonder sleutel bewaren kan niet, de velden blijven staan",
+              page.locator("#trKeyIn").is_visible() and page.locator("#trWithSel").input_value() == "claude" and translator.choice() == "server")
+        page.fill("#trKeyIn", "sk-proef")
+        page.evaluate("load(current)")
+        page.wait_for_timeout(300)
+        check("Instellingen: een verversing wist de sleutel in wording niet", page.locator("#trKeyIn").input_value() == "sk-proef")
+        if os.environ.get("SHOT2"):
+            page.screenshot(path=os.environ["SHOT2"])
+        page.click("#trPickUse")
+        page.wait_for_function("data.extra.translate.with === 'claude' && !document.getElementById('trPickUse')", timeout=8000)
+        check("Instellingen: met sleutel is Claude in gebruik, de sleutel staat niet in de pagina",
+              translator.choice() == "claude" and translator.claude_key() == "sk-proef" and page.locator("#trKeyIn").input_value() == "")
+        page.select_option("#trWithSel", "server")
+        page.fill("#f-refine-translate_server_model", "")
+        page.click("#trPickUse")
+        page.wait_for_function("document.querySelector('[data-panel=transcription]').innerText.includes('Vul de naam van het model')", timeout=8000)
+        check("Instellingen: een server zonder modelnaam wordt niet gekozen", translator.choice() == "claude")
+        page.fill("#f-refine-translate_server_model", "ander model")
+        real, translator.ServerAsker.ask = translator.ServerAsker.ask, lambda self, *a, **k: f"Good morning ({self.name})"
+        page.click("#trTest")
+        page.wait_for_function("document.getElementById('trTestMsg').textContent.startsWith('Werkt:')", timeout=8000)
+        check("Instellingen: Test probeert wat er is ingevuld, zonder het te bewaren",
+              "ander model" in page.locator("#trTestMsg").inner_text() and translator.choice() == "claude")
+        translator.ServerAsker.ask = real
+        page.click("#trPickUse")
+        page.wait_for_function("data.extra.translate.with === 'server' && !document.getElementById('trPickUse')", timeout=8000)
+        check("Instellingen: server met modelnaam in gebruik", serve.setting.get("refine.translate_server_model") == "ander model")
         page.evaluate("data.extra.translate.larger.tight = true; data.extra.translate.larger.mac_gb = 16")
         page.select_option("#trWithSel", "qwen9")
         check("Instellingen: 9B met te weinig geheugen vraagt eerst, er is nog niets gekozen",
-              page.locator("#trTightUse").is_visible() and "16 GB geheugen" in page.locator("[data-panel=transcription]").inner_text() and translator.choice() == "server")
-        page.click("#trTightNo")
-        check("Instellingen: annuleren houdt het oude model", page.locator("#trWithSel").input_value() == "server" and not page.locator("#trTightUse").is_visible())
+              page.locator("#trPickUse").is_visible() and "16 GB geheugen" in panel.inner_text() and translator.choice() == "server")
+        page.click("#trPickNo")
+        check("Instellingen: annuleren houdt het oude model", page.locator("#trWithSel").input_value() == "server" and not page.locator("#trPickUse").is_visible())
         serve.start_download, _start = (lambda: None), serve.start_download
         page.evaluate("data.extra.translate.larger.tight = true")
         page.select_option("#trWithSel", "qwen9")
-        page.click("#trTightUse")
-        page.wait_for_function("!document.getElementById('trTightUse') && document.getElementById('trWithSel').value === 'qwen9' && data.extra.translate.with === 'qwen9'", timeout=8000)
+        page.click("#trPickUse")
+        page.wait_for_function("data.extra.translate.with === 'qwen9' && !document.getElementById('trPickUse')", timeout=8000)
         check("Instellingen: toch gebruiken kiest 9B", translator.choice() == "qwen9")
         serve.start_download = _start
         page.click("#trOff")

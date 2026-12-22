@@ -2798,6 +2798,9 @@ def _translate_setup(h, r):
     if which == "server":
         changes["refine.translate_server"] = str(data.get("server") or "").strip()
         changes["refine.translate_server_model"] = str(data.get("server_model") or "").strip()
+        if not changes["refine.translate_server_model"]:
+            return h.reply_json({"ok": False, "error": transcribe.L("Vul de naam van het model op de server in.",
+                                                                    "Fill in the name of the model on the server.")})
     if which == "claude":
         changes["refine.translate_claude_model"] = str(data.get("claude_model") or "").strip() or "claude-sonnet-5-5"
         if data.get("key"):
