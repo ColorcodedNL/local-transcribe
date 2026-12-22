@@ -2886,6 +2886,48 @@ def _translate_remove(h, r):
     return h.reply_json({"ok": not error, "error": error, "state": translation_state()})
 
 
+uninstalled = threading.Event()   # het verwijderen is gelukt: de app doet niets meer en mag alleen nog stoppen
+
+
+@route("/uninstall")
+def _uninstall(h, r):
+    """Wat er op deze Mac staat, voor het venster Local Transcribe verwijderen."""
+    import uninstall
+    return h.reply_json(uninstall.inventory())
+
+
+@route("/uninstall/run", protected=True, errors="json")
+def _uninstall_run(h, r):
+    """Verwijdert wat aangevinkt is en de app zelf. Niet tijdens werk, en claim_model houdt nieuw werk tegen; na het
+    verwijderen blijft dat zo tot de app stopt (/uninstall/quit)."""
+    import uninstall
+    chosen = (json_body(r) or {}).get("parts")
+    if not isinstance(chosen, list) or any(part not in uninstall.PARTS for part in chosen):
+        return h.reply_json({"ok": False, "error": "parts"})
+    if not claim_model():
+        return h.reply_json({"ok": False, "error": transcribe.L(
+            "De app is nog bezig met transcriberen, vertalen of downloaden. Probeer het daarna opnieuw.",
+            "The app is still busy transcribing, translating or downloading. Try again after that.")})
+    try:
+        gone = uninstall.run(chosen, bundle_path(), LOGIN_MARKER, os.getpid())
+        uninstalled.set()
+        return h.reply_json({"ok": True, "app": gone})
+    except uninstall.Failed as error:
+        return h.reply_json({"ok": False, "error": str(error)})
+    finally:
+        if not uninstalled.is_set():
+            translating.clear()
+            remote.wake.set()
+
+
+@route("/uninstall/quit", protected=True, errors="json")
+def _uninstall_quit(h, r):
+    """Stopt de app, alleen na het verwijderen."""
+    if uninstalled.is_set() and quit_hook is not None:
+        threading.Timer(0.3, quit_hook).start()   # eerst dit antwoord versturen
+    return _ok(h)
+
+
 @route("/translate/stop", protected=True, errors="json")
 def _translate_stop(h, r):
     translation_stop.set()

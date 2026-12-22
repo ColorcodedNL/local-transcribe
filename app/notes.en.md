@@ -18,6 +18,7 @@ Translating in Refine: a transcript of its own per language, with proposals from
 - **AI suggestions** for subtitles that are too fast, with a button in the bar above the list. First the app divides the words better over the subtitles around it, without changing a word and never across a pause, another speaker or your own changes. Then a subtitle starts earlier when there is silence before the sentence (at most a second). What is still too fast then gets a shorter version from the language model as a proposal, slanted under the subtitle: click to use it, × to leave it out, ⌘Z puts it back. Only proposals that fit and add nothing made up are shown. For one subtitle: right-click › Make shorter.
 - **Make the text panel wider or narrower** by dragging the edge between the video and the text; Refine remembers the width, a double-click puts it back.
 - **Help › Keyboard Shortcuts…** (⌥⌘K) opens an overview of all shortcuts in Settings.
+- **Uninstall Local Transcribe…** in the app menu cleans up properly: the models, the settings and the login too, as you choose. Your transcripts and word lists stay unless you tick them yourself; then they move to the Trash.
 
 ## Improved
 - **The timeline in Refine moves along** with the text you choose, until the whole block is in view, also after you moved the timeline yourself.

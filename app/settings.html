@@ -152,6 +152,12 @@ const TEXT = {
     shortcuts: "Sneltoetsen",
     trTitle: "Vertalen en inkorten", trSub: "Voorstellen voor vertalingen (Refine › + Vertaling) en kortere ondertitels, gemaakt door een taalmodel.",
     trState: "Vertalen en inkorten", trOn: "Aan", trOff: "Uit. Aanzetten gaat in Refine bij + Vertaling of AI-suggesties: daar kies je ook het model.", trTurnOff: "Zet uit",
+    unTitle: "Local Transcribe verwijderen", unHelp: "De app gaat naar de prullenmand. Kies wat er nog meer van deze Mac weg mag. Bestanden naast je media en alles in Iconik blijven altijd staan.",
+    unWhisper: gb => `Transcriptiemodel (Whisper${gb ? `, ${gb} GB` : ""})`, unWhisperHelp: "Andere programma's op deze Mac kunnen hetzelfde model gebruiken; die downloaden het dan opnieuw.",
+    unTranslate: gb => `Taalmodellen voor vertalen (Qwen, ${gb} GB)`, unSettings: "Instellingen, logs en inlog", unSettingsHelp: "Ook de Iconik-inlog in je sleutelhanger, de opdrachtenlijst en tijdelijke bestanden.",
+    unWork: n => `Mijn werk op deze Mac${n ? ` (${n} ${n === 1 ? "transcript" : "transcripten"})` : ""}`, unWorkHelp: folder => `Transcripten, correcties uit Refine, de correctielijst en de namenlijst. Gaat naar de prullenmand; niet aangevinkt blijft het staan in ${folder}.`,
+    unGo: "Verwijder", unBusy: "Bezig met verwijderen…", unDone: "Local Transcribe is verwijderd", unDoneHelp: "De app ligt in de prullenmand en sluit nu.",
+    unDrag: "De app zelf kon niet naar de prullenmand. Sluit hem en sleep Local Transcribe zelf uit Programma's naar de prullenmand.", unQuit: "Sluit de app",
     trOffAsk: gb => `De gedownloade taalmodellen nemen ${gb} GB in op deze Mac. Ook verwijderen? Bij weer aanzetten worden ze dan opnieuw gedownload.`,
     trOffOnly: "Alleen uitzetten", trOffRemove: "Uitzetten en verwijderen", trDisk: "Gedownloade taalmodellen", trDiskHelp: gb => `Nemen nog ${gb} GB in op deze Mac.`, trRemove: "Verwijder",
     trUnused: (name, gb) => `${name} is niet in gebruik en neemt ${gb} GB in op deze Mac.`,
@@ -284,6 +290,12 @@ const TEXT = {
     shortcuts: "Shortcuts",
     trTitle: "Translate and shorten", trSub: "Proposals for translations (Refine › + Translation) and shorter subtitles, made by a language model.",
     trState: "Translate and shorten", trOn: "On", trOff: "Off. Turn it on in Refine under + Translation or AI suggestions: that is also where you choose the model.", trTurnOff: "Turn off",
+    unTitle: "Uninstall Local Transcribe", unHelp: "The app moves to the Trash. Choose what else can go from this Mac. Files next to your media and everything in Iconik always stay.",
+    unWhisper: gb => `Transcription model (Whisper${gb ? `, ${gb} GB` : ""})`, unWhisperHelp: "Other apps on this Mac may use the same model; they will then download it again.",
+    unTranslate: gb => `Language models for translating (Qwen, ${gb} GB)`, unSettings: "Settings, logs and login", unSettingsHelp: "Also the Iconik login in your keychain, the job list and temporary files.",
+    unWork: n => `My work on this Mac${n ? ` (${n} ${n === 1 ? "transcript" : "transcripts"})` : ""}`, unWorkHelp: folder => `Transcripts, corrections from Refine, the correction list and the names list. Moves to the Trash; unticked it stays in ${folder}.`,
+    unGo: "Uninstall", unBusy: "Removing…", unDone: "Local Transcribe is uninstalled", unDoneHelp: "The app is in the Trash and closes now.",
+    unDrag: "The app itself could not be moved to the Trash. Close it and drag Local Transcribe from Applications to the Trash yourself.", unQuit: "Close the app",
     trOffAsk: gb => `The downloaded language models take up ${gb} GB on this Mac. Remove them too? They are downloaded again when you turn this back on.`,
     trOffOnly: "Only turn off", trOffRemove: "Turn off and remove", trDisk: "Downloaded language models", trDiskHelp: gb => `Still take up ${gb} GB on this Mac.`, trRemove: "Remove",
     trUnused: (name, gb) => `${name} is not in use and takes up ${gb} GB on this Mac.`,
@@ -1169,8 +1181,48 @@ async function openSheet() {
   };
   $("sheetDone").onclick = closeSheet;
 }
+// De app verwijderen (Local Transcribe › Local Transcribe verwijderen…). Je werk staat standaard uit: dat gaat alleen
+// weg als iemand het zelf aanvinkt, en dan naar de prullenmand. Zie uninstall.py.
+async function openUninstall() {
+  const sheet = $("sheet"), st = await fetch("/uninstall").then(r => r.json()).catch(() => null);
+  if (!st) return;
+  const gb = bytes => num((bytes / 1e9).toFixed(1));
+  const check = (part, label, help, on) => `<label class="check"><input type="checkbox" data-un="${part}" ${on ? "checked" : ""}><span>${esc(label)}${help ? `<div class="help">${esc(help)}</div>` : ""}</span></label>`;
+  const foot = buttons => `<div class="foot" style="justify-content:flex-end;margin-top:14px">${buttons}</div>`;
+  sheet.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(T.unTitle)}"><h2>${esc(T.unTitle)}</h2>
+    <div class="help" style="margin-bottom:6px">${esc(T.unHelp)}</div>
+    ${st.whisper ? check("whisper", T.unWhisper(gb(st.whisper)), T.unWhisperHelp, true) : ""}
+    ${st.translate ? check("translate", T.unTranslate(gb(st.translate)), "", true) : ""}
+    ${check("settings", T.unSettings, T.unSettingsHelp, true)}
+    ${st.work ? check("work", T.unWork(st.transcripts), T.unWorkHelp(st.folder), false) : ""}
+    <div class="err" id="unErr" role="status"></div>
+    ${foot(`<button class="btn" id="unCancel">${esc(T.cancel)}</button><button class="btn danger" id="unGo">${esc(T.unGo)}</button>`)}</div>`;
+  sheet.hidden = false;
+  $("unCancel").focus();
+  $("unCancel").onclick = closeSheet;
+  $("unGo").onclick = async () => {
+    const boxes = [...sheet.querySelectorAll("[data-un]")], parts = boxes.filter(b => b.checked).map(b => b.dataset.un);
+    const still = [...boxes, $("unCancel"), $("unGo")];
+    still.forEach(el => el.disabled = true);
+    ui.removing = true;
+    $("unGo").textContent = T.unBusy; $("unErr").textContent = "";
+    const r = await post("/uninstall/run", {parts}).catch(() => ({ok: false}));
+    if (!r.ok) {
+      ui.removing = false;
+      still.forEach(el => el.disabled = false);
+      $("unGo").textContent = T.unGo; $("unErr").textContent = r.error || T.failed;
+      return;
+    }
+    const quit = () => post("/uninstall/quit").catch(() => {});
+    sheet.querySelector(".sheet").innerHTML = `<h2>${esc(T.unDone)}</h2><div class="help" id="unNote">${esc(r.app ? T.unDoneHelp : T.unDrag)}</div>
+      ${foot(`<button class="btn" id="unQuit">${esc(T.unQuit)}</button>`)}`;
+    $("unQuit").focus();
+    $("unQuit").onclick = quit;
+    if (r.app) setTimeout(quit, 2500);
+  };
+}
 function closeSheet() { $("sheet").hidden = true; $("sheet").innerHTML = ""; load(current); }
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden && !ui.removing) closeSheet(); });
 
 // --- tabs ---
 function show(tab) {
@@ -1202,6 +1254,7 @@ setInterval(() => {
 }, 3000);
 window.addEventListener("focus", () => { if ($("sheet").hidden && !(current === "words" ? typing() : editing())) load(current); });   // het hoofdvenster kan intussen iets veranderd hebben
 show(new URLSearchParams(location.search).get("tab") || remembered());
+if (new URLSearchParams(location.search).get("uninstall")) openUninstall();
 // ?tab= geldt alleen bij het openen; daarna uit het adres, zodat opnieuw laden (taalwissel) op de huidige tab blijft.
 if (location.search) history.replaceState(null, "", location.pathname);
 </script>

@@ -91,6 +91,8 @@ EXPECTED = {
     "/refine/subtitles/state": (W, True, False, "window"),
     "/translate": (W, True, False, "window"),
     **{f"/translate/{a}": (P, True, True, "window") for a in ("setup", "test", "off", "remove", "stop")},
+    "/uninstall": (W, True, False, "window"), "/uninstall/run": (P, True, True, "window"),
+    "/uninstall/quit": (P, True, True, "window"),
     "/refine/version": (W, True, False, "window"), "/refine/shorten": (P, True, True, "window"),
     **{f"/refine/version/{a}": (P, True, True, "window") for a in ("start", "draft", "discard", "translate")},
 }

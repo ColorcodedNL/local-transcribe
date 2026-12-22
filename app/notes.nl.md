@@ -17,6 +17,7 @@ Vertalen in Refine: een eigen transcript per taal, met voorstellen van een taalm
 - **AI-suggesties** bij te snelle ondertitels, met een knop in de balk boven de lijst. Eerst verdeelt de app de woorden beter over de ondertitels eromheen, zonder een woord te veranderen en nooit over een pauze, een andere spreker of je eigen aanpassingen heen. Dan begint een ondertitel eerder als er stilte voor de zin is (hooguit een seconde). Wat dan nog te snel is, krijgt van het taalmodel een kortere versie als voorstel, schuin onder de ondertitel: klik om hem over te nemen, × om hem weg te laten, ⌘Z zet terug. Alleen voorstellen die passen en waar niets bij verzonnen is, komen erbij. Voor één ondertitel: rechtsklik › Korter maken.
 - **Het tekstpaneel breder of smaller maken** door de rand tussen video en tekst te verslepen; Refine onthoudt de breedte, dubbelklik zet hem terug.
 - **Help › Sneltoetsen…** (⌥⌘K) opent een overzicht van alle sneltoetsen in Instellingen.
+- **Local Transcribe verwijderen…** in het app-menu ruimt de app netjes op: ook de modellen, de instellingen en de inlog, naar keuze. Je transcripten en woordenlijsten blijven staan, tenzij je ze zelf aanvinkt; dan gaan ze naar de prullenmand.
 
 ## Verbeterd
 - **De tijdlijn in Refine schuift mee** met de tekst die je kiest, tot het hele blok in beeld staat, ook als je de tijdlijn eerst zelf had verschoven.

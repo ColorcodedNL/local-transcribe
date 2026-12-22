@@ -14,7 +14,7 @@ NAMES = ["NAME", "support_dir", "logs_dir", "process_footprint",
          "PRESSURE_NORMAL", "on_mains_power", "memory", "total_memory", "CpuTicks", "gpu_percent",
          "ask_folder", "find_moved_mount", "mount_reachable", "volume_place",
          "keep_awake_command", "open_url", "reveal", "trash", "NO_TRASH", "login_item_on", "set_login_item", "computer_name",
-         "installed_app_icon"]
+         "installed_app_icon", "app_leftovers", "remove_after_exit"]
 
 NAME = _current.NAME
 support_dir, logs_dir = _current.support_dir, _current.logs_dir
@@ -28,3 +28,4 @@ trash, NO_TRASH = _current.trash, _current.NO_TRASH
 login_item_on, set_login_item = _current.login_item_on, _current.set_login_item
 computer_name = _current.computer_name
 installed_app_icon = _current.installed_app_icon
+app_leftovers, remove_after_exit = _current.app_leftovers, _current.remove_after_exit

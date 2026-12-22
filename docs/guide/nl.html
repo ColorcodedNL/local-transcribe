@@ -244,6 +244,24 @@
 <p><b>Local Transcribe › Over Local Transcribe</b> toont de versie, linkt naar alle release notes en heeft een adres voor vragen.</p>
 
 
+<h2>De app verwijderen</h2>
+<p>Kies <b>Local Transcribe › Local Transcribe verwijderen…</b>. Sleep de app niet alleen naar de prullenmand: dan blijven de modellen (Whisper 3 GB, de taalmodellen voor vertalen tot 9 GB) en de instellingen op je Mac staan. In het venster kies je wat er weg mag:</p>
+<ul>
+<li><b>De modellen</b>. Een ander programma op je Mac kan hetzelfde Whisper-model gebruiken; dat downloadt het dan opnieuw.</li>
+<li><b>Instellingen, logs en inlog</b>, ook de Iconik-inlog in je sleutelhanger.</li>
+<li><b>Mijn werk op deze Mac</b>: de transcripten en correcties die de app bewaart, de correctielijst en de namenlijst. Dit staat uit tot je het zelf aanvinkt, en gaat dan naar de prullenmand.</li>
+</ul>
+<p>De app zelf gaat altijd naar de prullenmand en <b>Opstarten bij inloggen</b> gaat uit. Bestanden naast je media, een gedeelde map met woordenlijsten en alles in Iconik blijven staan. Moeten de knoppen ook uit Iconik, verwijder dan eerst de koppeling onder Instellingen › Integraties en vink daar aan dat de knoppen weg mogen. Dat geldt voor iedereen in die Iconik-omgeving.</p>
+<p><b>Heb je de app al weggegooid?</b> Installeer hem opnieuw en kies dan <b>Local Transcribe verwijderen…</b>, of ruim het zelf op. Kies in de Finder <b>Ga › Ga naar map…</b> (⇧⌘G) en verwijder:</p>
+<ul>
+<li>in <code>~/.cache/huggingface/hub</code> de mappen <code>models--mlx-community--whisper-large-v3-mlx</code> en die beginnen met <code>models--mlx-community--Qwen3.5</code>;</li>
+<li><code>~/Library/Application Support/Local Transcribe for Iconik</code>: de instellingen, en ook je transcripten, correcties en woordenlijsten;</li>
+<li><code>~/Library/Logs/Local Transcribe for Iconik</code>;</li>
+<li><code>~/Library/LaunchAgents/nl.colorcoded.local-transcribe.plist</code>, als die er staat.</li>
+</ul>
+<p>De Iconik-inlog vind je in de app Sleutelhangertoegang onder <b>Local Transcribe for Iconik</b>.</p>
+
+
 <h1 class="part">Deel 2: Iconik</h1>
 <p>Alles in dit deel heb je alleen nodig als je Iconik gebruikt. Met Iconik schrijft de app zijn transcripten terug als echte Iconik-transcripties, met sprekers en woordtijden en start je opdrachten met knoppen in Iconik. Het bestand wordt gelezen van de opslag van Iconik (ISG) die op je Mac gekoppeld is; er wordt niets uit Iconik gedownload.</p>
 <p>Stap 1 en 4 gebeuren één keer, door een Iconik-beheerder, voor alle gebruikers tegelijk. Collega's slaan die over, zie <b>Collega's aansluiten</b>.</p>

@@ -288,6 +288,33 @@ def set_login_item(on, bundle, marker):
     }))
 
 
+# --- de app verwijderen (uninstall.py) ---
+
+BUNDLE_ID = "nl.colorcoded.local-transcribe"   # ook in scripts/build_bundle.sh
+
+
+def app_leftovers(bundle_id=BUNDLE_ID, library=None):
+    """Wat macOS zelf per app bewaart (vensters, webweergave, opgehaalde updates), onder de naam van de bundel."""
+    library = library or Path.home() / "Library"
+    return [library / "Caches" / bundle_id, library / "WebKit" / bundle_id, library / "HTTPStorages" / bundle_id,
+            library / "HTTPStorages" / f"{bundle_id}.binarycookies",
+            library / "Saved Application State" / f"{bundle_id}.savedState"]
+
+
+def remove_after_exit(pid, paths, folder, bundle_id=BUNDLE_ID):
+    """Verwijdert `paths` zodra proces `pid` gestopt is, en daarna `folder` als die leeg is. Een eigen klein proces, want
+    de app schrijft tijdens het stoppen nog. De voorkeuren gaan via `defaults`: het bestand zelf wissen helpt niet,
+    macOS houdt ze in het geheugen en schrijft ze terug."""
+    script = ('pid=$1; folder=$2; id=$3; shift 3; while kill -0 "$pid" 2>/dev/null; do sleep 0.3; done; sleep 1; '
+              'rm -rf -- "$@"; defaults delete "$id"; rm -f -- "$folder/.DS_Store"; rmdir -- "$folder"')
+    paths = [Path(p) for p in paths]
+    if not all(p.is_absolute() for p in [Path(folder), *paths]):
+        raise ValueError("alleen volledige paden")
+    subprocess.Popen(["/bin/sh", "-c", script, "sh", str(int(pid)), str(folder), bundle_id, *map(str, paths)],
+                     cwd="/", start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL)
+
+
 # --- het icoon van een geïnstalleerde app ---
 
 @functools.lru_cache(maxsize=8)

@@ -244,6 +244,24 @@
 <p><b>Local Transcribe › About Local Transcribe</b> shows the version, links to all release notes and has an address for questions.</p>
 
 
+<h2>Uninstalling the app</h2>
+<p>Choose <b>Local Transcribe › Uninstall Local Transcribe…</b>. Do not just drag the app to the Trash: the models (Whisper 3 GB, the language models for translating up to 9 GB) and the settings would stay on your Mac. In the window you choose what can go:</p>
+<ul>
+<li><b>The models</b>. Another app on your Mac may use the same Whisper model; it will then download it again.</li>
+<li><b>Settings, logs and login</b>, including the Iconik login in your keychain.</li>
+<li><b>My work on this Mac</b>: the transcripts and corrections the app keeps, the correction list and the names list. This is off until you tick it yourself, and then moves to the Trash.</li>
+</ul>
+<p>The app itself always moves to the Trash and <b>Open at login</b> is turned off. Files next to your media, a shared folder with word lists and everything in Iconik stay. To take the buttons out of Iconik too, first remove the integration under Settings › Integrations and tick there that the buttons can go. That applies to everyone in that Iconik environment.</p>
+<p><b>Did you already throw the app away?</b> Install it again and choose <b>Uninstall Local Transcribe…</b>, or clean up yourself. In the Finder choose <b>Go › Go to Folder…</b> (⇧⌘G) and remove:</p>
+<ul>
+<li>in <code>~/.cache/huggingface/hub</code> the folders <code>models--mlx-community--whisper-large-v3-mlx</code> and those that start with <code>models--mlx-community--Qwen3.5</code>;</li>
+<li><code>~/Library/Application Support/Local Transcribe for Iconik</code>: the settings, and also your transcripts, corrections and word lists;</li>
+<li><code>~/Library/Logs/Local Transcribe for Iconik</code>;</li>
+<li><code>~/Library/LaunchAgents/nl.colorcoded.local-transcribe.plist</code>, if it is there.</li>
+</ul>
+<p>The Iconik login is in the Keychain Access app under <b>Local Transcribe for Iconik</b>.</p>
+
+
 <h1 class="part">Part 2: Iconik</h1>
 <p>Everything in this part is only needed when you use Iconik. With Iconik the app writes its transcripts back to Iconik as native transcriptions, with speakers and word timing, and you start jobs with buttons in Iconik. The file is read from the Iconik storage (ISG) mounted on your Mac; nothing is downloaded from Iconik.</p>
 <p>Steps 1 and 4 are done once, by an Iconik admin, for all users together. Colleagues skip those, see <b>Connecting colleagues</b>.</p>

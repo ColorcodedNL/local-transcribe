@@ -104,17 +104,18 @@ settings_window = None
 settings_lock = threading.Lock()   # twee snelle klikken mogen geen twee vensters geven
 
 
-def open_settings(tab=None):
-    """Het venster Instellingen tonen, altijd één exemplaar, eventueel op een tab. Mag vanaf elke draad.
+def open_settings(tab=None, uninstall=False):
+    """Het venster Instellingen tonen, altijd één exemplaar, eventueel op een tab of met de vraag om de app te verwijderen. Mag vanaf elke draad.
     pywebview maakt een venster na de start alleen meteen aan vanaf een andere draad dan de hoofddraad."""
     global settings_window
     if threading.current_thread() is threading.main_thread():
-        threading.Thread(target=open_settings, args=(tab,), daemon=True).start()
+        threading.Thread(target=open_settings, args=(tab, uninstall), daemon=True).start()
         return
     import webview
     from PyObjCTools import AppHelper
     import AppKit
-    page = "/settings-window" + (f"?tab={tab}" if tab else "")
+    tab = "general" if uninstall else tab
+    page = "/settings-window" + (f"?tab={tab}" if tab else "") + ("&uninstall=1" if uninstall else "")
     with settings_lock:
         if settings_window is None:
             settings_window = webview.create_window(
@@ -730,6 +731,10 @@ def fix_app_menu():
         def showNews_(self, sender):
             show_news()
 
+        @objc.typedSelector(b"v@:@")
+        def uninstallApp_(self, sender):
+            open_settings(uninstall=True)
+
     try:
         menu = AppKit.NSApp.mainMenu()
         app_menu = menu.itemAtIndex_(0).submenu() if menu and menu.numberOfItems() else None
@@ -749,6 +754,10 @@ def fix_app_menu():
                 app_menu.insertItem_atIndex_(news_item, place)
                 app_menu.insertItem_atIndex_(AppKit.NSMenuItem.separatorItem(), place + 1)
                 app_menu.insertItem_atIndex_(settings_item, place + 2)
+                uninstall_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(transcribe.L(
+                    f"{transcribe.DISPLAY_NAME} verwijderen…", f"Uninstall {transcribe.DISPLAY_NAME}…"), "uninstallApp:", "")
+                uninstall_item.setTarget_(target)
+                app_menu.insertItem_atIndex_(uninstall_item, place + 3)
                 return
         print("About: menu-item niet gevonden")
     except Exception as error:
