@@ -519,6 +519,11 @@ with sync_playwright() as p:
         ends = lambda what: near.locator(what).bounding_box()["x"] + near.locator(what).bounding_box()["width"]
         check("sporen: direct achter de titel, Refine rechts", 0 < left(near, "[data-toggle]") - ends(".title") < 20
               and left(near, "[data-refine]") - ends("[data-toggle]") > 50)
+        linked, serve.iconiks = serve.iconiks, lambda: []
+        page.wait_for_function("!document.querySelector('.from')", timeout=5000)
+        check("herkomst: geen labels zonder gekoppelde Iconik", page.locator(".from").count() == 0 and near.locator(".title").count() == 1)
+        serve.iconiks = linked
+        near.locator(".from.here").wait_for(timeout=5000)
         under, second = spot.locator(".proxied").bounding_box(), first_row.locator(".msg").bounding_box()
         check("herkomst: proxy op de tweede regel, binnen de rij", abs(under["y"] - second["y"]) < 6 and first_row.locator(".tag.proxied").count() == 0
               and under["y"] + under["height"] <= first_row.bounding_box()["y"] + first_row.bounding_box()["height"], (under, second))

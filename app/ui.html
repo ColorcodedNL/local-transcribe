@@ -581,7 +581,7 @@ function stages(job) {
 }
 
 let selected = null;   // het nummer van de geselecteerde regel
-let mixed = false;     // lokale en Iconik-opdrachten door elkaar: dan een label per regel
+let mixed = false;     // een Iconik gekoppeld, en lokale en Iconik-opdrachten door elkaar: dan een label per regel
 const SHOWN = 5;       // zoveel bestanden van een groep, tot iemand op "toon alles" klikt
 const FOLDER = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 const PAUSE = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>';
@@ -767,7 +767,8 @@ async function tick() {
   }
   if (drawn.empty) { list.innerHTML = ""; drawn.empty = false; }
   jobsByN = {};
-  mixed = s.jobs.some(j => j.local) && s.jobs.some(j => !j.local && j.item);
+  // Zonder gekoppelde Iconik geen labels, ook niet als er nog oude regels uit een verwijderde koppeling staan.
+  mixed = (s.iconiks || []).length > 0 && s.jobs.some(j => j.local) && s.jobs.some(j => !j.local && j.item);
   list.classList.toggle("named", s.jobs.some(j => j.source));
   // De volgorde blijft die van de lijst (nieuwste eerst); een groep staat waar zijn nieuwste bestand staat, met zijn
   // bestanden eronder. Een gevolgde map zonder opdrachten staat bovenaan.
