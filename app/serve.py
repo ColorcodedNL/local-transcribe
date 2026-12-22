@@ -3556,8 +3556,7 @@ def worker():
             job.set(title=result["title"] or "", status="klaar",
                     message=f"{result['segments']} regels, {result['speakers']} spreker(s)",
                     result={"segments": result["segments"], "speakers": result["speakers"],
-                            **({"written_only": True} if result.get("written_only") else {}),
-                            **({"proxy": True} if options.use_proxy else {})})
+                            **({"written_only": True} if result.get("written_only") else {})})
         except transcribe.AskProxy as ask:
             job.set(status=ASK_PROXY, message=str(ask), proxy=ask.offer)
             print(f"Origineel niet bereikbaar, wacht op een keuze: {ask}")

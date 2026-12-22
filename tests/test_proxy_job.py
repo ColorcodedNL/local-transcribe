@@ -200,7 +200,7 @@ check("venster: krijgt de proxy mee", serve.app_state()["jobs"][0]["proxy"] == {
 hiccups[0] = 2
 check("Proxy gebruiken: gaat de rij in", serve.use_proxy(rows[1].n) == {"ok": True})
 settled()
-check("Proxy gebruiken: klaar, ook na een hapering van het netwerk", rows[1].status == "klaar" and rows[1].result.get("proxy"), (rows[1].status, rows[1].message))
+check("Proxy gebruiken: klaar, ook na een hapering van het netwerk", rows[1].status == "klaar" and rows[1].proxy["use"], (rows[1].status, rows[1].message))
 check("Proxy gebruiken: de andere clips wachten nog, niets van opgehaald", [rows[0].status, rows[2].status] == ["proxy", "proxy"]
       and set(sent) == {"A2"} and sent["A2"] >= size, sent)
 check("Proxy gebruiken: twee keer klikken doet niets", serve.use_proxy(rows[1].n) == {"ok": False})

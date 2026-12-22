@@ -502,12 +502,17 @@ with sync_playwright() as p:
         first_row.get_by_role("button", name="Proxy gebruiken").click()
         first_row.get_by_text("wacht sinds").wait_for(timeout=5000)
         check("proxy: alleen de aangeklikte gaat verder", ask1.proxy["use"] and ask1.status == "wachtend" and ask2.status == "proxy")
+        first_row.locator(".tag.proxied").wait_for(timeout=5000)
+        check("proxy: het label Proxy alleen bij de clip die hem gebruikt", first_row.locator(".tag.proxied").inner_text() == "Proxy"
+              and second_row.locator(".tag.proxied").count() == 0)
         ask1.set(status="bezig", stage="proxy", fraction=0.4, started=ask1.added)
         first_row.get_by_text("Proxy ophalen 40%").wait_for(timeout=5000)
         check("proxy: het ophalen staat in de rij", True)
-        ask1.set(status="klaar", result={"segments": 12, "speakers": 2, "proxy": True})
-        first_row.get_by_text("op de proxy").wait_for(timeout=5000)
-        check("proxy: een klare opdracht zegt dat hij op de proxy is gemaakt", True)
+        ask1.set(status="klaar", result={"segments": 12, "speakers": 2})
+        first_row.get_by_text("12 regels").wait_for(timeout=5000)
+        check("proxy: het label blijft als hij klaar is", first_row.locator(".tag.proxied").count() == 1)
+        if os.environ.get("LT_SHOT_TAG"):
+            page.screenshot(path=os.environ["LT_SHOT_TAG"])
         real_choose, serve.choose_original = serve.choose_original, lambda n: {"ok": False, "error": "Geen mount point gekozen."}
         second_row.get_by_role("button", name="Map kiezen…").click()
         second_row.get_by_text("Geen mount point gekozen.").wait_for(timeout=5000)
