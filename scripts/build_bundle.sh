@@ -132,7 +132,11 @@ rm -rf "$SP/torch/include" "$SP/torch/share" "$SP/mlx/include" \
        "$PYLIB/python3.12/idlelib" "$PYLIB/python3.12/tkinter" "$PYLIB/python3.12/turtledemo" \
        "$PYLIB"/python3.12/lib-dynload/_tkinter.*.so \
        "$PYLIB/tcl9" "$PYLIB/tcl9.0" "$PYLIB/tk9.0" "$PYLIB/itcl4.3.8" "$PYLIB/thread3.0.6" \
-       "$PYLIB/libtcl9.0.dylib" "$PYLIB/libtcl9tk9.0.dylib"
+       "$PYLIB/libtcl9.0.dylib" "$PYLIB/libtcl9tk9.0.dylib" \
+       "$SP"/torch/bin/protoc*
+# torch/testing blijft: gewone onderdelen van torch (torch/utils/checkpoint.py) laden het.
+# De taalmodellen in transformers die de app niet gebruikt; het script controleert zelf of de tokenizer nog klopt.
+"$RES/python/bin/python3.12" -I -B "$HERE/scripts/slim_transformers.py"
 
 # Telemetrie van pyannote ook in de standaardinstelling uit, niet alleen via de code.
 TELEMETRY="$SP/pyannote/audio/telemetry/config.yaml"
@@ -203,6 +207,11 @@ for root, _, files in os.walk(sys.argv[1]):
             if handle.read(4) in MAGIC:
                 print(path)
 PY
+  # Namen van interne functies (alleen voor debuggers) uit de bibliotheken; wat ze naar buiten aanbieden blijft staan.
+  # Vóór het ondertekenen, want strip breekt een handtekening. Een bestand dat strip niet aankan, blijft zoals het is.
+  BEFORE="$(du -sm "$OUT" | cut -f1)"
+  tr '\n' '\0' < "$MACHOS" | xargs -0 -n 1 -P 8 strip -x 2>"$HERE/build/strip.log" || true
+  echo "Debugnamen eruit: $((BEFORE - $(du -sm "$OUT" | cut -f1))) MB minder, $(grep -c "error:" "$HERE/build/strip.log" || true) bestanden overgeslagen"
   echo "Ondertekenen met $(echo "$IDENTITY" | sed 's/ (.*//'): $(wc -l < "$MACHOS" | tr -d ' ') bibliotheken en programma's ($([ "$STAMP" = --timestamp ] && echo "met tijdstempel, release" || echo "zonder tijdstempel, testbuild"))"
   tr '\n' '\0' < "$MACHOS" | xargs -0 -n 50 codesign --force --options runtime $STAMP -s "$IDENTITY" 2>"$HERE/build/codesign.log" \
     || { grep -v "replacing existing signature" "$HERE/build/codesign.log"; echo "Ondertekenen mislukt"; exit 1; }
@@ -217,6 +226,8 @@ else
   echo "Geen Developer ID Application-certificaat in de sleutelhanger: ad hoc ondertekend (niet te notariseren)"
   codesign --force --deep -s - "$OUT"
 fi
+# De bundel zoals hij nu is, uitgekleed en getekend: laadt hij nog alles wat een opdracht nodig heeft?
+"$RES/python/bin/python3.12" -I -B "$HERE/scripts/check_imports.py" || { echo "STOP: de bundel mist iets"; exit 1; }
 echo "Gebouwd: $OUT (versie $VERSION)"
 if pgrep -qf "$OUT/Contents/MacOS/"; then
   echo "Let op: deze app draait nog met de oude code. Sluit hem (Cmd+Q) en open hem opnieuw."
