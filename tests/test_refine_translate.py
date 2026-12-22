@@ -336,7 +336,7 @@ with sync_playwright() as p:
         check("EN-ondertitels verwijderd: de gesproken blijven en staan in beeld",
               refine.load_subtitles(A1, "en") is None and refine.load_subtitles(A1) is not None and (out / "clip.en.srt").is_file())
 
-        # 8d. AI-suggesties in de tellerbalk: eerst eerder beginnen, dan een kortere versie als voorstel; klik neemt hem over.
+        # 8d. AI-suggesties in de tellerbalk: eerst herverdelen en eerder beginnen, dan een kortere versie als voorstel; klik neemt hem over.
         page.evaluate("R.cps = 8; updated(false)")       # strengere leessnelheid: dan zijn er te snelle ondertitels
         page.wait_for_selector("#sugBtn", timeout=4000)
         first = ev("blocks[0].start")
@@ -357,6 +357,53 @@ with sync_playwright() as p:
         page.click(f"#b{i} .sugx")
         check("× laat de suggestie weg", ev(f"blocks[{i}].sug") is None and page.locator(f"#b{i} .sug").count() == 0)
         page.evaluate("R.cps = 17; updated(false)")
+
+        # 8e. Herverdelen (stap 1 van de knop), op losse ondertitels: [spreker, begin, tijd per woord, tekst].
+        page.evaluate("""window.maak = rijen => rijen.map(([speaker, start, per, text, hand]) => {
+          const words = text.split(" ").map((t, k) => ({text: t, start: start + k * per, end: start + (k + 1) * per, score: 1}));
+          const b = {start, end: words[words.length - 1].end, speaker, text: "", language: "", words, display: text};
+          b.o = hand ? "" : sig(b); return b; });
+          window.verdeel = rijen => { const oud = maak(rijen); audit(oud); const nieuw = redistribute(oud);
+            return {oud: oud.map(b => b.display), nieuw: nieuw.map(b => b.display), snelOud: oud.filter(tooFast).length, snelNieuw: nieuw.filter(tooFast).length,
+              netjes: nieuw.every((b, i) => !nieuw[i + 1] || nieuw[i + 1].start >= b.end), hand: nieuw.some(isTouched), tijden: nieuw.map(b => [b.start, b.end])}; }; true""")
+        SLOW, FAST = ["1", 0, 0.6, "Toen we daar gisteren aankwamen,"], ["1", 3.0, 0.2, "bleek de hele ploeg alweer vertrokken naar huis."]
+        got = page.evaluate("r => verdeel(r)", [SLOW, FAST])
+        check("herverdelen: een snelle naast een rustige: niets meer te snel, dezelfde woorden op volgorde, geen overlap",
+              got["snelOud"] == 1 and got["snelNieuw"] == 0 and " ".join(got["nieuw"]) == " ".join(got["oud"]) and got["netjes"] and not got["hand"], got)
+        got = page.evaluate("r => verdeel(r)", [SLOW, ["1", 5.0, *FAST[2:]]])
+        check("herverdelen: nooit over een lange pauze heen", got["nieuw"][0] == SLOW[3] and got["tijden"][1][0] == 5.0, got)
+        got = page.evaluate("r => verdeel(r)", [SLOW, ["2", *FAST[1:]]])
+        check("herverdelen: nooit over een andere spreker heen", got["nieuw"][0] == SLOW[3], got)
+        got = page.evaluate("r => verdeel(r)", [[*SLOW, True], FAST])
+        check("herverdelen: met de hand aangepast blijft staan", got["nieuw"][0] == SLOW[3], got)
+        got = page.evaluate("r => verdeel(r)", [["1", 0, 0.5, "Dit gaat rustig genoeg."], ["1", 2.0, 0.5, "En dit ook, vind ik."]])
+        check("herverdelen: zonder te snelle ondertitels verandert er niets", got["nieuw"] == got["oud"], got)
+        got = page.evaluate("""() => { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, res = {fout: [], voor: 0, na: 0, n: 0};
+          const taal = "dus toen we daar aankwamen bleek dat de hele ploeg al vertrokken was naar een ander heel groot stadion".split(" ");
+          const t0 = performance.now();
+          for (let ronde = 0; ronde < 60; ronde++) {
+            const oud = []; let at = 0;
+            for (let k = 0; k < 25; k++) {
+              const words = [], count = 2 + Math.floor(rnd() * 11), per = 0.15 + rnd() * 0.3;
+              for (let w = 0; w < count; w++) { const einde = w === count - 1 ? (rnd() < 0.6 ? "." : ",") : ""; words.push({text: taal[Math.floor(rnd() * taal.length)] + einde, start: at, end: at + per, score: 1}); at += per; }
+              const b = {start: words[0].start, end: at, speaker: rnd() < 0.8 ? "1" : "2", text: "", language: "", words}; b.display = words.map(w => w.text).join(" "); b.o = sig(b); oud.push(b);
+              at += rnd() < 0.3 ? 0.6 + rnd() * 3 : 0.1;
+            }
+            audit(oud); const nieuw = redistribute(oud), alle = l => l.map(b => b.display).join(" ");
+            res.n += oud.length; res.voor += oud.filter(tooFast).length; res.na += nieuw.filter(tooFast).length;
+            if (alle(oud) !== alle(nieuw)) res.fout.push("woorden");
+            if (nieuw.some((b, i) => nieuw[i + 1] && nieuw[i + 1].start < b.end - 0.001)) res.fout.push("overlap");
+            if (nieuw.some(b => b.words.some((w, i) => i && w.start - b.words[i - 1].end > pauseLimit() + 0.001))) res.fout.push("pauze");
+            if (troubles(nieuw) > troubles(oud)) res.fout.push("slechter");
+          }
+          res.ms = Math.round(performance.now() - t0); return res; }""")
+        check("herverdelen: 60 willekeurige gesprekken: geen woord kwijt, geen overlap, nooit over een pauze, nooit slechter",
+              not got["fout"] and got["na"] < got["voor"], got)
+        same = page.evaluate("""r => { const oud = JSON.stringify(blocks), voor = history.length; blocks = maak(r); audit(blocks); const begin = JSON.stringify(blocks.map(b => b.display));
+          const res = rearrange(), stappen = history.length - voor, anders = JSON.stringify(blocks.map(b => b.display)) !== begin; undo();
+          const terug = JSON.stringify(blocks.map(b => b.display)) === begin; blocks = JSON.parse(oud); updated(false); return {res, stappen, anders, terug}; }""", [SLOW, FAST])
+        check("herverdelen en eerder beginnen: samen één stap terug met ⌘Z, geteld als opgelost",
+              same["res"]["divided"] == 1 and same["stappen"] == 1 and same["anders"] and same["terug"], same)
 
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
         page.goto(f"{BASE}/settings-window?tab=transcription")
