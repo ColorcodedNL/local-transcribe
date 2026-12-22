@@ -32,6 +32,7 @@ Found something we missed? Open an issue, or for anything sensitive use a privat
 | pyannote/speaker-diarization-community-1 | bundled | `Resources/models/`, loaded locally | |
 | mlx-community/whisper-large-v3-mlx | `49e6aa286ad60c14352c404340ded53710378a11` | downloaded from Hugging Face on first use, at this revision (`MODEL_REVISIONS` in `app/whisper_mlx.py`) | pinned from 0.4.1 |
 | mlx-community/Qwen3.5-4B-MLX-4bit | `32f3e8ecf65426fc3306969496342d504bfa13f3` | downloaded from Hugging Face only when someone turns on translating with the recommended model, at this revision (`REVISION` in `app/translate_mlx.py`) | Qwen 3.5 4B by Alibaba Cloud, Apache 2.0. Translations and shorter subtitles in Refine; never loaded together with Whisper |
+| mlx-community/Qwen3.5-9B-MLX-4bit | `938d8919941c6e7efd3c7150eff7fe9d12afa631` | downloaded from Hugging Face only when someone chooses this larger model, at this revision (`LOCAL` in `app/translate_mlx.py`) | Qwen 3.5 9B by Alibaba Cloud, Apache 2.0. Same use as 4B; never loaded together with 4B or Whisper |
 
 ## Python packages (117)
 
@@ -204,6 +205,7 @@ Vulnerabilities in distributed training, CUDA, server use of torch, lightning or
 | 2026-12-17 | PyPI advisories, all 147 packages in `uv.lock`; OpenSSL, CPython, Expat, FFmpeg, dav1d and Sparkle | All | Not affected | No known vulnerabilities in the shipped versions; all native components are the newest fixed releases. Patch and minor updates taken in 0.13 anyway (numpy 2.5.5, mlx 0.32.5, cryptography 51.0.1, certifi, urllib3, huggingface-hub 2.8.0 and others); torch, pyannote and pyobjc wait for a release that measures them |
 | 2026-12-19 | PyPI advisories for the packages that come with mlx-lm (mlx-lm 0.32.2, transformers 5.27.1, tokenizers 0.23.3, sentencepiece 0.2.3, pydantic 2.14.4, pydantic-core 2.50.5, kernels 0.19.3, typer 0.29.5 and their small helpers) | Python packages | Not affected | No known vulnerabilities |
 | 2026-12-19 | Supply chain | Qwen 3.5 4B model | Pinned | Revision `32f3e8e` (`REVISION` in `app/translate_mlx.py`), license checked on the model page (Apache 2.0, unchanged) |
+| 2026-12-22 | Supply chain | Qwen 3.5 9B model | Pinned | Revision `938d891` (`LOCAL` in `app/translate_mlx.py`), LICENSE file of Qwen/Qwen3.5-9B checked (Apache 2.0, unchanged) |
 | 2026-10-23 | Supply chain | Whisper model | Fixed in 0.4.1 | Pinned to revision `49e6aa2` (`MODEL_REVISIONS` in `app/whisper_mlx.py`). Every release checks for a newer revision and ships it after testing |
 
 ## Updating this file

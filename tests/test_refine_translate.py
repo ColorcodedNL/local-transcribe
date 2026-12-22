@@ -74,7 +74,7 @@ asked_save = []
 class FakeModel:
     revision = ""
 
-    def ask(self, prompt, max_tokens=200):
+    def ask(self, prompt, max_tokens=200, temperature=0.3):
         asked.append(prompt)
         if prompt.startswith("You are a professional subtitler"):   # inkorten: de eerste helft van de zin
             words = prompt.rsplit("\n\n", 1)[1].split()
@@ -109,6 +109,16 @@ with sync_playwright() as p:
               and "Qwen 3.5 4B (aanbevolen)" in page.locator("#trBox").inner_text())
         check("+ Vertaling: bij de modelkeuze staat dat AI-modellen fouten maken, zonder garantie",
               "geen garantie" in page.locator("#trCare").inner_text())
+        page.evaluate("D.translate.larger.tight = false; D.translate.larger.mac_gb = 16")
+        page.check('input[name="trWith"][value="qwen9"]')
+        check("+ Vertaling: Qwen 9B te kiezen, met genoeg geheugen geen waarschuwing",
+              ev("trWith()") == "qwen9" and not page.locator("#trTight").is_visible() and not page.locator("#trTest").is_visible())
+        page.evaluate("D.translate.larger.tight = true; $('trTight').textContent = T.trTight(16, 24); trUi()")
+        check("+ Vertaling: te weinig geheugen voor 9B, dan een waarschuwing", "16 GB geheugen" in page.locator("#trTight").inner_text())
+        if os.environ.get("SHOT"):
+            page.screenshot(path=os.environ["SHOT"])
+        page.check('input[name="trWith"][value="qwen"]')
+        check("+ Vertaling: bij 4B geen waarschuwing", not page.locator("#trTight").is_visible())
         check("+ Vertaling: tweetalig, dus eerst de taal van het transcript (de Engelse stukken erin vertalen)",
               page.locator("#trLang").input_value() == "nl")
         check("+ Vertaling: Qwen staat standaard gekozen, Test alleen bij een eigen model",
@@ -413,6 +423,19 @@ with sync_playwright() as p:
         page.wait_for_selector("#trWithSel", timeout=8000)
         check("Instellingen: vertalen aan, model eigen server met de velden",
               page.locator("#trWithSel").input_value() == "server" and page.locator("#f-refine-translate_server_model").input_value() == "proefmodel")
+        page.evaluate("data.extra.translate.larger.tight = true; data.extra.translate.larger.mac_gb = 16")
+        page.select_option("#trWithSel", "qwen9")
+        check("Instellingen: 9B met te weinig geheugen vraagt eerst, er is nog niets gekozen",
+              page.locator("#trTightUse").is_visible() and "16 GB geheugen" in page.locator("[data-panel=transcription]").inner_text() and translator.choice() == "server")
+        page.click("#trTightNo")
+        check("Instellingen: annuleren houdt het oude model", page.locator("#trWithSel").input_value() == "server" and not page.locator("#trTightUse").is_visible())
+        serve.start_download, _start = (lambda: None), serve.start_download
+        page.evaluate("data.extra.translate.larger.tight = true")
+        page.select_option("#trWithSel", "qwen9")
+        page.click("#trTightUse")
+        page.wait_for_function("!document.getElementById('trTightUse') && document.getElementById('trWithSel').value === 'qwen9' && data.extra.translate.with === 'qwen9'", timeout=8000)
+        check("Instellingen: toch gebruiken kiest 9B", translator.choice() == "qwen9")
+        serve.start_download = _start
         page.click("#trOff")
         page.wait_for_function("!document.getElementById('trWithSel')", timeout=8000)
         check("Instellingen: uitgezet", not translator.enabled() and "Uit." in page.locator("[data-panel=transcription]").inner_text())

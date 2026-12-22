@@ -11,7 +11,7 @@ IMPLEMENTATIONS = {"darwin": "platform_mac"}
 _current = importlib.import_module(IMPLEMENTATIONS.get(sys.platform, "platform_mac"))
 
 NAMES = ["NAME", "support_dir", "logs_dir", "process_footprint",
-         "PRESSURE_NORMAL", "on_mains_power", "memory", "CpuTicks", "gpu_percent",
+         "PRESSURE_NORMAL", "on_mains_power", "memory", "total_memory", "CpuTicks", "gpu_percent",
          "ask_folder", "find_moved_mount", "mount_reachable", "volume_place",
          "keep_awake_command", "open_url", "reveal", "trash", "NO_TRASH", "login_item_on", "set_login_item", "computer_name",
          "installed_app_icon"]
@@ -20,7 +20,7 @@ NAME = _current.NAME
 support_dir, logs_dir = _current.support_dir, _current.logs_dir
 process_footprint = _current.process_footprint
 PRESSURE_NORMAL, on_mains_power, memory = _current.PRESSURE_NORMAL, _current.on_mains_power, _current.memory
-CpuTicks, gpu_percent = _current.CpuTicks, _current.gpu_percent
+total_memory, CpuTicks, gpu_percent = _current.total_memory, _current.CpuTicks, _current.gpu_percent
 ask_folder, find_moved_mount, mount_reachable = _current.ask_folder, _current.find_moved_mount, _current.mount_reachable
 volume_place = _current.volume_place
 keep_awake_command, open_url, reveal = _current.keep_awake_command, _current.open_url, _current.reveal

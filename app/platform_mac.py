@@ -77,6 +77,14 @@ def memory():
     return available, int(level) if level.isdigit() else None
 
 
+def total_memory():
+    """Het geheugen van deze Mac in bytes; None waar het niet te lezen is."""
+    try:
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (OSError, ValueError):
+        return None
+
+
 class CpuTicks:
     """Tellers van de kernel (user, system, idle, nice) via host_statistics: het verschil tussen twee
     metingen geeft het gebruik in die periode, over alle kernen samen."""

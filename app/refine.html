@@ -353,6 +353,8 @@ body.two #right { width: clamp(380px, 58%, 760px); }
       <div class="sect" id="trModelHead"></div>
       <p id="trSetupIntro"></p>
       <label class="opt"><input type="radio" name="trWith" value="qwen"><span><span id="trQwen"></span><small id="trQwenInfo"></small></span></label>
+      <label class="opt"><input type="radio" name="trWith" value="qwen9"><span><span id="trQwen9"></span><small id="trQwen9Info"></small></span></label>
+      <div class="warnline sub" id="trTight" hidden></div>
       <label class="opt"><input type="radio" name="trWith" value="own"><span><span id="trOwn"></span><small id="trOwnInfo"></small></span></label>
       <div class="sub" id="trOwnBox">
         <label class="opt" style="margin:0"><input type="radio" name="trOwnKind" value="server"><span id="trServer"></span></label>
@@ -527,6 +529,8 @@ const TEXT = {
     trLangHead: "Taal", trModelHead: "Vertalen aanzetten",
     trSetupIntro: "Vertalen doet een taalmodel. Het aanbevolen model draait op deze Mac en wordt één keer gedownload; daarna gaat er niets over internet.",
     trQwen: "Qwen 3.5 4B (aanbevolen)", trQwenInfo: (maker, gb, lic) => `Van ${maker} · ${String(gb).replace(".", ",")} GB download · licentie ${lic} · draait op deze Mac`,
+    trQwen9: "Qwen 3.5 9B (betere vertalingen)", trQwen9Info: (gb, lic, mem) => `${String(gb).replace(".", ",")} GB download · bijna twee keer zo langzaam · licentie ${lic} · aangeraden vanaf ${mem} GB geheugen`,
+    trTight: (mac, mem) => `Deze Mac heeft ${mac} GB geheugen, minder dan de aangeraden ${mem} GB. Vertalen kan traag worden of mislukken, zeker met andere programma's open. Kies bij twijfel 4B.`,
     trOwn: "Eigen model", trOwnInfo: "Een model dat je al gebruikt.", trServer: "Lokale server (LM Studio, Ollama)", trUrlL: "Adres", trSmL: "Model",
     trClaude: "Claude (Anthropic API)", trCmL: "Model", trKeyL: "API-sleutel", trKeyKept: "staat in de sleutelhanger",
     trLeaves: "Met Claude gaat de tekst naar Anthropic: hij verlaat deze Mac.",
@@ -638,6 +642,8 @@ const TEXT = {
     trLangHead: "Language", trModelHead: "Turn on translating",
     trSetupIntro: "A language model does the translating. The recommended model runs on this Mac and is downloaded once; after that nothing goes over the internet.",
     trQwen: "Qwen 3.5 4B (recommended)", trQwenInfo: (maker, gb, lic) => `By ${maker} · ${gb} GB download · ${lic} license · runs on this Mac`,
+    trQwen9: "Qwen 3.5 9B (better translations)", trQwen9Info: (gb, lic, mem) => `${gb} GB download · almost twice as slow · ${lic} license · recommended from ${mem} GB of memory`,
+    trTight: (mac, mem) => `This Mac has ${mac} GB of memory, less than the recommended ${mem} GB. Translating can become slow or fail, especially with other apps open. When in doubt, choose 4B.`,
     trOwn: "Bring your own model", trOwnInfo: "A model you already use.", trServer: "Local server (LM Studio, Ollama)", trUrlL: "Address", trSmL: "Model",
     trClaude: "Claude (Anthropic API)", trCmL: "Model", trKeyL: "API key", trKeyKept: "kept in the keychain",
     trLeaves: "With Claude the text goes to Anthropic: it leaves this Mac.",
@@ -2687,7 +2693,8 @@ function shownLane() {
 
 // + Vertaling: taal kiezen, en de eerste keer het model (Qwen of een eigen model)
 const COMMON = ["nl", "en", "de", "fr", "es", "it", "pt", "da", "sv", "nb", "fi", "pl", "tr", "ar", "uk", "zh", "ja"];
-const trWith = () => picked_("trWith") === "own" ? (picked_("trOwnKind") || "server") : "qwen";
+const trWith = () => picked_("trWith") === "own" ? (picked_("trOwnKind") || "server") : picked_("trWith") || "qwen";
+const onMac = w => w === "qwen" || w === "qwen9";   // draait in de app zelf (translate_mlx.LOCAL)
 let trFor = "";   // "sug": het venster zet alleen het model aan, voor de AI-suggesties
 function openTranslate(forSug = false) {
   if (busy || job || sugRun) return;
@@ -2705,14 +2712,16 @@ function openTranslate(forSug = false) {
   for (const r of document.getElementsByName("trDir")) r.checked = r.value === "both";
   trDirPair = both ? [found[0], found[1]] : null;
   $("trLang").innerHTML = codes.map(c => `<option value="${c}"${c === wanted ? " selected" : ""}>${esc(T.languageName(c))} (${c.toUpperCase()})</option>`).join("");
-  $("trTitle").textContent = T.trTitle; $("trIntro").textContent = T.trIntro + (st.enabled ? " " + T.trUses(st.with === "qwen" ? st.recommended.title : st.model) : "");
+  $("trTitle").textContent = T.trTitle; $("trIntro").textContent = T.trIntro + (st.enabled ? " " + T.trUses(st.with === "qwen" ? st.recommended.title : st.with === "qwen9" ? st.larger.title : st.model) : "");
   $("trLangHead").textContent = T.trLangHead; $("trModelHead").textContent = T.trModelHead; $("trSetupIntro").textContent = T.trSetupIntro;
   $("trQwen").textContent = T.trQwen; $("trQwenInfo").textContent = T.trQwenInfo(st.recommended.maker, st.recommended.size_gb, st.recommended.license);
+  $("trQwen9").textContent = T.trQwen9; $("trQwen9Info").textContent = T.trQwen9Info(st.larger.size_gb, st.larger.license, st.larger.memory_gb);
+  $("trTight").textContent = T.trTight(st.larger.mac_gb, st.larger.memory_gb);
   $("trOwn").textContent = T.trOwn; $("trOwnInfo").textContent = T.trOwnInfo; $("trServer").textContent = T.trServer;
   $("trUrlL").textContent = T.trUrlL; $("trSmL").textContent = T.trSmL; $("trClaude").textContent = T.trClaude; $("trCmL").textContent = T.trCmL;
   $("trKeyL").textContent = T.trKeyL; $("trKey").placeholder = st.has_key ? T.trKeyKept : ""; $("trLeaves").textContent = T.trLeaves;
   $("trUrl").value = st.server || ""; $("trSm").value = st.server_model || ""; $("trCm").value = st.claude_model || ""; $("trKey").value = "";
-  for (const r of document.getElementsByName("trWith")) r.checked = r.value === (st.with === "qwen" ? "qwen" : "own");
+  for (const r of document.getElementsByName("trWith")) r.checked = r.value === (onMac(st.with) ? st.with : "own");
   for (const r of document.getElementsByName("trOwnKind")) r.checked = r.value === (st.with === "claude" ? "claude" : "server");
   $("trTest").textContent = T.trTest; $("trCancel").textContent = T.trCancel; $("trTyped").textContent = T.trTyped;
   $("trMsg").textContent = ""; $("trSetup").hidden = st.enabled;
@@ -2728,7 +2737,8 @@ function trUi() {
   $("trLangLine").hidden = !!trFor || (!!trDirPair && picked_("trDir") === "both");
   $("trOwnBox").hidden = picked_("trWith") !== "own";
   $("trServerBox").hidden = w !== "server"; $("trClaudeBox").hidden = w !== "claude";
-  $("trTest").hidden = !setup || w === "qwen";
+  $("trTest").hidden = !setup || onMac(w);
+  $("trTight").hidden = w !== "qwen9" || !D.translate.larger.tight;
   $("trGo").textContent = trFor ? T.sugGoSetup : setup ? T.trGoSetup : T.trGo; $("trGo").disabled = false; $("trTest").disabled = false;
 }
 function closeTr() { $("trBack").hidden = true; }

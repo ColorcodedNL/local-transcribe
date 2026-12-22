@@ -2,6 +2,7 @@
 
 Welk model (Instellingen › Refine, refine.translate_with):
   qwen    het aanbevolen model op deze Mac, Qwen 3.5 4B via MLX (translate_mlx.py); de tekst blijft op de Mac
+  qwen9   het grotere Qwen 3.5 9B, ook op deze Mac: beter Nederlands, twee keer zo groot en bijna zo veel langzamer
   server  een eigen model op een lokale server met een OpenAI-achtige API (LM Studio, Ollama): adres en modelnaam
   claude  een eigen model in de cloud (Claude van Anthropic), met een API-sleutel in de sleutelhanger; de tekst
           verlaat dan de Mac, en het venster zegt dat
@@ -12,7 +13,10 @@ Wat uit de proeven van december 2026 kwam (vertalen/voorstel.md in de projectbes
 - vertalen met de zinnen eromheen als achtergrond geeft betere woorden (vaten, zetmeel), maar soms geeft het model
   de achtergrond terug in plaats van alleen de vertaling: dan zonder achtergrond opnieuw (echoed);
 - inkorten zonder achtergrond (met leende het model inhoud uit de buurzinnen), doel 80 tot 100 procent van het
-  maximum, één tweede poging, en alleen als voorstel: zelfde taal, past, geen nieuwe woorden.
+  maximum, één tweede poging, en alleen als voorstel: zelfde taal, past, geen nieuwe woorden;
+- een opdracht met regels (stopwoorden, geen ja of nee erbij, uitdrukkingen naar betekenis, "je") en temperatuur 0
+  schelen missers zoals "Well" -> "Nee". Controles op spelling (macOS) en ontkenning met een tweede poging zijn
+  gemeten en vervallen: vooral loos alarm, en opnieuw vertalen zonder achtergrond was soms slechter.
 """
 import re
 
@@ -31,9 +35,9 @@ for _setting in (
        "Proposals for translations and shorter subtitles in Refine, made by a language model. Turning it on asks "
        "which model first."), advanced=True),
     S("refine.translate_with", "choice", "qwen", ("Model", "Model"),
-      ("Qwen 3.5 4B op deze Mac (aanbevolen), een eigen model op een lokale server, of Claude in de cloud.",
-       "Qwen 3.5 4B on this Mac (recommended), your own model on a local server, or Claude in the cloud."),
-      choices=("qwen", "server", "claude"), advanced=True),
+      ("Qwen 3.5 4B (aanbevolen) of 9B op deze Mac, een eigen model op een lokale server, of Claude in de cloud.",
+       "Qwen 3.5 4B (recommended) or 9B on this Mac, your own model on a local server, or Claude in the cloud."),
+      choices=("qwen", "qwen9", "server", "claude"), advanced=True),
     S("refine.translate_server", "text", "http://localhost:1234", ("Adres van de server", "Server address"),
       ("LM Studio: http://localhost:1234, Ollama: http://localhost:11434.", "LM Studio: http://localhost:1234, Ollama: http://localhost:11434."),
       pattern=r"(https?://[^\s]+)?", max_length=300, advanced=True),
@@ -86,11 +90,11 @@ class ServerAsker:
     def __init__(self, url, model):
         self.url, self.name = url.rstrip("/"), model
 
-    def ask(self, prompt, max_tokens=300):
+    def ask(self, prompt, max_tokens=300, temperature=0.3):
         try:
             reply = requests.post(f"{self.url}/v1/chat/completions", timeout=TIMEOUT, json={
                 "model": self.name, "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.3, "max_tokens": max_tokens, "stream": False})
+                "temperature": temperature, "max_tokens": max_tokens, "stream": False})
             reply.raise_for_status()
             return reply.json()["choices"][0]["message"]["content"] or ""
         except (requests.RequestException, KeyError, IndexError, ValueError) as error:
@@ -108,11 +112,11 @@ class ClaudeAsker:
     def __init__(self, key, model):
         self.key, self.name = key, model
 
-    def ask(self, prompt, max_tokens=300):
+    def ask(self, prompt, max_tokens=300, temperature=0.3):
         try:
             reply = requests.post(CLAUDE_URL, timeout=TIMEOUT, headers={
                 "x-api-key": self.key, "anthropic-version": "2023-06-01", "content-type": "application/json"}, json={
-                "model": self.name, "max_tokens": max_tokens, "temperature": 0.3,
+                "model": self.name, "max_tokens": max_tokens, "temperature": temperature,
                 "messages": [{"role": "user", "content": prompt}]})
             if reply.status_code == 401:
                 raise TranslateError(base.L("Claude weigert de API-sleutel.", "Claude refuses the API key."))
@@ -152,7 +156,7 @@ def asker():
             raise TranslateError(base.L("Er is geen API-sleutel voor Claude.", "There is no API key for Claude."))
         return ClaudeAsker(key, settings.get("refine.translate_claude_model"))
     import translate_mlx
-    return translate_mlx.Asker()
+    return translate_mlx.Asker(which)
 
 
 def model_title():
@@ -163,21 +167,25 @@ def model_title():
     if which == "claude":
         return settings.get("refine.translate_claude_model")
     import translate_mlx
-    return translate_mlx.MODEL
+    return translate_mlx.LOCAL[which]["model"]
 
 
 # --- vertalen ---
 
 def translate_prompt(text, target, before="", after="", keep=()):
     goal = language_name(target)
-    rule = (f" Keep these names exactly as written: {', '.join(keep)}." if keep else "")
+    rules = (f"Translate the text into natural, correctly spelled spoken {goal}, for subtitles. Keep the exact meaning: "
+             f"never turn a statement into its opposite and never add yes or no. Translate filler words such as "
+             f"\"well\" or \"nou\" with a natural filler, or leave them out. Translate idioms and exclamations by what they "
+             f"mean, not word for word. Use correct articles and grammar"
+             + (", and address people informally (in Dutch: je, not u)" if target == "nl" else "")
+             + ". Keep numbers, names and product words as they are."
+             + (f" Keep these names exactly as written: {', '.join(keep)}." if keep else "")
+             + " Output only the translation.")
     background = " ".join(part for part in (before, after) if part)
     if background:
-        return (f"Translate the following text into {goal} using the background information. Only output the "
-                f"translated result, without additional explanation.{rule}\n\n[Background]\n{background}\n\n"
-                f"[Text to translate]\n{text}")
-    return (f"Translate the following text into {goal}. Only output the translated result, without additional "
-            f"explanation.{rule}\n\n{text}")
+        return f"{rules}\n\n[Background]\n{background}\n\n[Text to translate]\n{text}"
+    return f"{rules}\n\n{text}"
 
 
 def clean(output):
@@ -213,9 +221,9 @@ def translate_one(ask, text, target, before="", after="", wanted=()):
     """Eén blok vertalen. Geeft (vertaling, notities): notities zijn labels voor Refine ("names", "same")."""
     import names
     keep = [name for name in wanted if names.present(text, name)]
-    result = clean(ask(translate_prompt(text, target, before, after, keep)))
+    result = clean(ask(translate_prompt(text, target, before, after, keep), temperature=0))
     if echoed(result, text, before, after):
-        result = clean(ask(translate_prompt(text, target, keep=keep)))
+        result = clean(ask(translate_prompt(text, target, keep=keep), temperature=0))
     notes = []
     if missing_names(text, result, keep):
         notes.append("names")

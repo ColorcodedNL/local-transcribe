@@ -148,7 +148,9 @@ const TEXT = {
     shortcuts: "Sneltoetsen",
     trTitle: "Vertalen en inkorten", trSub: "Voorstellen voor vertalingen (Refine › + Vertaling) en kortere ondertitels, gemaakt door een taalmodel.",
     trState: "Vertalen en inkorten", trOn: "Aan", trOff: "Uit. Aanzetten gaat in Refine bij + Vertaling of AI-suggesties: daar kies je ook het model.", trTurnOff: "Zet uit",
-    trModel: "Model", trWith: {qwen: "Qwen 3.5 4B op deze Mac (aanbevolen)", server: "Eigen model: lokale server", claude: "Eigen model: Claude (Anthropic API)"},
+    trModel: "Model", trWith: {qwen: "Qwen 3.5 4B op deze Mac (aanbevolen)", qwen9: "Qwen 3.5 9B op deze Mac (betere vertalingen)", server: "Eigen model: lokale server", claude: "Eigen model: Claude (Anthropic API)"},
+    trTight: (mac, mem) => `Deze Mac heeft ${mac} GB geheugen, minder dan de aangeraden ${mem} GB voor Qwen 3.5 9B. Vertalen kan traag worden of mislukken, zeker met andere programma's open.`,
+    trTightUse: "Toch gebruiken", trTightNo: "Annuleer",
     trQwenState: (d, gb) => d ? "Gedownload, draait op deze Mac." : `Nog niet gedownload (${num(gb)} GB). Kies het model opnieuw om te downloaden.`,
     trDownloading: f => `Downloaden… ${Math.round(f * 100)}%`, trKey: "API-sleutel", trKeyKept: "Staat in de sleutelhanger.", trKeyNone: "Nog geen sleutel.",
     trKeySave: "Bewaar sleutel", trLeaves: "Met Claude gaat de tekst naar Anthropic: hij verlaat deze Mac.",
@@ -272,7 +274,9 @@ const TEXT = {
     shortcuts: "Shortcuts",
     trTitle: "Translate and shorten", trSub: "Proposals for translations (Refine › + Translation) and shorter subtitles, made by a language model.",
     trState: "Translate and shorten", trOn: "On", trOff: "Off. Turn it on in Refine under + Translation or AI suggestions: that is also where you choose the model.", trTurnOff: "Turn off",
-    trModel: "Model", trWith: {qwen: "Qwen 3.5 4B on this Mac (recommended)", server: "Your own model: local server", claude: "Your own model: Claude (Anthropic API)"},
+    trModel: "Model", trWith: {qwen: "Qwen 3.5 4B on this Mac (recommended)", qwen9: "Qwen 3.5 9B on this Mac (better translations)", server: "Your own model: local server", claude: "Your own model: Claude (Anthropic API)"},
+    trTight: (mac, mem) => `This Mac has ${mac} GB of memory, less than the recommended ${mem} GB for Qwen 3.5 9B. Translating can become slow or fail, especially with other apps open.`,
+    trTightUse: "Use anyway", trTightNo: "Cancel",
     trQwenState: (d, gb) => d ? "Downloaded, runs on this Mac." : `Not downloaded yet (${num(gb)} GB). Choose the model again to download it.`,
     trDownloading: f => `Downloading… ${Math.round(f * 100)}%`, trKey: "API key", trKeyKept: "Kept in the keychain.", trKeyNone: "No key yet.",
     trKeySave: "Save key", trLeaves: "With Claude the text goes to Anthropic: it leaves this Mac.",
@@ -491,10 +495,14 @@ function drawTranslate() {
   const st = data.extra.translate; if (!st) return "";
   if (!st.enabled) return group(T.trTitle, [row(esc(T.trState), esc(T.trOff), `<span class="state">${esc(T.short.uit)}</span>`)], T.trSub);
   const job = st.job || {}, downloading = job.kind === "download" && ["loading", "download"].includes(job.state);
-  const opts = ["qwen", "server", "claude"].map(k => `<option value="${k}" ${k === st.with ? "selected" : ""}>${esc(T.trWith[k])}</option>`).join("");
-  const help = st.with === "qwen" ? (downloading ? T.trDownloading(job.fraction || 0) : T.trQwenState(st.downloaded, st.recommended.size_gb)) : st.with === "claude" ? T.trLeaves : "";
+  const chosen = ui.trAsk ? "qwen9" : st.with, local = st.with === "qwen9" ? st.larger : st.with === "qwen" ? st.recommended : null;
+  const opts = ["qwen", "qwen9", "server", "claude"].map(k => `<option value="${k}" ${k === chosen ? "selected" : ""}>${esc(T.trWith[k])}</option>`).join("");
+  const help = ui.trAsk ? "" : local ? (downloading ? T.trDownloading(job.fraction || 0) : T.trQwenState(st.downloaded, local.size_gb)) : st.with === "claude" ? T.trLeaves : "";
+  // Te weinig geheugen voor 9B: eerst vragen, want kiezen begint meteen met downloaden.
+  const tight = (ui.trAsk || (st.with === "qwen9" && st.larger.tight)) ? `<div class="err">${esc(T.trTight(st.larger.mac_gb, st.larger.memory_gb))}</div>`
+    + (ui.trAsk ? `<div><button class="btn" id="trTightUse">${esc(T.trTightUse)}</button> <button class="btn" id="trTightNo">${esc(T.trTightNo)}</button></div>` : "") : "";
   const rows = [row(esc(T.trState), "", `<span class="state">${esc(T.trOn)}</span><button class="btn" id="trOff">${esc(T.trTurnOff)}</button>`),
-    row(esc(T.trModel), esc(help) + (ui.trError ? `<div class="err">${esc(ui.trError)}</div>` : ""), `<select id="trWithSel" aria-label="${esc(T.trModel)}">${opts}</select>`)];
+    row(esc(T.trModel), esc(help) + tight + (ui.trError ? `<div class="err">${esc(ui.trError)}</div>` : ""), `<select id="trWithSel" aria-label="${esc(T.trModel)}">${opts}</select>`)];
   const text = (key, label, value) => row(esc(label), "", `<input type="text" id="f-${key.replace(/\./g, "-")}" data-key="${key}" value="${esc(value)}" aria-label="${esc(label)}">`, key);
   if (st.with === "server") rows.push(text("refine.translate_server", T.trServerAddr, st.server), text("refine.translate_server_model", T.trServerModel, st.server_model));
   if (st.with === "claude") rows.push(text("refine.translate_claude_model", T.trClaudeModel, st.claude_model),
@@ -976,7 +984,12 @@ document.addEventListener("change", e => {
     fetch("/files/folder?for=subtitles", {method: "POST", headers: HDR}).then(() => load(current));
     return;
   }
-  if (el.id === "trWithSel") { translateSetup({with: el.value}); return; }
+  if (el.id === "trWithSel") {
+    const st = data.extra.translate;
+    ui.trAsk = el.value === "qwen9" && st.with !== "qwen9" && st.larger.tight;
+    if (ui.trAsk) draw(); else translateSetup({with: el.value});
+    return;
+  }
   if (el.dataset && el.dataset.key) save(el.dataset.key, valueOf(el));
 });
 document.addEventListener("keydown", e => {
@@ -1004,7 +1017,9 @@ document.addEventListener("click", async e => {
   const id = e.target.closest("button") && e.target.closest("button").id;
   if (ui.clearArmed && id !== "clearOriginals") { ui.clearArmed = false; draw(); }   // Leegmaken vraagt twee klikken achter elkaar
   if (id === "adjust") { ui.adjust = true; draw(); }
-  else if (id === "trOff") { await post("/translate/off"); ui.trError = ""; load(current); }
+  else if (id === "trTightUse") { ui.trAsk = false; translateSetup({with: "qwen9"}); }
+  else if (id === "trTightNo") { ui.trAsk = false; draw(); }
+  else if (id === "trOff") { ui.trAsk = false; await post("/translate/off"); ui.trError = ""; load(current); }
   else if (id === "trKeySave") { const key = $("trKeyIn").value.trim(); if (key) translateSetup({with: "claude", key}); }
   else if (id === "backRecommended") { ui.adjust = false; await post("/settings/reset", {keys: AUTO}); AUTO.forEach(k => delete errors[k]); load(current); }
   else if (id === "advanced") { ui.advanced = !ui.advanced; draw(); }

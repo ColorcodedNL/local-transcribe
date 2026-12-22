@@ -35,8 +35,8 @@ serve.system.ask_folder = lambda prompt, start=None: asked_folder.append(prompt)
 serve.system.reveal = lambda path: None
 serve.choose_files_hook = lambda: []
 import translate_mlx  # noqa: E402
-translate_mlx.ensure_model = lambda progress=None: ""     # nooit echt een model downloaden
-translate_mlx.downloaded = lambda: True
+translate_mlx.ensure_model = lambda progress=None, which="qwen": ""     # nooit echt een model downloaden
+translate_mlx.downloaded = lambda which="qwen": True
 
 transcribe.L = lambda nl, en: nl
 tmp = Path(tempfile.mkdtemp())

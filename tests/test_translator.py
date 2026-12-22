@@ -39,7 +39,7 @@ def check(name, cond, detail=""):
 # --- de instellingen ---
 check("staat standaard uit, met Qwen als standaardkeuze", settings.get("refine.translate") is False
       and settings.get("refine.translate_with") == "qwen")
-check("drie keuzes: Qwen, een eigen server, Claude", settings.SCHEMA["refine.translate_with"].choices == ("qwen", "server", "claude"))
+check("vier keuzes: Qwen 4B en 9B, een eigen server, Claude", settings.SCHEMA["refine.translate_with"].choices == ("qwen", "qwen9", "server", "claude"))
 check("alleen Claude laat de tekst de Mac verlaten", not translator.leaves_mac())
 settings.put("refine.translate_with", "claude")
 check("Claude: de tekst verlaat de Mac", translator.leaves_mac())
@@ -54,11 +54,39 @@ check("alleen translate_mlx.py en whisper_mlx.py importeren mlx",
            and re.search(r"^\s*(import mlx|from mlx)", f.read_text(), re.M)])
 check("asker kiest Qwen standaard", isinstance(translator.asker(), translate_mlx.Asker))
 
+settings.put("refine.translate_with", "qwen9")
+check("Qwen 9B: eigen model en vaste revisie, ook in het bestand", translator.asker().name == "mlx-community/Qwen3.5-9B-MLX-4bit" == translator.model_title()
+      and re.fullmatch(r"[0-9a-f]{40}", translator.asker().revision) and translator.asker().revision != translate_mlx.REVISION and not translator.leaves_mac())
+settings.put("refine.translate_with", "qwen")
+_memory = translate_mlx.system.total_memory
+for gb, warn in ((16, True), (24, False), (64, False), (None, False)):
+    translate_mlx.system.total_memory = lambda gb=gb: gb and gb * 2 ** 30
+    check(f"geheugen {gb} GB: {'wel' if warn else 'geen'} waarschuwing bij 9B, nooit bij 4B",
+          translate_mlx.describe("qwen9")["tight"] is warn and not translate_mlx.describe("qwen")["tight"])
+translate_mlx.system.total_memory = _memory
+_mlx, _loads = types.ModuleType("mlx_lm"), []
+_mlx.load = lambda path: (_loads.append((path, dict(translate_mlx._loaded))), ("model " + path, "tok"))[1]
+sys.modules["mlx_lm"] = _mlx
+_ensure, translate_mlx.ensure_model = translate_mlx.ensure_model, lambda progress=None, which="qwen": which
+translate_mlx.Asker("qwen")._load()
+translate_mlx.Asker("qwen")._load()
+got = translate_mlx.Asker("qwen9")._load()
+check("wisselen van model: het vorige gaat eerst uit het geheugen, hetzelfde laadt niet opnieuw",
+      [l[0] for l in _loads] == ["qwen", "qwen9"] and _loads[1][1] == {} and got[0] == "model qwen9", _loads)
+translate_mlx.release()
+translate_mlx.ensure_model = _ensure
+del sys.modules["mlx_lm"]
+
 # --- vragen ---
 prompt = translator.translate_prompt("Hallo Wil", "en", "Eerst dit.", "Dan dat.", ["Wil"])
-check("vertalen: doeltaal voluit, achtergrond en de tekst apart", "into English" in prompt and "[Background]" in prompt
+check("vertalen: doeltaal voluit, achtergrond en de tekst apart", "spoken English" in prompt and "[Background]" in prompt
       and prompt.endswith("[Text to translate]\nHallo Wil"))
 check("vertalen: namen uit de lijst blijven zoals ze zijn", "Keep these names exactly as written: Wil." in prompt)
+check("vertalen: regels voor stopwoorden en ontkenning, je-vorm alleen in het Nederlands", "never add yes or no" in prompt
+      and "je, not u" not in prompt and "je, not u" in translator.translate_prompt("Hello", "nl"))
+_temps = []
+translator.translate_one(lambda p, max_tokens=300, temperature=0.3: _temps.append(temperature) or "Hoi", "Hello", "nl")
+check("vertalen: zonder toeval (temperatuur 0)", _temps == [0])
 check("vertalen: zonder achtergrond geen kopjes", "[Background]" not in translator.translate_prompt("Hallo", "en"))
 check("antwoord schoongemaakt: aanhalingstekens, denken en kopjes eruit",
       translator.clean('<think>x</think> [Translation] "Good morning"\n') == "Good morning")
@@ -80,7 +108,7 @@ spoken = model.Transcript(language="nl", speakers=[model.Speaker("1", "Spreker 1
 asked = []
 
 
-def fake(prompt, max_tokens=300):
+def fake(prompt, max_tokens=300, **_):
     asked.append(prompt)
     text = prompt.rsplit("\n", 1)[-1]
     return {"Goedemorgen": '"Good morning"', "Tot ziens, Wil.": "Goodbye."}.get(text, text)
@@ -105,7 +133,7 @@ spoken2 = model.Transcript(language="en", speakers=spoken.speakers, segments=[
     model.Segment(0, 1000, "1", [W("Open", 0, 300, 0.9), W("up.", 300, 600, 0.9)]),
     model.Segment(1000, 3000, "1", [W(w, 1000, 1100, 0.9) for w in "Now you're gonna nose it and see what the barrel did.".split()])])
 dutch = model.language_version(spoken2, "nl")
-translator.fill(dutch, spoken2, lambda prompt, max_tokens=300: next(echo_answers) if "Open up" in prompt.rsplit("\n", 1)[-1] else "Nu ruik je eraan.")
+translator.fill(dutch, spoken2, lambda prompt, max_tokens=300, **_: next(echo_answers) if "Open up" in prompt.rsplit("\n", 1)[-1] else "Nu ruik je eraan.")
 check("vullen: echo van de achtergrond, dan zonder achtergrond opnieuw", dutch.segments[0].display_text() == "Doe open.")
 
 rules = [types.SimpleNamespace()]   # de correctielijst wordt toegepast via vocabulary.apply_segment
@@ -114,7 +142,7 @@ called = []
 original = vocabulary.apply_segment
 vocabulary.apply_segment = lambda segment, entries: called.append(segment.display_text()) or 0
 german = model.language_version(spoken, "de")
-translator.fill(german, spoken, lambda prompt, max_tokens=300: "Guten Morgen", rules=rules)
+translator.fill(german, spoken, lambda prompt, max_tokens=300, **_: "Guten Morgen", rules=rules)
 vocabulary.apply_segment = original
 check("vullen: daarna de correctielijst op elke vertaling", called == ["Guten Morgen"] * 3, called)
 

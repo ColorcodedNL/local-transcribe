@@ -2696,9 +2696,9 @@ def translation_state():
     import translate_mlx
     which = translator.choice()
     return {"enabled": translator.enabled(), "with": which, "leaves_mac": translator.leaves_mac(),
-            "model": translator.model_title(), "recommended": {"title": translate_mlx.TITLE, "maker": translate_mlx.MAKER,
-                                                              "size_gb": translate_mlx.SIZE_GB, "license": translate_mlx.LICENSE},
-            "downloaded": which != "qwen" or translate_mlx.downloaded(),
+            "model": translator.model_title(), "recommended": translate_mlx.describe("qwen"),
+            "larger": translate_mlx.describe("qwen9"),
+            "downloaded": which not in translate_mlx.LOCAL or translate_mlx.downloaded(which),
             "server": setting.get("refine.translate_server"), "server_model": setting.get("refine.translate_server_model"),
             "claude_model": setting.get("refine.translate_claude_model"), "has_key": bool(translator.claude_key()),
             "job": dict(translation)}
@@ -2757,11 +2757,11 @@ def release_translator():
 
 
 def start_download():
-    """Het aanbevolen model downloaden (na Aanzetten), met voortgang."""
+    """Het gekozen model op deze Mac downloaden (na Aanzetten of een andere keuze), met voortgang."""
     def work_fn(translator):
         import translate_mlx
         translation.update(state="download")
-        translate_mlx.ensure_model(lambda f, size=0, total=0: translation.update(fraction=f, size=size, total=total))
+        translate_mlx.ensure_model(lambda f, size=0, total=0: translation.update(fraction=f, size=size, total=total), translator.choice())
     _translation_job(work_fn, kind="download")
 
 
@@ -2793,7 +2793,7 @@ def _translate_state(h, r):
 def _translate_setup(h, r):
     """Aanzetten met de modelkeuze (het venster bij de eerste + Vertaling of in Instellingen)."""
     data = json_body(r) or {}
-    which = data.get("with") if data.get("with") in ("qwen", "server", "claude") else "qwen"
+    which = data.get("with") if data.get("with") in setting.SCHEMA["refine.translate_with"].choices else "qwen"
     changes = {"refine.translate": True, "refine.translate_with": which}
     if which == "server":
         changes["refine.translate_server"] = str(data.get("server") or "").strip()
@@ -2808,7 +2808,7 @@ def _translate_setup(h, r):
         setting.put_many(changes)
     except setting.SettingError as error:
         return h.reply_json({"ok": False, "error": error.message()})
-    if which == "qwen" and not translation_state()["downloaded"]:
+    if not translation_state()["downloaded"]:
         try:
             start_download()
         except Problem as problem:
