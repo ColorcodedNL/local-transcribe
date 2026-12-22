@@ -1,6 +1,6 @@
 # Local Transcribe
 
-**Transcripts and subtitles for video and audio, made on your own Mac.** Drop in a clip, a folder or a whole archive and get text with word timing and speakers, ready to check, search, subtitle or edit with. Nothing goes to a cloud service, nothing is billed per minute.
+**Transcripts, translations and subtitles for video and audio, made on your own Mac.** Drop in a clip, a folder or a whole archive and get text with word timing and speakers, ready to check, translate, subtitle or edit with. Nothing goes to a cloud service, nothing is billed per minute.
 
 **[Download the latest version](../../releases/latest)** · **[Guide](https://help.colorcoded.nl/guide/en.html)** ([Nederlands](https://help.colorcoded.nl/guide/nl.html)) · [Release notes](../../releases)
 
@@ -10,13 +10,17 @@
 
 - **Private by design.** Whisper large-v3 and pyannote run on Apple Silicon. Audio, transcripts and file names stay on your Mac.
 - **Made for real footage.** Camera files with many audio tracks, P2 cards, network storage, whole folders at once. The app picks the tracks with speech, skips silence and timecode, and reads who speaks from the loudest microphone.
-- **Fix it, don't fight it.** Refine shows the transcript next to the picture and every audio track. Correct a word and it keeps its timing; a correction list fixes recurring names in every new transcript.
-- **Subtitles that are readable.** Made from the transcript by rules for reading speed and line length, with warnings for what is still too fast. Saved as `.srt` or `.vtt`.
+- **Fix it, don't fight it.** Refine shows the transcript next to the picture and every audio track. Correct a word and it keeps its timing; a correction list fixes recurring mistakes in every new transcript, and a names list helps with the spelling of people, brands and places.
+- **More than one language in a clip.** A stretch of English in a Dutch conversation stays English: the app checks the language per sentence.
+- **Translate next to the picture.** Refine can make a second transcript in another language, with a proposal per block from a language model on your Mac. It stays a proposal until you approve or edit it, and a bilingual clip can be translated both ways.
+- **Subtitles that are readable.** Made from the transcript by rules for reading speed and line length, with warnings for what is still too fast and suggestions to fix it. Saved per language as `.srt` or `.vtt`.
 - **Fits your workflow.** Transcripts go next to the media in an [open format](docs/format/), as a file Premiere imports into its Text panel, or straight into [Iconik](https://www.iconik.io) as native transcriptions.
 - **Runs by itself if you like.** Watch folders, or a queue in Iconik that several Macs share in the background, only when a Mac has room to spare.
 - **Keeps itself up to date.** Signed and notarized by Apple. Updates install with one click, or automatically when nothing is running.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/refine-dark.webp"><img src="docs/guide/images/en/refine.webp" alt="Refine: the original, the transcript blocks with their speakers, and a timeline with every audio track"></picture></p>
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/en/refine-translation-dark.webp"><img src="docs/guide/images/en/refine-translation.webp" alt="Translating a bilingual clip in Refine: a column for Dutch and one for English, with proposals in italics and a track per language on the timeline"></picture><br><sub>A bilingual clip translated both ways: text in italics is a proposal that still has to be approved (example text)</sub></p>
 
 ## Getting started
 
@@ -32,11 +36,12 @@ Everything else is in the **[guide](https://help.colorcoded.nl/guide/en.html)**:
 | | |
 | --- | --- |
 | **[Local files](https://help.colorcoded.nl/guide/en.html#local-files)** | Drop files or folders, or watch a folder. The transcript goes next to the media or into one folder of your choice. A copied or renamed file is recognised by its content and not transcribed twice. |
-| **[Refine](https://help.colorcoded.nl/guide/en.html#refine-checking-a-transcript)** | Check and correct with picture, sound and a timeline. Edit text, split and merge blocks, rename and reassign speakers, find and replace. Drafts with undo; the original always stays. |
-| **[Subtitles](https://help.colorcoded.nl/guide/en.html#subtitles)** | From the transcript, with presets for online and television, in Refine or automatically with every transcription. |
+| **[Refine](https://help.colorcoded.nl/guide/en.html#refine-checking-a-transcript)** | Check and correct with picture, sound and a timeline. Edit text, split and merge blocks, rename and reassign speakers, find and replace. A track per language on the timeline. Drafts with undo; the original always stays. |
+| **[Translating](https://help.colorcoded.nl/guide/en.html#translating)** | A complete transcript per language, next to the spoken one. Off until you turn it on and choose a model: Qwen 3.5 4B (3 GB) is recommended, 9B (6 GB) translates better but slower and is meant for Macs with 24 GB of memory or more. |
+| **[Subtitles](https://help.colorcoded.nl/guide/en.html#subtitles)** | From the transcript, with presets for online and television, in Refine or automatically with every transcription. Also from a translation, with a file per language. For subtitles that are too fast, the app first divides the words better or starts earlier; only then does the language model propose a shorter text. |
 | **[Premiere](https://help.colorcoded.nl/guide/en.html#premiere)** | Every transcript also as a file in Adobe's transcript format, for Text-Based Editing and captions. |
 | **[Iconik](https://help.colorcoded.nl/guide/en.html#part-2-iconik)** | Buttons in Iconik start a job or open Refine. Transcripts are written back as native Iconik transcriptions with speakers and word timing. Optional remote jobs and auto transcribe let several Macs work through a queue. |
-| **[Languages](https://help.colorcoded.nl/guide/en.html#languages)** | The language is detected per file. Dutch and English are tested; Whisper knows about a hundred more. Test material for other languages is welcome. |
+| **[Languages](https://help.colorcoded.nl/guide/en.html#languages)** | The language is detected per sentence, from the languages you expect (Dutch and English by default). Transcribing is tested in Dutch and English; Whisper knows about a hundred more languages. Test material for other languages is welcome. |
 
 <table>
 <tr>
@@ -53,7 +58,7 @@ Safe by default: the app never overwrites a transcript from another source, a fi
 
 ## Privacy and security
 
-The app connects to Iconik (as the signed-in user) when you use it, to Hugging Face once for the Whisper model, and to GitHub for updates. Audio, transcripts and file names never leave your Mac, except as the transcript written to your own Iconik environment. Telemetry of the bundled libraries is switched off. The local receiver only answers on 127.0.0.1, and only to the app itself.
+The app connects to Iconik (as the signed-in user) when you use it, to Hugging Face to download a model once (Whisper, and a language model if you turn on translating), and to GitHub for updates. Translating happens on your Mac too, not at a translation service. Audio, transcripts, translations and file names never leave your Mac, except as the transcripts written to your own Iconik environment. Telemetry of the bundled libraries is switched off. The local receiver only answers on 127.0.0.1, and only to the app itself.
 
 The log (`~/Library/Logs/Local Transcribe for Iconik/serve.log`) holds file names and asset titles and is rotated weekly. The transcript next to the media holds the media's file name, never its path.
 
@@ -73,6 +78,7 @@ Files and folders          Iconik (browser)
          - connectors: local files, Iconik (one or more environments)
          - ffmpeg: reads and analyses all audio tracks
          - Whisper large-v3 (MLX) + pyannote (PyTorch, Metal)
+         - Qwen 3.5 (MLX), optional: translations and shorter subtitles
          - Refine: player, timeline and editor in the app window
         |                                |
         v                                v
@@ -107,6 +113,8 @@ bash scripts/run_tests.sh       # all tests, also run by the two build scripts a
 | `app/audio.py`, `speakers.py`, `filters.py`, `engine.py`, `whisper_mlx.py` | The engine: audio tracks, speakers, filters, the engine interface and Whisper on MLX |
 | `app/connectors.py`, `local_files.py`, `iconik.py` | The form of a connector, and the two connectors: local files and Iconik |
 | `app/iconik_api.py`, `iconik_queue.py`, `worker.py`, `keychain.py` | Iconik sign-in and client, the queue in Iconik, remote jobs, the login in the keychain |
+| `app/languages.py`, `names.py`, `vocabulary.py` | Language per sentence, the names list and the correction list |
+| `app/translator.py`, `translate_mlx.py` | Translating and shortening, and the language model on MLX |
 | `app/transcript.py` | The app's own transcript model and file format |
 | `app/refine.py`, `refine.html` | Refine: player pieces, waveforms, drafts, saving and restoring |
 | `app/subtitles.py` | Subtitles: dividing a transcript by rules, fitting, warnings, reading and writing `.srt` and `.vtt` |
@@ -121,7 +129,6 @@ Logs: `~/Library/Logs/Local Transcribe for Iconik/serve.log`.
 ## Roadmap
 
 - An extension for Premiere: load the transcripts of a whole bin at once, and refine Premiere's own transcripts in Refine
-- Translation, as a second transcript in the target language
 - Learn from corrections: better results per language and dialect, so users can improve untested languages themselves
 - A word list per project or collection, to help Whisper with names and jargon
 - A public roadmap
@@ -135,7 +142,7 @@ Logs: `~/Library/Logs/Local Transcribe for Iconik/serve.log`.
 
 ## Credits and licenses
 
-This project is released under the [MIT license](LICENSE). It builds on Whisper (OpenAI), MLX and mlx-whisper (Apple), pyannote (pyannoteAI), PyTorch, ffmpeg and pywebview. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+This project is released under the [MIT license](LICENSE). It builds on Whisper (OpenAI), MLX, mlx-whisper and mlx-lm (Apple), pyannote (pyannoteAI), Qwen (Alibaba), PyTorch, ffmpeg and pywebview. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
 Not affiliated with or endorsed by Iconik, Backlight or Adobe. Iconik is a trademark of its owner; Adobe and Premiere are trademarks of Adobe.
 
