@@ -45,7 +45,7 @@
 
 <h3>More than one language in a recording</h3>
 <p>When someone speaks a stretch of English in a Dutch recording, it stays English. After transcribing, the app checks per sentence which language is spoken, chosen from <b>Expected languages</b> (Settings › Transcription, Dutch and English by default), and does a stretch in the other language again in that language. Without this, Whisper would translate the English into Dutch. It works when the spoken language is set to <b>Detect per job</b> and you expect two or more languages.</p>
-<p>The app only switches on enough speech it is sure of: a lone "ja" in an English conversation stays as it is. In Refine every language has a lane of its own on the timeline. What you save stays one transcript; every block knows its own language.</p>
+<p>The app only switches on enough speech it is sure of: a lone "ja" in an English conversation stays as it is. In Refine every language has a track of its own on the timeline. What you save stays one transcript; every block knows its own language.</p>
 <figure class="shot"><picture><source srcset="images/en/refine-languages-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine-languages.webp" alt="" loading="lazy"></picture></figure>
 
 <h2>Installing</h2>
@@ -113,7 +113,7 @@
 <ul>
 <li>Double-click a block (or press Enter) to type. Words that stay the same keep their timing. A changed word takes the time of the word it replaces and counts as checked.</li>
 <li><b>Enter</b> splits the block at the cursor, <b>Backspace</b> at the start merges it with the previous block, <b>Delete</b> at the end with the next one. <b>Cmd+Enter</b> or clicking elsewhere keeps the edit, <b>Esc</b> cancels.</li>
-<li>On the timeline: <b>S</b> splits the block under the playhead, <b>M</b> merges with the next block, <b>N</b> adds a block in an empty spot. Drag the edges of the picked block to adjust its timing.</li>
+<li>On the timeline: <b>S</b> splits the block under the playhead, <b>M</b> merges with the next block, <b>N</b> adds a block in an empty spot. Drag the edges of the picked block to adjust its timing. The symbols above the timeline do the same; hold the mouse over one for its name and shortcut.</li>
 <li>The edit field checks spelling in the transcript's language while you type, and the macOS Writing Tools work in it.</li>
 </ul>
 <h3>Find and replace</h3>
@@ -154,6 +154,9 @@
 
 <h2>Translating</h2>
 <p>With <b>+ Translation</b> in Refine, the app makes a separate version of the transcript in another language. A language model makes a proposal per block, shown in italics until you approve or edit it. The first time, you also choose the model there.</p>
+<figure class="shot"><picture><source srcset="images/en/refine-translation-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/refine-translation.webp" alt="" loading="lazy"></picture></figure>
+<p>Under Settings › Translate you see which model is in use, choose the other one or turn translating off.</p>
+<figure class="shot settings"><picture><source srcset="images/en/settings-translate-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-translate.webp" alt="" loading="lazy"></picture></figure>
 <h3>Correct the transcript first</h3>
 <div class="note"><b>Advice:</b> check the whole spoken transcript before you start translating.</div>
 <p>The model translates what is written, not what was said. A misheard word or a misspelled name therefore ends up in the translation too, where it often looks like a normal sentence. So work in this order:</p>
@@ -177,13 +180,13 @@
 <figure class="shot"><picture><source srcset="images/en/subtitles-make-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/subtitles-make.webp" alt="" loading="lazy"></picture></figure>
 <p>If an .srt or .vtt is already next to the media, the window offers to load it instead (<b>Load</b>), and you can load any other file as well. The subtitles come in as they are in the file; speakers and word timing come from the transcript where the text matches.</p>
 <h3>Working on them</h3>
-<p>After making, the <b>Subtitles</b> tab is open and the subtitles have their own lane on the timeline, above the transcript. Everything from Refine works on the tab you are in: typing, splitting, merging, dragging the edges, undo and redo. Under the video you see the subtitle as it will be in the file.</p>
+<p>After making, the <b>Subtitles</b> tab is open and the subtitles have their own track on the timeline, above the transcript. Everything from Refine works on the tab you are in: typing, splitting, merging, dragging the edges, undo and redo. Under the video you see the subtitle as it will be in the file.</p>
 <figure class="shot"><picture><source srcset="images/en/subtitles-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/subtitles.webp" alt="" loading="lazy"></picture></figure>
 <ul>
 <li><b>Grey</b> is fine. <b>Orange</b> is faster than the reading speed, too short or too long. <b>Red</b> is unreadable, does not fit the rules or overlaps the next one. <b>Next</b> (or W) jumps to the next warning; shorten the text or give the subtitle more time.</li>
-<li><b>Settings</b> shows the same rules. Another rule changes the warnings and the line breaks. <b>Fit</b> applies merging and lingering again and leaves alone what you changed by hand.</li>
+<li><b>Settings</b> (the sliders at the top right of the panel) shows the same rules. Another rule changes the warnings and the line breaks. <b>Fit</b> (the arrows next to it) applies merging and lingering again and leaves alone what you changed by hand.</li>
 <li><b>Save</b> writes the file again in the same place. Changes are kept on this Mac in the meantime.</li>
-<li>The dots next to the tab: <b>Make again from the transcript</b> (what you changed by hand is lost), <b>Save in another place</b> and <b>Delete subtitles</b>. Deleting removes them from the app; a file that was already written stays.</li>
+<li>The menu ≡ on the tab: <b>Make again from the transcript</b> (what you changed by hand is lost), <b>Save in another place</b> and <b>Delete subtitles</b>. Deleting removes them from the app; a file that was already written stays.</li>
 </ul>
 <p>When you change the transcript afterwards, the subtitles stay as they are and say that the transcript changed. Make them again if you want the changes in.</p>
 <p>The app does not overwrite a subtitle file it did not write itself, or one that someone changed afterwards. Load that file, or save in another place. In the job list a finished job with subtitles shows <b>Subtitles</b>; click it to open them.</p>
@@ -230,10 +233,12 @@
 <p>Open Settings with the gear at the top right of the window, with Cmd+, or from the menu bar icon. Changes apply at once.</p>
 <ul>
 <li><b>General</b>: the language of the app, <b>Install updates automatically</b> and <b>Open at login</b>.</li>
-<li><b>Transcription</b>: the models, the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped; with two or more languages every sentence gets its own language), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
 <li><b>Files</b>: where transcripts go, audio only too, subtitles with every transcription, watch folders and other places.</li>
-<li><b>Words</b>: the correction list and the names list. Add, click a rule to change it, remove (with undo) and search. <b>Choose a folder…</b> shares the list with other Macs: pick a folder they all see, such as Nextcloud, iCloud Drive or a network drive. Every Mac that picks the same folder has the same list, and changes from two Macs at once are not lost. CSV import and export hand the list to someone without that folder. The same goes for the names.</li>
 <li><b>Integrations</b>: Iconik (see part 2) and Premiere.</li>
+<li><b>Transcription</b>: the models, the spoken language (default <b>Detect per job</b>; with detection on, the app expects the languages you tick, and a clip detected as another language with fewer than ten words, often music or noise, is skipped; with two or more languages every sentence gets its own language), the limits for watch folders and auto transcribe (when the Mac has room), and at Refine the originals kept on this Mac.</li>
+<li><b>Words</b>: the correction list and the names list. Add, click a rule to change it, remove (with undo) and search. <b>Choose a folder…</b> shares the list with other Macs: pick a folder they all see, such as Nextcloud, iCloud Drive or a network drive. Every Mac that picks the same folder has the same list, and changes from two Macs at once are not lost. CSV import and export hand the list to someone without that folder. The same goes for the names.</li>
+<li><b>Translate</b>: whether translating is on, and which language model it uses. You turn it on in Refine, with <b>+ Translation</b>.</li>
+<li><b>Shortcuts</b>: all keyboard shortcuts in one list. <b>Help › Keyboard Shortcuts…</b> (⌥⌘K) opens it too.</li>
 </ul>
 <figure class="shot settings"><picture><source srcset="images/en/settings-transcription-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/en/settings-transcription.webp" alt="" loading="lazy"></picture></figure>
 <p>The correction list under Words:</p>
@@ -355,7 +360,7 @@
 <ul>
 <li>In Iconik, <b>Refine transcript</b> in the menu of an asset opens it in Refine. The app adds that button together with Local Transcribe (step 4).</li>
 <li><b>Save to Iconik</b> replaces the transcript in Iconik with the correction, and the app asks Iconik to reindex the asset. Iconik shows only the newest transcript but searches all of them; keeping the original next to it would leave corrected words findable. So the original stays on this Mac, and <b>Put original back</b> restores it. Corrected words count as checked: Iconik shows them without the red underline.</li>
-<li>When the storage (ISG) is not connected, Refine still opens: you can edit the text and the speakers and save to Iconik, but there is no picture or sound, and the waveforms only show when an earlier job on this Mac kept them.</li>
+<li>When the storage (ISG) is not connected, Refine still opens: you can edit the text and the speakers and save to Iconik, and Refine plays the proxy from Iconik, fetching only the part you watch. With <b>Keep proxies on this Mac</b> (Settings › Integrations, off by default) nothing is downloaded again next time. If there is no proxy either, there is no picture or sound.</li>
 <li>Subtitles are not written to Iconik as a transcript. A subtitle file next to the media with the same name as the media file is linked to the asset by Iconik. <b>Make subtitles with every transcription</b> is for local files only in this version.</li>
 </ul>
 <figure class="small"><img src="images/iconik-refine-menu.png" alt=""></figure>
