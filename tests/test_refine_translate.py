@@ -419,17 +419,23 @@ with sync_playwright() as p:
               same["res"]["divided"] == 1 and same["stappen"] == 1 and same["anders"] and same["terug"], same)
 
         # 9. Instellingen: vertalen staat aan met het gekozen model, uitzetten kan daar; het spiekbriefje met sneltoetsen.
-        page.goto(f"{BASE}/settings-window?tab=transcription")
+        page.goto(f"{BASE}/settings-window?tab=translate")
         page.wait_for_selector("#trWithSel", timeout=8000)
+        check("Instellingen: Vertalen heeft een eigen tab, niet meer onder Transcriptie",
+              page.get_by_role("tab", name="Vertalen").get_attribute("aria-selected") == "true" and page.title() == "Vertalen")
+        page.set_viewport_size({"width": 640, "height": 400})
+        check("Instellingen: zeven tabs passen op de kleinste breedte", page.evaluate(
+            "document.documentElement.scrollWidth <= 640 && [...document.querySelectorAll('nav button')].every(b => b.getBoundingClientRect().right <= 640 && b.scrollWidth <= b.clientWidth + 1)"))
+        page.set_viewport_size({"width": 820, "height": 600})
         check("Instellingen: vertalen aan, model eigen server met de velden",
               page.locator("#trWithSel").input_value() == "server" and page.locator("#f-refine-translate_server_model").input_value() == "proefmodel")
-        panel = page.locator("[data-panel=transcription]")
+        panel = page.locator("[data-panel=translate]")
         # Een eigen model: eerst de velden, pas bij Gebruik dit model in gebruik (Claude was zonder sleutel niet te kiezen).
         page.select_option("#trWithSel", "claude")
         check("Instellingen: Claude zonder sleutel toont de velden, het oude model blijft in gebruik",
               page.locator("#trKeyIn").is_visible() and "verlaat deze Mac" in panel.inner_text() and translator.choice() == "server")
         page.click("#trPickUse")
-        page.wait_for_function("document.querySelector('[data-panel=transcription]').innerText.includes('Vul de API-sleutel in')", timeout=8000)
+        page.wait_for_function("document.querySelector('[data-panel=translate]').innerText.includes('Vul de API-sleutel in')", timeout=8000)
         check("Instellingen: Claude zonder sleutel bewaren kan niet, de velden blijven staan",
               page.locator("#trKeyIn").is_visible() and page.locator("#trWithSel").input_value() == "claude" and translator.choice() == "server")
         page.fill("#trKeyIn", "sk-proef")
@@ -445,7 +451,7 @@ with sync_playwright() as p:
         page.select_option("#trWithSel", "server")
         page.fill("#f-refine-translate_server_model", "")
         page.click("#trPickUse")
-        page.wait_for_function("document.querySelector('[data-panel=transcription]').innerText.includes('Vul de naam van het model')", timeout=8000)
+        page.wait_for_function("document.querySelector('[data-panel=translate]').innerText.includes('Vul de naam van het model')", timeout=8000)
         check("Instellingen: een server zonder modelnaam wordt niet gekozen", translator.choice() == "claude")
         page.fill("#f-refine-translate_server_model", "ander model")
         real, translator.ServerAsker.ask = translator.ServerAsker.ask, lambda self, *a, **k: f"Good morning ({self.name})"
@@ -472,7 +478,7 @@ with sync_playwright() as p:
         serve.start_download = _start
         page.click("#trOff")
         page.wait_for_function("!document.getElementById('trWithSel')", timeout=8000)
-        check("Instellingen: uitgezet", not translator.enabled() and "Uit." in page.locator("[data-panel=transcription]").inner_text())
+        check("Instellingen: uitgezet", not translator.enabled() and "Uit." in page.locator("[data-panel=translate]").inner_text())
         page.goto(f"{BASE}/settings-window?tab=shortcuts")
         page.wait_for_selector("kbd", timeout=8000)
         text = page.locator("[data-panel=shortcuts]").inner_text()
