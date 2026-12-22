@@ -81,7 +81,9 @@ def finished(refined=False):
 
 
 copy, version, beside = finished()
-other = serve.jobs.append(job_list.Job(n=serve.jobs.next_number(), item=item, status="klaar", path=str(clip)))
+other = serve.jobs.append(job_list.Job(n=serve.jobs.next_number(), item=item, status="gestopt", path=str(clip)))
+refused = serve.reset_job(other.n)
+check("dubbele clip: op de gestopte regel kan resetten niet, er is niets weg", not refused["ok"] and copy.exists() and len(serve.jobs) == 2, refused)
 result = serve.reset_job(job.n)
 check("reset: transcript en vertaling van deze Mac weg, naast de media blijft", result["ok"] and not copy.exists()
       and not version.exists() and beside.exists(), result)
@@ -129,6 +131,18 @@ job = serve.jobs[-1]
 job.set(status="gereset")
 clip.unlink()
 check("bestand weg: Transcribeer zegt het", "niet te vinden" in serve.start_reset(job.n).get("error", "") and serve.work.empty())
+
+def allowed(*rows):
+    rows = [{"n": n, "item": item, "status": status, "path": path, "finished": None} for n, item, status, path in rows]
+    return serve.reset_rows(rows, serve.replaced_rows(rows))
+
+
+check("resetten: bij een dubbele clip alleen de geldige klare regel", allowed(
+    (3, "a", "klaar", ""), (2, "a", "afgebroken", ""), (1, "a", "klaar", "")) == {3})
+check("resetten: ook als de gestopte regel nieuwer is", allowed((2, "a", "gestopt", ""), (1, "a", "klaar", "")) == {1})
+check("resetten: zonder klare regel alleen de nieuwste, een andere clip telt apart", allowed(
+    (3, "a", "gestopt", ""), (2, "a", "fout", ""), (1, "b", "gestopt", "")) == {3, 1})
+check("resetten: niet als dezelfde clip al wacht", allowed((2, "a", "wachtend", ""), (1, "a", "gestopt", "")) == set())
 
 far = "iconik-abcdef:asset-1"
 copy = serve.items.path(transcribe.TRANSCRIPTS_DIR, far, ".json")

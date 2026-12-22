@@ -226,6 +226,7 @@ const TEXT = {
     removeData: "Ook het transcript, de vertalingen en de ondertitels van deze Mac wissen",
     removeDataHelp: "Alles wat de app over deze clip bewaart, ook golfvormen, het concept en het origineel van Refine. Andere regels van dezelfde clip gaan ook uit de lijst.",
     resetTitle: t => `„${t}” resetten?`, reset: "Resetten", again: "Transcribeer", againTip: "Opnieuw beginnen, met de instellingen van nu",
+    resetOthers: n => n === 1 ? "Nog 1 regel van deze clip gaat ook uit de lijst." : `Nog ${n} regels van deze clip gaan ook uit de lijst.`,
     resetText: "De app vergeet deze clip: het transcript, de vertalingen, de ondertitels, golfvormen en wat je in Refine nog niet had opgeslagen. De clip blijft in de lijst staan. Transcriberen begint pas als jij op Transcribeer klikt.",
     resetRefined: "In Iconik staat een transcript met correcties uit Refine. Dat wordt nooit overschreven. Zet in Refine eerst het origineel terug, daarna kun je de clip resetten.",
     resetRefinedBeside: "Dit transcript heeft correcties uit Refine. Het moet mee weg, anders kan de app de clip niet opnieuw transcriberen.",
@@ -323,6 +324,7 @@ const TEXT = {
     removeData: "Also remove transcript, translations and subtitles from this Mac",
     removeDataHelp: "Everything the app keeps about this clip, also waveforms and the draft and original of Refine. Other rows of the same clip leave the list too.",
     resetTitle: t => `Reset “${t}”?`, reset: "Reset", again: "Transcribe", againTip: "Start again, with the settings of now",
+    resetOthers: n => n === 1 ? "1 other row of this clip leaves the list too." : `${n} other rows of this clip leave the list too.`,
     resetText: "The app forgets this clip: the transcript, translations, subtitles, waveforms and anything you did not save in Refine yet. The clip stays in the list. Transcribing only starts when you click Transcribe.",
     resetRefined: "Iconik has a transcript with corrections from Refine. It is never overwritten. Put the original back in Refine first, then you can reset the clip.",
     resetRefinedBeside: "This transcript has corrections from Refine. It has to go too, or the app cannot transcribe the clip again.",
@@ -514,7 +516,8 @@ function wireLog() {
 }
 // Uit de opdrachtenlijst halen: standaard alleen de regel, met een vinkje ook wat de app op deze Mac bewaart.
 async function confirmRemove(job, data) {
-  if (!job.item) { removeJob(job.n, false); return; }   // een rode regel zonder clip: er is niets om te kiezen
+  // Een rode regel zonder clip, of een clip die al gereset is: er is niets om te kiezen.
+  if (!job.item || job.status === "gereset") { removeJob(job.n, false); return; }
   const names = await besideNames(job);
   askSheet(T.removeTitle(job.title || job.asset_id), `${keepLine(job)}
     <label class="beside"><input type="checkbox" id="sheetData"${data ? " checked" : ""}><span>${esc(T.removeData)}</span></label>
@@ -528,7 +531,7 @@ async function confirmReset(job) {
   const refined = !!(job.refine || {}).refined, title = T.resetTitle(job.title || job.asset_id);
   if (refined && !job.local) { askSheet(title, `<p class="msg">${esc(T.resetRefined)}</p>`, ""); return; }
   const names = await besideNames(job);
-  askSheet(title, `<p class="msg">${esc(T.resetText)}</p>${keepLine(job)}${besideBox(names, refined, refined, refined ? T.resetRefinedBeside : T.removeBesideHelp)}`, T.reset);
+  askSheet(title, `<p class="msg">${esc(T.resetText)}</p>${job.others ? `<p class="msg" id="sheetOthers">${esc(T.resetOthers(job.others))}</p>` : ""}${keepLine(job)}${besideBox(names, refined, refined, refined ? T.resetRefinedBeside : T.removeBesideHelp)}`, T.reset);
   $("sheetGo").onclick = () => { const beside = ticked("sheetBeside"); closeSheet(); forgetJob(`/jobs/reset?n=${job.n}${beside ? "&beside=1" : ""}`); };
 }
 document.addEventListener("click", e => { if (!e.target.closest("#menu")) closeMenu(); });
@@ -657,7 +660,7 @@ function groupHead(folder, members) {
     + `<button class="eye${folder.watched ? " on" : ""}" data-watch="${esc(folder.path)}" data-on="${folder.watched ? 1 : 0}" aria-pressed="${!!folder.watched}" title="${esc(folder.watched ? T.followingTip : T.followTip)}">${EYE}${esc(folder.watched ? T.following : T.follow)}</button>`;
 }
 const proxyShape = p => T.channels(p.channels || 0) + (p.size ? `, ${Math.round(p.size / 1e6)} MB` : "");
-const resettable = job => !!job.item && !job.gone && ["klaar", "overgeslagen", "fout", "afgebroken", "gestopt"].includes(job.status);
+const resettable = job => job.resettable && !job.gone;
 const removable = job => !["wachtend", "bezig"].includes(job.status);
 // Het label vooraan: de naam van de Iconik als er meer zijn, anders alleen als lokaal en Iconik door elkaar staan.
 const fromName = job => job.group ? "" : job.source || (mixed ? (job.local ? T.local : "Iconik") : "");

@@ -637,8 +637,13 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         serve.refine.marks = real_marks
         third.get_by_text("Gecorrigeerd").wait_for(state="detached", timeout=5000)
+        halted = serve.jobs.append(serve.job_list.Job(n=serve.jobs.next_number(), item=waiting.item, title=waiting.title, status="gestopt"))
+        page.locator(f"#job-{halted.n}").click(button="right", position={"x": 4, "y": 4})
+        check("dubbele clip: op de gestopte regel is Clip resetten grijs", menu.get_by_role("menuitem", name="Clip resetten…").is_disabled())
+        page.keyboard.press("Escape")
         third.click(button="right", position={"x": 4, "y": 4})
         menu.get_by_role("menuitem", name="Clip resetten…").click()
+        check("reset: het venster noemt de andere regel van deze clip", "1 regel" in dialog.locator("#sheetOthers").inner_text())
         dialog.get_by_role("button", name="Resetten", exact=True).click()
         third.get_by_role("button", name="Transcribeer").wait_for(timeout=5000)
         check("reset: de regel blijft staan en er begint niets", waiting.status == "gereset")
@@ -648,7 +653,14 @@ with sync_playwright() as p:
         page.wait_for_timeout(400)
         check("reset: Transcribeer start die regel", started == [waiting.n], started)
         serve.start_reset = real_start
+        check("reset: de andere regel van deze clip is weg", list(serve.jobs) == [waiting])
+        third.click(button="right", position={"x": 4, "y": 4})
+        menu.get_by_role("menuitem", name="Uit de opdrachtenlijst halen…").click()
+        third.wait_for(state="detached", timeout=5000)
+        check("een geresette regel gaat zonder venster uit de lijst", dialog.count() == 0 and not serve.jobs)
         waiting.set(status="klaar")
+        serve.jobs.append(waiting)
+        third.wait_for(timeout=5000)
 
         # Lijst opruimen vanuit het venster
         page.locator("#clear").click()

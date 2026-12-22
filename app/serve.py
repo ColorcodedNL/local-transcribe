@@ -752,6 +752,17 @@ def replaced_rows(rows):
     return old
 
 
+def reset_rows(rows, replaced):
+    """De nummers van de regels waarop Clip resetten kan. Er is per clip één transcript: staat de clip vaker in de lijst, dan
+    alleen op de klare regel waar dat bij hoort, en zonder klare regel op de nieuwste."""
+    done = {row["item"] for row in rows if row["status"] == "klaar"}
+    newest = {}
+    for row in rows:
+        newest[row["item"]] = max(row["n"], newest.get(row["item"], 0))
+    return {row["n"] for row in rows if row["item"] and row["status"] in job_list.RESETTABLE
+            and (row["n"] not in replaced if row["status"] == "klaar" else row["item"] not in done and row["n"] == newest[row["item"]])}
+
+
 def app_state():
     """Alles wat het venster toont, als gegevens."""
     now = datetime.now()
@@ -759,6 +770,7 @@ def app_state():
     several = len(iconiks()) > 1
     rows = jobs.views()
     replaced = replaced_rows(rows)
+    resettable = reset_rows(rows, replaced)
     for row in rows:
         end = row["finished"] or now
         out.append({
@@ -769,7 +781,8 @@ def app_state():
             "duration": row["duration"],
             "result": row["result"], "language": row["language"],
             "refine": refine.marks(row["item"]) if row["status"] == "klaar" and row["item"] and row["n"] not in replaced else None,
-            "replaced": row["n"] in replaced,
+            "replaced": row["n"] in replaced, "resettable": row["n"] in resettable,
+            "others": sum(other["item"] == row["item"] for other in rows) - 1 if row["n"] in resettable else 0,   # voor het venster van Clip resetten
             "elapsed": (end - row["started"]).total_seconds() if row["started"] else None,
             "auto": row["auto"], "proxy": row["proxy"], "stopping": row["stopping"],
             "source": iconik_name(items.source(row["item"])) if several and items.is_iconik(row["item"]) else "",
@@ -899,7 +912,10 @@ def reset_job(number, sidecars=False):
     nooit overschreven) terwijl het origineel hier al weg is. In Iconik kan het daarom niet; naast de media alleen als
     dat transcript meegaat."""
     job = jobs.find(number)
-    if job is not None and job.item and refine.marks(job.item)["refined"]:
+    rows = jobs.views()
+    if job is None or number not in reset_rows(rows, replaced_rows(rows)):
+        return {"ok": False, "error": transcribe.L("Deze opdracht kan nu niet gereset worden.", "This job cannot be reset now.")}
+    if refine.marks(job.item)["refined"]:
         if items.is_iconik(job.item):
             return {"ok": False, "error": transcribe.L(
                 "In Iconik staat een transcript met correcties uit Refine. Zet in Refine eerst het origineel terug.",
