@@ -127,12 +127,18 @@ header { flex-wrap: wrap; row-gap: 2px; }
 .blk.warn2 { background: color-mix(in srgb, var(--bad) 12%, transparent); }
 .blk.warn1.pick { background: color-mix(in srgb, var(--warm) 13%, var(--pick)); }
 .blk.warn2.pick { background: color-mix(in srgb, var(--bad) 12%, var(--pick)); }
-#modebar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--head); }   /* smal paneel: de knoppen rechts gaan naar een tweede regel */
-#modebar .btn { padding: 2px 9px; font-size: 12px; flex: none; }
-.seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); }
-.seg button { all: unset; padding: 3px 12px; font-size: 12.5px; white-space: nowrap; }
-.seg button[aria-selected="true"], .seg button.on { background: var(--accent); color: #fff; font-weight: 550; }
-.seg #subMore, .seg #verMore { padding: 3px 9px; border-left: 1px solid color-mix(in srgb, #fff 35%, var(--accent)); }
+#modebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 10px; border-bottom: 1px solid var(--line); background: var(--head); }   /* smal paneel: de knoppen rechts gaan naar een tweede regel */
+#modebar .btn { padding: 2px 9px; font-size: 12px; flex: none; margin: 5px 0; }
+/* Tabs zoals de panelen in Premiere: een streep onder de actieve, met zijn menu (≡) ernaast. Het menu van een andere
+   tab houdt zijn plek maar is niet te zien, zodat er bij wisselen niets verspringt. */
+.seg { display: inline-flex; flex: none; gap: 0 10px; }
+.seg .tab { display: inline-flex; }
+.seg button { all: unset; padding: 8px 4px; font-size: 12.5px; line-height: 17px; white-space: nowrap; color: var(--muted); }
+.seg button:hover { color: var(--text); }
+.seg button[aria-selected="true"], .seg button.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.seg #subMore, .seg #verMore { display: inline-flex; align-items: center; visibility: hidden; }
+.seg #subMore.on, .seg #verMore.on { visibility: visible; }
+.seg button[hidden], .seg #subMore[hidden], .seg #verMore[hidden] { display: none; }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #subAdd { flex: none; border: 1px dashed var(--line); background: none; color: var(--accent); border-radius: 7px; padding: 3px 12px; font-size: 12.5px; }
 #count .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 5px; }
@@ -388,7 +394,7 @@ body.two #right { width: clamp(380px, 58%, 760px); }
   <div id="split" role="separator" aria-orientation="vertical" tabindex="0"></div>
   <section id="right">
     <div id="modebar">
-      <div class="seg" role="tablist"><button id="modeT" role="tab" data-mode="transcript"></button><button id="modeV" role="tab" data-mode="translation" hidden></button><button id="verMore" aria-haspopup="menu" hidden>⋯</button><button id="modeS" role="tab" data-mode="subtitles" hidden></button><button id="subMore" aria-haspopup="menu" hidden>⋯</button></div>
+      <div class="seg" role="tablist"><span class="tab"><button id="modeT" role="tab" data-mode="transcript"></button></span><span class="tab"><button id="modeV" role="tab" data-mode="translation" hidden></button><button id="verMore" aria-haspopup="menu" hidden><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button></span><span class="tab"><button id="modeS" role="tab" data-mode="subtitles" hidden></button><button id="subMore" aria-haspopup="menu" hidden><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button></span></div>
       <button id="verAdd"></button>
       <button id="subAdd"></button>
       <span class="grow"></span>
@@ -545,9 +551,9 @@ const TEXT = {
     lingered: s => `+${s} uitloop`,
     subSaved: names => `Bewaard: ${names}`, subUnsaved: n => `${n} ${n === 1 ? "wijziging" : "wijzigingen"} nog niet in het bestand`,
     subSettingsNote: "Een andere regel verandert hier de waarschuwingen en de regelbreuken. Inpassen past samenvoegen en uitloop opnieuw toe; wat je met de hand aanpaste blijft staan.",
-    subStale: "Het transcript is veranderd nadat deze ondertitels zijn gemaakt. Maak ze opnieuw via ⋯ als je de wijzigingen erin wilt.",
+    subStale: "Het transcript is veranderd nadat deze ondertitels zijn gemaakt. Maak ze opnieuw via ≡ als je de wijzigingen erin wilt.",
     write: "Bewaren", writing: "Bewaren...",
-    fileWritten: (name, n) => `Bewaard: ${name} · ${n} ondertitels`, fileExists: name => `${name} bestaat al en is niet van deze app, of is daarna gewijzigd: niet overschreven. Kies een andere plek via ⋯.`,
+    fileWritten: (name, n) => `Bewaard: ${name} · ${n} ondertitels`, fileExists: name => `${name} bestaat al en is niet van deze app, of is daarna gewijzigd: niet overschreven. Kies een andere plek via ≡.`,
     fileFailed: (name, why) => `${name} bewaren lukte niet: ${why}`, fileEmpty: "Er is geen tekst om te bewaren.",
     mkTitle: "Ondertitels maken", mkAgain: "Ondertitels opnieuw maken",
     mkIntro: "Het transcript wordt verdeeld over ondertitels en blijft zelf zoals het is. Daarna pas je ze aan in de tab Ondertitels.",
@@ -655,9 +661,9 @@ const TEXT = {
     lingered: s => `+${s} linger`,
     subSaved: names => `Saved: ${names}`, subUnsaved: n => `${n} ${n === 1 ? "change" : "changes"} not in the file yet`,
     subSettingsNote: "Another rule changes the warnings and the line breaks here. Fit applies merging and lingering again; what you changed by hand stays.",
-    subStale: "The transcript changed after these subtitles were made. Make them again through ⋯ if you want the changes in.",
+    subStale: "The transcript changed after these subtitles were made. Make them again through ≡ if you want the changes in.",
     write: "Save", writing: "Saving...",
-    fileWritten: (name, n) => `Saved: ${name} · ${n} subtitles`, fileExists: name => `${name} already exists and is not from this app, or was changed afterwards: not overwritten. Choose another place through ⋯.`,
+    fileWritten: (name, n) => `Saved: ${name} · ${n} subtitles`, fileExists: name => `${name} already exists and is not from this app, or was changed afterwards: not overwritten. Choose another place through ≡.`,
     fileFailed: (name, why) => `Saving ${name} failed: ${why}`, fileEmpty: "There is no text to save.",
     mkTitle: "Make subtitles", mkAgain: "Make subtitles again",
     mkIntro: "The transcript is divided into subtitles and stays as it is. After that you adjust them in the Subtitles tab.",
@@ -1769,7 +1775,7 @@ function takeSubs(state, keepHistory) {
   if (!had) sizeCanvas();
   renderLabels();
 }
-// Naar de ondertitels in een andere taal (⋯ van de ondertitels): de huidige eerst bewaren, dan de andere ophalen.
+// Naar de ondertitels in een andere taal (≡ van de ondertitels): de huidige eerst bewaren, dan de andere ophalen.
 async function switchSubs(code) {
   if (busy || code === slang) return;
   busy = true;
@@ -2827,7 +2833,7 @@ async function runTranslate(code, resume) {
   job = null; updated(false); renderLabels(); draw();
   $("status").textContent = message;
 }
-// ⋯ bij de vertaling: lege voorstellen laten vertalen, een andere taal, weghalen.
+// ≡ bij de vertaling: lege voorstellen laten vertalen, een andere taal, weghalen.
 let verDeleteArmed = 0;
 $("verMore").onclick = () => {
   const menu = $("subMenu");

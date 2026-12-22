@@ -219,7 +219,7 @@ with sync_playwright() as p:
         n_subs = ev("blocks.length")
         check("maken: de lijst toont de ondertitels, het venster is dicht",
               page.locator(".blk").count() == n_subs > 6 and not page.locator("#makeBox").is_visible(), n_subs)
-        check("maken: tab, puntjes en Bewaren zijn er, + Ondertitels is weg",
+        check("maken: tab, menu en Bewaren zijn er, + Ondertitels is weg",
               page.locator("#modeS").is_visible() and page.locator("#subMore").is_visible() and page.locator("#writeBtn").is_visible()
               and not page.locator("#subAdd").is_visible() and not page.locator("#save").is_visible())
         check("maken: de baan van de ondertitels staat boven die van het transcript", ev("laneTops().sub") == 20 and ev("laneTops().text") == 66)
@@ -425,7 +425,14 @@ with sync_playwright() as p:
               and ev("blocks.some(b => b.display.includes('stadion.'))") and '"veld."' not in json.dumps(refine.load_draft(A1)["transcript"]))
         page.keyboard.press("Escape")
 
-        # 9. Opnieuw maken via de puntjes: het maakvenster opnieuw, het handwerk weg, de nieuwe tekst erin.
+        # 9. Opnieuw maken via ≡ (alleen op de actieve tab): het maakvenster opnieuw, het handwerk weg, de nieuwe tekst erin.
+        if ev("mode") != "transcript":
+            page.click("#modeT")
+            page.wait_for_function("mode === 'transcript'")
+        check("tabs: het menu van een andere tab is niet te zien", not page.locator("#subMore").is_visible())
+        page.click("#modeS")
+        page.wait_for_function("mode === 'subtitles'")
+        check("tabs: het menu (≡) staat op de actieve tab", page.locator("#subMore").is_visible())
         page.click("#subMore")
         page.click('#subMenu [data-act="again"]')
         page.locator("#mkCount b").wait_for(timeout=5000)
@@ -477,7 +484,9 @@ with sync_playwright() as p:
         page.wait_for_function("mode === 'transcript'", timeout=3000)
         check("klik op de andere baan wisselt van laag", True)
 
-        # 12. Op een andere plek bewaren via de puntjes.
+        # 12. Op een andere plek bewaren via ≡.
+        page.click("#modeS")
+        page.wait_for_function("mode === 'subtitles'")
         answer["path"] = str(out / "kopie.srt")
         page.click("#subMore")
         page.click('#subMenu [data-act="elsewhere"]')
