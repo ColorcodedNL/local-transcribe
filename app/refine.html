@@ -534,6 +534,8 @@ const TEXT = {
     trCare: "Gemaakt met AI-modellen. Transcripten, vertalingen, sprekers en suggesties kunnen fouten bevatten, ook als ze goed klinken. Controleer ze voordat je ze publiceert of doorstuurt. Er is geen garantie op de juistheid of volledigheid.", trCareShort: "Voorstellen kunnen fouten bevatten, kijk ze na.",
     trLangHead: "Taal", trModelHead: "Vertalen aanzetten",
     trSetupIntro: "Vertalen doet een taalmodel. Het aanbevolen model draait op deze Mac en wordt één keer gedownload; daarna gaat er niets over internet.",
+    trOffHead: "Vertalen en inkorten staat uit", trOffTitle: "Taalmodel weer aanzetten",
+    trOffIntro: (m, have) => "Je hebt het uitgezet in Instellingen. Kies een model om het weer aan te zetten. " + (have ? `${m} staat nog op deze Mac en hoeft niet opnieuw gedownload te worden.` : `${m} moet nog gedownload worden.`),
     trQwen: "Qwen 3.5 4B (aanbevolen)", trQwenInfo: (maker, gb, lic) => `Van ${maker} · ${String(gb).replace(".", ",")} GB download · licentie ${lic} · draait op deze Mac`,
     trQwen9: "Qwen 3.5 9B (betere vertalingen)", trQwen9Info: (gb, lic, mem) => `${String(gb).replace(".", ",")} GB download · bijna twee keer zo langzaam · licentie ${lic} · aangeraden vanaf ${mem} GB geheugen`,
     trTight: (mac, mem) => `Deze Mac heeft ${mac} GB geheugen, minder dan de aangeraden ${mem} GB. Vertalen kan traag worden of mislukken, zeker met andere programma's open. Kies bij twijfel 4B.`,
@@ -647,6 +649,8 @@ const TEXT = {
     trCare: "Made with AI models. Transcripts, translations, speakers and suggestions can contain mistakes, also when they sound right. Check them before you publish or pass them on. There is no guarantee that they are correct or complete.", trCareShort: "Proposals can contain mistakes, check them.",
     trLangHead: "Language", trModelHead: "Turn on translating",
     trSetupIntro: "A language model does the translating. The recommended model runs on this Mac and is downloaded once; after that nothing goes over the internet.",
+    trOffHead: "Translate and shorten is off", trOffTitle: "Turn the language model back on",
+    trOffIntro: (m, have) => "You turned it off in Settings. Choose a model to turn it back on. " + (have ? `${m} is still on this Mac and does not need to be downloaded again.` : `${m} still has to be downloaded.`),
     trQwen: "Qwen 3.5 4B (recommended)", trQwenInfo: (maker, gb, lic) => `By ${maker} · ${gb} GB download · ${lic} license · runs on this Mac`,
     trQwen9: "Qwen 3.5 9B (better translations)", trQwen9Info: (gb, lic, mem) => `${gb} GB download · almost twice as slow · ${lic} license · recommended from ${mem} GB of memory`,
     trTight: (mac, mem) => `This Mac has ${mac} GB of memory, less than the recommended ${mem} GB. Translating can become slow or fail, especially with other apps open. When in doubt, choose 4B.`,
@@ -2703,10 +2707,17 @@ function shownLane() {
 const COMMON = ["nl", "en", "de", "fr", "es", "it", "pt", "da", "sv", "nb", "fi", "pl", "tr", "ar", "uk", "zh", "ja"];
 const trWith = () => picked_("trWith") === "own" ? (picked_("trOwnKind") || "server") : picked_("trWith") || "qwen";
 const onMac = w => w === "qwen" || w === "qwen9";   // draait in de app zelf (translate_mlx.LOCAL)
-let trFor = "";   // "sug": het venster zet alleen het model aan, voor de AI-suggesties
-function openTranslate(forSug = false) {
+let trThen = null;   // gezet: het venster zet alleen het model aan en gaat dan hiermee verder (AI-suggesties, Korter maken, opnieuw vertalen)
+// Het vertalen kan intussen in Instellingen uit- of aangezet zijn, of een ander model gekregen hebben.
+async function freshTranslate() {
+  try { const r = await fetch("/translate"); if (r.ok) D.translate = await r.json(); } catch (e) { /* dan wat het venster al wist */ }
+  return D.translate.enabled;
+}
+async function openTranslate(then) {
   if (busy || job || sugRun) return;
-  trFor = forSug === true ? "sug" : "";
+  await freshTranslate();
+  if (busy || job || sugRun) return;
+  trThen = typeof then === "function" ? then : null;
   closeMenu(); closeSubMenu();
   const st = D.translate, have = Object.keys(D.versions || {}), base = D.transcript.language || "";
   const found = textLangs(), codes = [];
@@ -2721,7 +2732,9 @@ function openTranslate(forSug = false) {
   trDirPair = both ? [found[0], found[1]] : null;
   $("trLang").innerHTML = codes.map(c => `<option value="${c}"${c === wanted ? " selected" : ""}>${esc(T.languageName(c))} (${c.toUpperCase()})</option>`).join("");
   $("trTitle").textContent = T.trTitle; $("trIntro").textContent = T.trIntro + (st.enabled ? " " + T.trUses(st.with === "qwen" ? st.recommended.title : st.with === "qwen9" ? st.larger.title : st.model) : "");
-  $("trLangHead").textContent = T.trLangHead; $("trModelHead").textContent = T.trModelHead; $("trSetupIntro").textContent = T.trSetupIntro;
+  const off = !st.enabled && st.used, title = (st.with === "qwen9" ? st.larger : st.recommended).title;   // eerder aan geweest
+  $("trLangHead").textContent = T.trLangHead; $("trModelHead").textContent = off ? T.trOffHead : T.trModelHead;
+  $("trSetupIntro").textContent = off ? T.trOffIntro(title, st.downloaded) : T.trSetupIntro;
   $("trQwen").textContent = T.trQwen; $("trQwenInfo").textContent = T.trQwenInfo(st.recommended.maker, st.recommended.size_gb, st.recommended.license);
   $("trQwen9").textContent = T.trQwen9; $("trQwen9Info").textContent = T.trQwen9Info(st.larger.size_gb, st.larger.license, st.larger.memory_gb);
   $("trTight").textContent = T.trTight(st.larger.mac_gb, st.larger.memory_gb);
@@ -2734,21 +2747,22 @@ function openTranslate(forSug = false) {
   $("trTest").textContent = T.trTest; $("trCancel").textContent = T.trCancel; $("trTyped").textContent = T.trTyped;
   $("trMsg").textContent = ""; $("trSetup").hidden = st.enabled;
   $("trCare").textContent = st.enabled ? T.trCareShort : T.trCare;   // de volledige tekst staat ook in Over (app_main.AI_NOTICE)
-  $("trLangHead").hidden = !!trFor; $("trTyped").hidden = !!trFor;
-  if (trFor) { $("trDirBox").hidden = true; $("trTitle").textContent = T.sugSetupTitle; $("trIntro").textContent = T.sugSetupIntro; }
+  $("trLangHead").hidden = !!trThen; $("trTyped").hidden = !!trThen;
+  if (trThen) { $("trDirBox").hidden = true; $("trTitle").textContent = off ? T.trOffTitle : T.sugSetupTitle; $("trIntro").textContent = off ? "" : T.sugSetupIntro; }
+  $("trIntro").hidden = !$("trIntro").textContent;
   $("trBack").hidden = false; trUi(); $("trGo").focus();
 }
 let trDirPair = null;
 const trCodes = () => trDirPair && picked_("trDir") === "both" ? trDirPair : [$("trLang").value];
 function trUi() {
   const setup = !D.translate.enabled, w = trWith();
-  $("trLangLine").hidden = !!trFor || (!!trDirPair && picked_("trDir") === "both");
+  $("trLangLine").hidden = !!trThen || (!!trDirPair && picked_("trDir") === "both");
   $("trOwnLine").hidden = !D.translate.choices.includes("server");   // translator.OFFERED
   $("trOwnBox").hidden = picked_("trWith") !== "own";
   $("trServerBox").hidden = w !== "server"; $("trClaudeBox").hidden = w !== "claude";
   $("trTest").hidden = !setup || onMac(w);
   $("trTight").hidden = w !== "qwen9" || !D.translate.larger.tight;
-  $("trGo").textContent = trFor ? T.sugGoSetup : setup ? T.trGoSetup : T.trGo; $("trGo").disabled = false; $("trTest").disabled = false;
+  $("trGo").textContent = trThen ? T.sugGoSetup : setup ? T.trGoSetup : T.trGo; $("trGo").disabled = false; $("trTest").disabled = false;
 }
 function closeTr() { $("trBack").hidden = true; }
 function trChoice() {
@@ -2791,7 +2805,7 @@ $("trGo").onclick = async () => {
       if (!j.ok) { $("trMsg").className = "bad"; $("trMsg").textContent = j.error || "?"; $("trGo").disabled = false; return; }
       D.translate = j.state;
     }
-    if (trFor) { closeTr(); suggest(); return; }
+    if (trThen) { closeTr(); trThen(); return; }
     for (const c of codes.slice(1)) D.versions[c] = await call(`/refine/version/start?language=${c}`);   // de tweede richting
     await startVersion(codes[0]);
     closeTr();
@@ -2886,8 +2900,9 @@ $("subMenu").addEventListener("click", async e => {
   if (act === "add") { openTranslate(); return; }
   if (act === "again") {
     if (saveTimer) await saveDraft();
-    if (!D.translate.enabled) { openTranslate(); return; }
-    runTranslate(vlang); return;
+    const code = vlang;
+    if (!await freshTranslate()) { openTranslate(() => runTranslate(code)); return; }
+    runTranslate(code); return;
   }
   clearTimeout(saveTimer); saveTimer = null;
   try {
@@ -3038,7 +3053,8 @@ async function askShorter(b) {
 }
 async function suggest() {
   if (busy || job || sugRun || mode !== "subtitles") return;
-  if (!D.translate.enabled) { openTranslate(true); return; }
+  if (!await freshTranslate()) { openTranslate(suggest); return; }
+  if (busy || job || sugRun || mode !== "subtitles") return;
   if (saveTimer) await saveDraft();
   sugRun = {done: 0, total: 0, made: 0, stop: false, st: null}; updated(false, blocks[picked]);
   let message = "", solved = {divided: 0, earlier: 0};
@@ -3071,7 +3087,8 @@ async function suggest() {
 async function shorten(i) {
   if (busy || job || sugRun) return;
   const b = blocks[i]; if (!b || !b.chk) return;
-  if (!D.translate.enabled) { openTranslate(true); return; }
+  if (!await freshTranslate()) { openTranslate(() => shorten(blocks.indexOf(b))); return; }
+  if (busy || job || sugRun) return;
   if (b.end - b.start <= 1.0) return flash(T.shortTooShort);   // te kort: dan ligt het aan de tijd, niet aan de tekst
   busy = true; flash(T.shortening);
   try {

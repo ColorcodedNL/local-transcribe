@@ -103,6 +103,7 @@ with sync_playwright() as p:
 
         # 0. Een eigen model (server, Claude) is nog niet te kiezen; de rest van deze test zet het wel aan.
         page.click("#verAdd")
+        page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
         check("+ Vertaling: alleen de twee modellen op deze Mac, geen eigen model",
               page.locator('input[name="trWith"]:visible').count() == 2 and not page.locator("#trOwnLine").is_visible()
               and not page.locator("#trOwnBox").is_visible() and "Claude" not in page.locator("#trBox").inner_text())
@@ -117,6 +118,7 @@ with sync_playwright() as p:
         # 1. Nog geen vertaling: + Vertaling staat er, de tab niet.
         check("start: + Vertaling, geen Vertaling-tab", page.locator("#verAdd").is_visible() and not page.locator("#modeV").is_visible())
         page.click("#verAdd")
+        page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
         check("+ Vertaling: venster met taal en (eerste keer) de modelkeuze",
               page.locator("#trBack").is_visible() and page.locator("#trSetup").is_visible()
               and "Qwen 3.5 4B (aanbevolen)" in page.locator("#trBox").inner_text())
@@ -237,6 +239,7 @@ with sync_playwright() as p:
               not page.locator("#modeV").is_visible() and ev("laneTops().ver") is None and page.locator("#verAdd").is_visible()
               and not refine._version_path(A1, "nl").exists())
         page.click("#verAdd")
+        page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
         check("tweede keer: geen modelkeuze meer", not page.locator("#trSetup").is_visible() and "Vertaalt met proefmodel" in page.locator("#trIntro").inner_text())
         check("tweede keer: alleen de korte regel", page.locator("#trCare").inner_text() == "Voorstellen kunnen fouten bevatten, kijk ze na.")
         page.check('input[name="trDir"][value="one"]')
@@ -288,6 +291,7 @@ with sync_playwright() as p:
         page.click('#subMenu [data-vact="delete"]')
         page.wait_for_function("vlang === '' && mode === 'transcript'", timeout=4000)
         page.click("#verAdd")
+        page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
         check("over en weer: standaard gekozen bij een tweetalige clip", ev("trCodes()") == ["nl", "en"])
         page.click("#trGo")
         page.wait_for_function("job === null && mode === 'translation' && D.versions.en && D.versions.nl"
@@ -391,6 +395,43 @@ with sync_playwright() as p:
         check("⌘Z: de oude tekst en de suggestie terug", ev(f"blocks[{i}].display") != sug and ev(f"blocks[{i}].sug") == sug)
         page.click(f"#b{i} .sugx")
         check("× laat de suggestie weg", ev(f"blocks[{i}].sug") is None and page.locator(f"#b{i} .sug").count() == 0)
+
+        # 8d-2. Uitgezet in Instellingen terwijl Refine openstaat: elke knop die het model nodig heeft, meldt dat eerst.
+        import translate_mlx
+        _downloaded, translate_mlx.downloaded = translate_mlx.downloaded, lambda which="qwen": True
+        _with, asked_before = serve.setting.get("refine.translate_with"), len(asked)
+        serve.setting.put("refine.translate_with", "qwen9")
+
+        def meldt(label, act):
+            serve.setting.put("refine.translate", False)
+            act()
+            page.wait_for_selector("#trBack:not([hidden])", timeout=4000)
+            box = page.locator("#trBox").inner_text()
+            check(f"uitgezet, dan {label}: melding dat het uit staat, het oude model gekozen en nog op deze Mac",
+                  "vertalen en inkorten staat uit" in box.lower() and "Qwen 3.5 9B staat nog op deze Mac" in box and ev("trWith()") == "qwen9"
+                  and len(asked) == asked_before and not translator.enabled(), box)
+
+        meldt("AI-suggesties", lambda: page.click("#sugBtn"))
+        check("uitgezet: geen taalkeuze bij AI-suggesties, de knop heet Aanzetten",
+              not page.locator("#trLangLine").is_visible() and page.locator("#trGo").inner_text() == "Aanzetten")
+        if os.environ.get("SHOT3"):
+            page.screenshot(path=os.environ["SHOT3"])
+        page.click("#trCancel")
+        check("uitgezet: annuleren laat het uit", not translator.enabled() and len(asked) == asked_before)
+        meldt("+ Vertaling", lambda: ev("$('verAdd').onclick()"))
+        check("uitgezet: bij + Vertaling staat de taalkeuze er gewoon bij", page.locator("#trTitle").inner_text() == "Vertaling maken")
+        page.click("#trCancel")
+        i = ev("blocks.findIndex(b => !b.sug && b.end - b.start > 1.0)")
+        others = ev("blocks.filter(b => b.sug).length")
+        meldt("Korter maken", lambda: page.evaluate("i => shorten(i)", i))
+        page.click("#trGo")
+        page.wait_for_function(f"blocks[{i}].sug", timeout=8000)
+        check("weer aangezet: het gaat meteen verder met die ene ondertitel", translator.enabled() and translator.choice() == "qwen9"
+              and ev("blocks.filter(b => b.sug).length") == others + 1 and len(asked) > asked_before,
+              (translator.choice(), others, ev("blocks.filter(b => b.sug).length"), len(asked) - asked_before))
+        page.click(f"#b{i} .sugx")
+        serve.setting.put("refine.translate_with", _with)
+        translate_mlx.downloaded = _downloaded
         page.evaluate("R.cps = 17; updated(false)")
 
         # 8e. Herverdelen (stap 1 van de knop), op losse ondertitels: [spreker, begin, tijd per woord, tekst].

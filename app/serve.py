@@ -2695,7 +2695,7 @@ translation_lock = threading.Lock()
 def translation_state():
     import translate_mlx
     which = translator.choice()
-    return {"enabled": translator.enabled(), "with": which, "choices": list(translator.OFFERED), "leaves_mac": translator.leaves_mac(),
+    return {"enabled": translator.enabled(), "used": setting.stored("refine.translate_with") is not None, "with": which, "choices": list(translator.OFFERED), "leaves_mac": translator.leaves_mac(),
             "model": translator.model_title(), "recommended": translate_mlx.describe("qwen"),
             "larger": translate_mlx.describe("qwen9"),
             "downloaded": which not in translate_mlx.LOCAL or translate_mlx.downloaded(which),
