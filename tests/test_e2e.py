@@ -718,7 +718,9 @@ with sync_playwright() as p:
         check("Instellingen: zonder sessie geen toegang", refused == 403, refused)
         page.goto(BASE + "/settings-window?tab=general")   # eerdere stappen lieten Integraties als laatste tab achter
         page.wait_for_function("document.title === 'Algemeen'", timeout=5000)
-        check("Instellingen: zeven tabs, met Vertalen en Sneltoetsen", page.get_by_role("tab").count() == 7, page.get_by_role("tab").count())
+        order = page.evaluate("[...document.querySelectorAll('nav [data-tab]')].map(b => b.dataset.tab)")
+        check("Instellingen: zeven tabs, eerst bron en bestemming, dan de bewerking",
+              order == ["general", "files", "integrations", "transcription", "words", "translate", "shortcuts"] == page.evaluate("TABS"), order)
         page.get_by_role("tab", name="Bestanden").click()
         page.wait_for_function("document.title === 'Bestanden'", timeout=5000)
         page.wait_for_timeout(300)
