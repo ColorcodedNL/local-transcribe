@@ -65,12 +65,13 @@ ln -s /Applications "$STAGE/Applications"
 
 rm -f "$OUT"
 # diskutil image create vervangt hdiutil create (deprecated sinds macOS 27); het volume wordt APFS, dat macOS 13 leest.
-# Op een oudere Mac zonder die opdracht blijft het hdiutil.
-if diskutil image create from --help >/dev/null 2>&1; then
-  diskutil image create from --format UDZO --volumeName "$NAME" "$STAGE" "$OUT"
-else
-  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT"
-fi
+# ULMO is LZMA: kleiner dan UDZO, inpakken duurt langer; macOS 10.15 en nieuwer leest het. Kan diskutil het niet (een
+# oudere Mac zonder die opdracht of zonder ULMO), dan maakt hdiutil de dmg.
+diskutil image create from --format ULMO --volumeName "$NAME" "$STAGE" "$OUT" || {
+  echo "diskutil lukte niet, nu met hdiutil"
+  rm -f "$OUT"
+  hdiutil create -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format ULMO -ov "$OUT"
+}
 rm -rf "$STAGE"
 
 if [ "$NOTARIZE" = 1 ]; then
