@@ -1266,7 +1266,7 @@ const editing = () => document.activeElement.matches('input[type="text"], input[
 // met focus telt niet als typen; load bewaart een half ingevulde regel en tekent alleen bij een verschil.
 const typing = () => editing() && !!document.activeElement.value;
 setInterval(() => {
-  if (!$("sheet").hidden) return;
+  if (document.hidden || !$("sheet").hidden) return;   // niet in beeld: verversen gebeurt bij focus
   if ((current === "integrations" && !editing()) || (current === "words" && !typing())) load(current);
   else if (current === "translate" && !editing() && data.extra && data.extra.translate && (data.extra.translate.job || {}).kind === "download"
            && ["loading", "download"].includes(data.extra.translate.job.state)) load(current);

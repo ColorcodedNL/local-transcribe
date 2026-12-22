@@ -1319,6 +1319,22 @@ with sync_playwright() as p:
         check("A: een andere Iconik kiezen haalt de melding weg", page.locator("#double").count() == 0)
         serve.remove_integration(used)
 
+        # --- een venster dat niemand ziet, ververst niet elke seconde; terug in beeld meteen
+        page.goto(BASE)
+        page.locator("#strip").wait_for(timeout=5000)
+        polls = []
+        page.on("request", lambda request: polls.append(1) if request.url.endswith("/state") else None)
+        page.wait_for_timeout(2500)
+        check("rust: in beeld elke seconde verversen", len(polls) >= 2, len(polls))
+        page.evaluate("Object.defineProperty(document, 'hidden', {get: () => window.away, configurable: true}); window.away = true")
+        page.wait_for_timeout(1200)
+        polls.clear()
+        page.wait_for_timeout(2500)
+        check("rust: niet in beeld, niet verversen", not polls, len(polls))
+        page.evaluate("window.away = false; document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_timeout(300)
+        check("rust: terug in beeld meteen verversen", len(polls) >= 1, len(polls))
+
         browser.close()
     except Exception as error:
         # Een stap liep vast: zeg welke, en welke verzoeken de ontvanger weigerde.

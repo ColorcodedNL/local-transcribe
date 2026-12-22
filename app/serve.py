@@ -3236,7 +3236,7 @@ def auto_active(instance=None):
 def release_models_now():
     try:
         transcribe.release_models()
-        transcribe.memory_report("vrijgeven")
+        transcribe.memory_report("vrijgeven", last=True)
     except Exception as error:
         print(f"Modellen vrijgeven mislukte: {error}")
 

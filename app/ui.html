@@ -851,7 +851,13 @@ setInterval(() => { if (!$("drop").hidden && Date.now() - lastOver > 500) dropZo
 document.addEventListener("dragleave", e => { if (!withFiles(e)) return; if (--dragging <= 0) dropZone(false); });
 document.addEventListener("drop", e => { if (!withFiles(e)) return; e.preventDefault(); dropZone(false); setTimeout(tick, 400); });
 
-tick(); setInterval(tick, 1000);
+// Een venster dat niemand ziet (dicht, geminimaliseerd, achter een ander venster) hoeft niet elke seconde te verversen:
+// dan nog maar twee keer per minuut, en meteen weer zodra het in beeld komt.
+let lastTick = 0;
+const refresh = () => { lastTick = Date.now(); tick(); };
+refresh(); setInterval(() => { if (!document.hidden || Date.now() - lastTick > 30000) refresh(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("focus", refresh);
 </script>
 </body>
 </html>

@@ -49,23 +49,23 @@ def print(*args, **kwargs):  # noqa: A001 - bewust: logregels van het vooruit le
 
 
 MEMORY_PROBES = []   # functies die een korte geheugentekst geven; een engine zet er een bij
-_meter = {"peak": 0, "since": None, "thread": None}
+_meter = {"peak": 0, "since": None, "stop": None}   # stop: beëindigt de draad die de piek bijhoudt
 
 
 
-def memory_report(stage):
-    """Logregel met geheugen en tijd sinds de vorige meting, ook de piek daartussen."""
+def memory_report(stage, last=False):
+    """Logregel met geheugen en tijd sinds de vorige meting, ook de piek daartussen. Voor de piek kijkt een draad vier
+    keer per seconde; `last` stopt die, zodat er niets meer draait als er geen opdracht is. De volgende start hem weer."""
     if getattr(_local, "lines", None) is not None:
         return  # vooruit lezen: de metingen horen bij de opdracht die nu loopt
     try:
         now = time.time()
-        if _meter["thread"] is None:
-            def sample():
-                while True:
+        if _meter["stop"] is None and not last:
+            def sample(stop):
+                while not stop.wait(0.25):
                     _meter["peak"] = max(_meter["peak"], system.process_footprint())
-                    time.sleep(0.25)
-            _meter["thread"] = threading.Thread(target=sample, daemon=True)
-            _meter["thread"].start()
+            _meter["stop"] = threading.Event()
+            threading.Thread(target=sample, args=(_meter["stop"],), daemon=True).start()
         current = system.process_footprint()
         peak = max(_meter["peak"], current)
         since = _meter["since"] or now
@@ -86,6 +86,10 @@ def memory_report(stage):
         _meter["peak"], _meter["since"] = 0, now
     except Exception as error:
         print(f"Meting {stage}: lukte niet ({type(error).__name__}: {error})")
+    finally:
+        if last and _meter["stop"] is not None:
+            _meter["stop"].set()
+            _meter["stop"], _meter["since"] = None, None
 
 
 class Stopped(BaseException):
