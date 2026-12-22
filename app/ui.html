@@ -8,13 +8,13 @@
 :root {
   --window: #f5f6f7; --side: #e9ebee; --surface: #ffffff; --line: #d9dde2;
   --text: #1c1f23; --muted: #6a727d; --accent: #1a6fe0;
-  --good: #2e9a48; --warn: #b07a10; --bad: #c9412b; --idle: #b9bfc7;
+  --cloud: #0a7a55; --here: #6d3fc4; --good: #2e9a48; --warn: #b07a10; --bad: #c9412b; --idle: #b9bfc7;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --window: #1d2025; --side: #171a1e; --surface: #262a30; --line: #343941;
     --text: #e8eaed; --muted: #8d95a0; --accent: #4c9dff;
-    --good: #62c370; --warn: #e0a83a; --bad: #e5634d; --idle: #4a505a;
+    --cloud: #45cfa0; --here: #b79bff; --good: #62c370; --warn: #e0a83a; --bad: #e5634d; --idle: #4a505a;
   }
 }
 * { box-sizing: border-box; }
@@ -80,7 +80,8 @@ button.x { font: inherit; background: none; border: 0; color: var(--muted); padd
 .news .foot { justify-content: space-between; align-items: center; }
 .top { display: flex; gap: 10px; align-items: baseline; }
 .title[data-asset], .title[data-reveal] { cursor: pointer; } .title[data-asset]:hover, .title[data-reveal]:hover { color: var(--accent); }
-.title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550;
+.gap { flex: 1; }
+.title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550;
          -webkit-user-select: text; user-select: text; }
 .state { color: var(--muted); white-space: nowrap; }
 section.set p.autostate { margin-bottom: 1.4em; }   /* zo specifiek als section.set p, anders wint die */
@@ -89,6 +90,15 @@ button.tag.jump { font-family: inherit; background: none; color: var(--accent); 
 button.tag.jump:hover { background: var(--accent); color: #fff; }
 .tag { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .state.bezig { color: var(--accent); } .state.klaar { color: var(--good); } .state.fout { color: var(--bad); } .state.afgebroken, .state.gestopt { color: var(--muted); } .state.teruggezet { color: var(--warn); }
+/* Waar een regel vandaan komt, vooraan in een vaste kolom: de titels blijven recht onder elkaar staan. */
+.from { flex: none; position: relative; width: 56px; text-align: center; font-size: 11px; color: var(--here); }
+.from.cloud { color: var(--cloud); }
+.from b { display: block; font-weight: 600; line-height: 17px; padding: 0 5px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+          background: color-mix(in srgb, currentColor 16%, transparent); }
+.from .proxied { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; }
+.told > :not(.top) { margin-left: 66px; }
+.named .from { width: 92px; } .named .told > :not(.top) { margin-left: 102px; }   /* meer Iconiks: hun eigen namen */
+.grp .from { width: auto; }
 .msg { color: var(--muted); margin-top: 2px; -webkit-user-select: text; user-select: text; }
 .msg.fout { color: var(--bad); }
 .stages { display: grid; grid-template-columns: 1fr 4fr 2fr 1fr; gap: 3px; margin-top: 8px; }
@@ -601,12 +611,14 @@ function groupHead(folder, members) {
   const place = stuck ? `<div class="place"><span class="why">${esc(placeError[stuck.n] || stuck.message)}</span>${placeButtons(stuck.n)}</div>` : "";
   return `<button class="fold" data-fold="${esc(folder.path)}" aria-expanded="${!isFolded}" aria-label="${isFolded ? T.unfold : T.fold}">${isFolded ? "▸" : "▾"}</button>${FOLDER}`
     + `<div class="gname"><b title="${esc(folder.name)}">${esc(folder.name)}</b><span>${esc(line)}</span>${place}</div>`
-    + (mixed ? `<span class="tag">${T.local}</span>` : "")
+    + (mixed ? `<span class="from here"><b>${T.local}</b></span>` : "")
     + (folder.watched || held ? `<button class="eye${held ? " on" : ""}" data-pause="${esc(folder.path)}" data-on="${held ? 1 : 0}" aria-pressed="${held}" title="${esc(held ? T.resumeTip : T.pauseTip)}">${held ? PLAY : PAUSE}${esc(held ? T.resume : T.pause)}</button>` : "")
     + `<button class="eye${folder.watched ? " on" : ""}" data-watch="${esc(folder.path)}" data-on="${folder.watched ? 1 : 0}" aria-pressed="${!!folder.watched}" title="${esc(folder.watched ? T.followingTip : T.followTip)}">${EYE}${esc(folder.watched ? T.following : T.follow)}</button>`;
 }
 const proxyShape = p => T.channels(p.channels || 0) + (p.size ? `, ${Math.round(p.size / 1e6)} MB` : "");
 const removable = job => !["wachtend", "bezig"].includes(job.status);
+// Het label vooraan: de naam van de Iconik als er meer zijn, anders alleen als lokaal en Iconik door elkaar staan.
+const fromName = job => job.group ? "" : job.source || (mixed ? (job.local ? T.local : "Iconik") : "");
 function row(job, isOpen) {
   let state = job.gone ? T.gone : job.replaced ? T.replaced : T.status[job.status] || job.status, msg = job.message || "";
   if (job.status === "bezig" && job.stopping) state = T.stopping;
@@ -624,7 +636,9 @@ function row(job, isOpen) {
   const rf = job.refine || {};
   const marks = (rf.refined ? `<span class="tag">${T.refinedTag}</span>` : "") + (rf.draft ? `<span class="tag draft">${T.draftTag}</span>` : "")
     + (rf.subtitles ? `<button class="tag jump" data-subtitles="${esc(job.item)}" title="${T.subtitlesOpen}">${T.subtitlesTag}</button>` : "");
-  let html = `<div class="top"><div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${job.source ? `<span class="tag source">${esc(job.source)}</span>` : ""}${mixed && !job.group ? `<span class="tag kind">${job.local ? T.local : "Iconik"}</span>` : ""}${(job.proxy || {}).use ? `<span class="tag proxied" title="${T.viaProxyTip}">Proxy</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${toggle}${stop}<div class="state ${job.gone || job.replaced ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
+  const from = fromName(job), viaProxy = !!(job.proxy || {}).use;
+  if (from && viaProxy && !msg) msg = "\u00a0";   // de tweede regel is er altijd: daar staat proxy
+  let html = `<div class="top">${from ? `<span class="from ${job.local ? "here" : "cloud"}"><b title="${esc(from)}">${esc(from)}</b>${viaProxy ? `<span class="proxied" title="${T.viaProxyTip}">proxy</span>` : ""}</span>` : ""}<div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${toggle}<span class="gap"></span>${viaProxy && !from ? `<span class="tag proxied" title="${T.viaProxyTip}">Proxy</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${stop}<div class="state ${job.gone || job.replaced ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
   if (job.status === "plek" && !job.group) html += `<div class="place"><span class="why">${esc(placeError[job.n] || job.message)}</span>${placeButtons(job.n)}</div>`;
   else if (job.status === "proxy") html += `<div class="place"><span class="why">${esc(T.noOriginal)} ${esc(placeError[job.n] || job.message)}</span>`
     + `<button class="go" data-proxy="${job.n}" title="${esc(T.useProxyTip)}">${esc(T.useProxy(proxyShape(job.proxy || {})))}</button><button class="btn" data-original="${job.n}">${T.chooseFolder}</button></div>`;
@@ -754,6 +768,7 @@ async function tick() {
   if (drawn.empty) { list.innerHTML = ""; drawn.empty = false; }
   jobsByN = {};
   mixed = s.jobs.some(j => j.local) && s.jobs.some(j => !j.local && j.item);
+  list.classList.toggle("named", s.jobs.some(j => j.source));
   // De volgorde blijft die van de lijst (nieuwste eerst); een groep staat waar zijn nieuwste bestand staat, met zijn
   // bestanden eronder. Een gevolgde map zonder opdrachten staat bovenaan.
   const folders = Object.fromEntries((s.folders || []).map(f => [f.path, f]));
@@ -798,7 +813,7 @@ async function tick() {
   const putJob = (job, child) => {
     const id = "job-" + job.n, isOpen = open[job.n] ?? job.status === "bezig";
     jobsByN[job.n] = job;
-    const el = put(id, "job" + (child ? " child" : "") + (job.gone || job.replaced ? " gone" : ""), row(job, isOpen));
+    const el = put(id, "job" + (child ? " child" : "") + (fromName(job) ? " told" : "") + (job.gone || job.replaced ? " gone" : ""), row(job, isOpen));
     el.classList.toggle("sel", job.n === selected);
     el.querySelector(".el").textContent = job.status === "bezig" ? " " + clock(job.elapsed || 0) : "";
   };

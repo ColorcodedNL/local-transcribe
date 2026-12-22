@@ -502,9 +502,28 @@ with sync_playwright() as p:
         first_row.get_by_role("button", name="Proxy gebruiken").click()
         first_row.get_by_text("wacht sinds").wait_for(timeout=5000)
         check("proxy: alleen de aangeklikte gaat verder", ask1.proxy["use"] and ask1.status == "wachtend" and ask2.status == "proxy")
-        first_row.locator(".tag.proxied").wait_for(timeout=5000)
-        check("proxy: het label Proxy alleen bij de clip die hem gebruikt", first_row.locator(".tag.proxied").inner_text() == "Proxy"
-              and second_row.locator(".tag.proxied").count() == 0)
+        first_row.locator(".proxied").wait_for(timeout=5000)
+        check("proxy: het label Proxy alleen bij de clip die hem gebruikt", first_row.locator(".proxied").inner_text().lower() == "proxy"
+              and second_row.locator(".proxied").count() == 0)
+        # Lokaal en Iconik door elkaar: de herkomst vooraan, proxy eronder, en de titels recht onder elkaar
+        beside = serve.jobs.append(serve.job_list.Job(n=serve.jobs.next_number(), item="local:" + "e" * 64, title="naast.mov",
+                                                      status="klaar", path="/Volumes/Kaart/naast.mov", result={"segments": 3, "speakers": 1},
+                                                      tracks=[{"n": 1, "used": True, "db": -20.0, "note": "geluid", "env": []}]))
+        near = page.locator(f"#job-{beside.n}")
+        near.locator(".from.here").wait_for(timeout=5000)
+        spot = first_row.locator(".from.cloud")
+        check("herkomst: Lokaal en Iconik vooraan", near.locator(".from b").inner_text() == "Lokaal" and spot.locator("b").inner_text() == "Iconik")
+        left = lambda row, what: row.locator(what).bounding_box()["x"]
+        check("herkomst: titels en tweede regels recht onder elkaar", len({round(left(near, ".title")), round(left(first_row, ".title")),
+              round(left(near, ".msg")), round(left(first_row, ".msg"))}) == 1)
+        ends = lambda what: near.locator(what).bounding_box()["x"] + near.locator(what).bounding_box()["width"]
+        check("sporen: direct achter de titel, Refine rechts", 0 < left(near, "[data-toggle]") - ends(".title") < 20
+              and left(near, "[data-refine]") - ends("[data-toggle]") > 50)
+        under, second = spot.locator(".proxied").bounding_box(), first_row.locator(".msg").bounding_box()
+        check("herkomst: proxy op de tweede regel, binnen de rij", abs(under["y"] - second["y"]) < 6 and first_row.locator(".tag.proxied").count() == 0
+              and under["y"] + under["height"] <= first_row.bounding_box()["y"] + first_row.bounding_box()["height"], (under, second))
+        serve.jobs.remove(beside.n)
+        near.wait_for(state="detached", timeout=5000)
         ask1.set(status="bezig", stage="proxy", fraction=0.4, started=ask1.added)
         first_row.get_by_text("Proxy ophalen 40%").wait_for(timeout=5000)
         check("proxy: het ophalen staat in de rij", True)
@@ -525,7 +544,7 @@ with sync_playwright() as p:
         serve.current[0] = None
         ask1.set(status="klaar", stopping=False, result={"segments": 12, "speakers": 2})
         first_row.get_by_text("12 regels").wait_for(timeout=5000)
-        check("proxy: het label blijft als hij klaar is", first_row.locator(".tag.proxied").count() == 1)
+        check("proxy: het label blijft als hij klaar is", first_row.locator(".proxied").count() == 1)
         # Dezelfde clip nog eens gedaan, nu op het origineel: alleen de nieuwste regel opent Refine
         again = serve.jobs.append(serve.job_list.Job(
             n=serve.jobs.next_number(), item=ask1.item, title=ask1.title, status="klaar", finished=serve.datetime.now(),
@@ -533,7 +552,7 @@ with sync_playwright() as p:
         first_row.get_by_text("vervangen door een nieuwere").wait_for(timeout=5000)
         check("opnieuw gedaan: de oude regel heeft geen Refine", first_row.get_by_role("button", name="Refine").count() == 0
               and page.locator(f"#job-{again.n}").get_by_role("button", name="Refine").count() == 1)
-        check("opnieuw gedaan: de oude regel houdt het label Proxy", first_row.locator(".tag.proxied").count() == 1)
+        check("opnieuw gedaan: de oude regel houdt het label Proxy", first_row.locator(".proxied").count() == 1)
         if os.environ.get("LT_SHOT_REPLACED"):
             page.screenshot(path=os.environ["LT_SHOT_REPLACED"])
         serve.jobs.remove(again.n)
@@ -1180,8 +1199,8 @@ with sync_playwright() as p:
             serve.jobs.append(serve.job_list.Job(n=serve.jobs.next_number(), item=f"{first}:abcdef13", asset_id="abcdef13",
                                                  title="Uit de eerste", status="klaar"))
         page.goto(BASE + "/")
-        page.locator(".tag.source").first.wait_for(timeout=5000)
-        tags = {page.locator(".job", has_text=t).locator(".tag.source").inner_text() for t in ("Uit het archief", "Uit de eerste")}
+        page.locator(".from.cloud b").first.wait_for(timeout=5000)
+        tags = {page.locator(".job", has_text=t).locator(".from.cloud b").inner_text() for t in ("Uit het archief", "Uit de eerste")}
         check("twee Iconiks: elke opdracht toont bij welke Iconik hij hoort", tags == {"Archief", "Iconik"}, tags)
         check("twee Iconiks: ingelogd bij beide, geen vak Niet ingelogd", page.locator("#strip [data-go]").count() == 0)
 
