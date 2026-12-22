@@ -254,7 +254,7 @@
 <p>The app itself always moves to the Trash and <b>Open at login</b> is turned off. Files next to your media, a shared folder with word lists and everything in Iconik stay. To take the buttons out of Iconik too, first remove the integration under Settings › Integrations and tick there that the buttons can go. That applies to everyone in that Iconik environment.</p>
 <p><b>Did you already throw the app away?</b> Install it again and choose <b>Uninstall Local Transcribe…</b>, or clean up yourself. In the Finder choose <b>Go › Go to Folder…</b> (⇧⌘G) and remove:</p>
 <ul>
-<li>in <code>~/.cache/huggingface/hub</code> the folders <code>models--mlx-community--whisper-large-v3-mlx</code> and those that start with <code>models--mlx-community--Qwen3.5</code>;</li>
+<li><code>~/.cache/huggingface/hub</code>: the models, but also those of other apps that use Hugging Face. If you use such apps, rather install the app again: it only removes its own models;</li>
 <li><code>~/Library/Application Support/Local Transcribe for Iconik</code>: the settings, and also your transcripts, corrections and word lists;</li>
 <li><code>~/Library/Logs/Local Transcribe for Iconik</code>;</li>
 <li><code>~/Library/LaunchAgents/nl.colorcoded.local-transcribe.plist</code>, if it is there.</li>

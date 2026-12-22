@@ -4,17 +4,17 @@ Alleen de app slepen laat de modellen (samen tot 12 GB), de instellingen en de i
 aanvinkt, en raakt alleen vaste, bekende namen: nooit een map die hier niet genoemd is, nooit iets naast de media,
 nooit iets in Iconik en nooit de gedeelde map van de woordenlijsten.
 
-- whisper, translate: de modellen in de gewone Hugging Face-cache, alleen onze eigen mappen daar.
+- whisper, translate: de modellen in de gewone Hugging Face-cache, alleen onze eigen daar (hf_cache.py).
 - settings: instellingen, logs, tijdelijke bestanden en de inlog. De bestanden gaan pas weg als de app gestopt is
   (system.remove_after_exit): zo schrijft hij ze niet terwijl hij stopt opnieuw, en blijft een code-update bruikbaar.
 - work: transcripten, correcties en woordenlijsten, naar de prullenmand en nooit definitief.
 Het starten bij inloggen gaat altijd uit, want daarna is er niets meer om te starten. Het sprekermodel in de supportmap
 (`models`) staat er alleen op een Mac waar de app zelf gebouwd wordt, en blijft staan.
 """
-import shutil
 from pathlib import Path
 
 import base
+import hf_cache
 import system
 from base import L, print
 
@@ -28,23 +28,11 @@ class Failed(Exception):
     """Een stap lukte niet; de tekst is voor de gebruiker. Wat nog moest gebeuren, is niet gedaan."""
 
 
-def _whisper_folder():
-    from huggingface_hub import constants
-    import whisper_mlx
-    return Path(constants.HF_HUB_CACHE) / ("models--" + whisper_mlx.DEFAULT_MODEL.replace("/", "--"))
-
-
-def _size(folder):
-    try:
-        return sum(f.stat().st_size for f in folder.rglob("*") if f.is_file() and not f.is_symlink())
-    except OSError:
-        return 0
-
-
 def inventory():
     """Wat er staat, voor het venster: bytes per model, en het aantal transcripten."""
     import translate_mlx
-    return {"whisper": _size(_whisper_folder()), "translate": sum(translate_mlx.on_disk().values()),
+    import whisper_mlx
+    return {"whisper": hf_cache.size(whisper_mlx.DEFAULT_MODEL), "translate": sum(translate_mlx.on_disk().values()),
             "transcripts": sum(1 for _ in (base.SUPPORT_DIR / "transcripts").glob("*/*.json")),
             "work": any((base.SUPPORT_DIR / name).exists() for name in WORK),
             "folder": str(base.SUPPORT_DIR).replace(str(Path.home()), "~", 1)}
@@ -82,8 +70,9 @@ def run(chosen, bundle, marker, pid):
             if (base.SUPPORT_DIR / name).exists():
                 _trash(base.SUPPORT_DIR / name, L("Je werk", "Your work"))
     try:
-        if "whisper" in chosen and _whisper_folder().is_dir():
-            shutil.rmtree(_whisper_folder())
+        if "whisper" in chosen:
+            import whisper_mlx
+            hf_cache.remove(whisper_mlx.DEFAULT_MODEL)
         if "translate" in chosen:
             import translate_mlx
             translate_mlx.remove()

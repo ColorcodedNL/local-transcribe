@@ -14,12 +14,11 @@ Alleen dit bestand en whisper_mlx.py raken MLX aan.
 """
 import gc
 import re
-import shutil
 import sys
 import threading
-from pathlib import Path
 
 import base
+import hf_cache
 import system
 
 MODEL = "mlx-community/Qwen3.5-4B-MLX-4bit"
@@ -64,32 +63,17 @@ def downloaded(which="qwen"):
         return False
 
 
-def _folder(which):
-    """De map van het model in de gewone Hugging Face-cache; andere modellen en programma's hebben daar hun eigen map."""
-    from huggingface_hub import constants
-    return Path(constants.HF_HUB_CACHE) / ("models--" + LOCAL[which]["model"].replace("/", "--"))
-
-
 def on_disk():
     """{keuze: bytes} van onze taalmodellen op deze Mac, ook een half gedownload model."""
-    found = {}
-    for which in LOCAL:
-        try:
-            size = sum(f.stat().st_size for f in (_folder(which) / "blobs").glob("*") if f.is_file())
-        except OSError:
-            continue
-        if size:
-            found[which] = size
-    return found
+    found = {which: hf_cache.size(LOCAL[which]["model"]) for which in LOCAL}
+    return {which: size for which, size in found.items() if size}
 
 
 def remove(choices=tuple(LOCAL)):
     """Verwijdert deze taalmodellen van deze Mac, en niets anders uit de cache. OSError als het niet lukt."""
     release()
     for which in choices:
-        folder = _folder(which)
-        if folder.is_dir():
-            shutil.rmtree(folder)
+        hf_cache.remove(LOCAL[which]["model"])
 
 
 def ensure_model(progress=None, which="qwen"):
@@ -107,7 +91,7 @@ def ensure_model(progress=None, which="qwen"):
         total = sum(item.size or 0 for item in info.siblings)
     except Exception:
         pass
-    folder = _folder(which)
+    folder = hf_cache.folder(model)
     finished = threading.Event()
 
     def watch():

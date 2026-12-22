@@ -254,7 +254,7 @@
 <p>De app zelf gaat altijd naar de prullenmand en <b>Opstarten bij inloggen</b> gaat uit. Bestanden naast je media, een gedeelde map met woordenlijsten en alles in Iconik blijven staan. Moeten de knoppen ook uit Iconik, verwijder dan eerst de koppeling onder Instellingen › Integraties en vink daar aan dat de knoppen weg mogen. Dat geldt voor iedereen in die Iconik-omgeving.</p>
 <p><b>Heb je de app al weggegooid?</b> Installeer hem opnieuw en kies dan <b>Local Transcribe verwijderen…</b>, of ruim het zelf op. Kies in de Finder <b>Ga › Ga naar map…</b> (⇧⌘G) en verwijder:</p>
 <ul>
-<li>in <code>~/.cache/huggingface/hub</code> de mappen <code>models--mlx-community--whisper-large-v3-mlx</code> en die beginnen met <code>models--mlx-community--Qwen3.5</code>;</li>
+<li><code>~/.cache/huggingface/hub</code>: de modellen, maar ook die van andere programma's die Hugging Face gebruiken. Gebruik je zulke programma's, installeer de app dan liever opnieuw: die haalt alleen zijn eigen modellen weg;</li>
 <li><code>~/Library/Application Support/Local Transcribe for Iconik</code>: de instellingen, en ook je transcripten, correcties en woordenlijsten;</li>
 <li><code>~/Library/Logs/Local Transcribe for Iconik</code>;</li>
 <li><code>~/Library/LaunchAgents/nl.colorcoded.local-transcribe.plist</code>, als die er staat.</li>
