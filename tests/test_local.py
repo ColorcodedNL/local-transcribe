@@ -286,6 +286,28 @@ refine.discard_version(film, "en")
 check("Refine: weghalen van deze Mac laat het bestand naast de media staan, en leest het daar terug",
       (media_dir / "film.transcript.en.json").is_file() and list(refine.versions(film)) == ["en"])
 
+# --- een oude vertaling komt niet terug na weghalen van deze Mac of opnieuw transcriberen ---
+refine.start_version(film, "de")
+refine.translate_version(film, "de", lambda prompt, max_tokens=300, temperature=0.3: "Hallo", model="test-model")
+kept = refine.load_version(film, "de")["transcript"]
+kept["segments"][0].pop("approved", None)
+refine.save_version_draft(film, "de", json.dumps({"transcript": kept, "notes": {}}))
+check("opnieuw transcriberen: een vertaling met een goedgekeurde zin blijft", refine.drop_untouched_versions(film) == []
+      and refine.version_languages(film) == ["de"])
+kept["segments"][0]["approved"] = False
+refine.save_version_draft(film, "de", json.dumps({"transcript": kept, "notes": {}}))
+check("opnieuw transcriberen: een vertaling met alleen voorstellen gaat weg", refine.drop_untouched_versions(film) == ["de"]
+      and refine.version_languages(film) == [])
+refine.start_version(film, "de")
+copy = refine._saved_version_path(film, "fr")
+copy.write_text("{}")
+spoken_copy = refine.items.path(transcribe.TRANSCRIPTS_DIR, film, ".json")
+before = spoken_copy.read_bytes()
+check("van deze Mac: ook de vertalingen, werkbestand en kopie", refine.version_languages(film) == ["de", "fr"]
+      and len([n for n in refine.forget_item(film) if ".lang-de" in n or ".fr." in n]) == 2
+      and refine.version_languages(film) == [])
+spoken_copy.write_bytes(before)
+
 # --- het bestand verandert of verdwijnt ---
 clip.write_bytes(b"iets anders")
 error = raises(lambda: connectors.call("local", "open", key=film_key))

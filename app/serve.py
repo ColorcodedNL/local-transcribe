@@ -3628,6 +3628,10 @@ def worker():
             continue   # de watchdog gaf deze opdracht al op en meldde hem terug
         refine.drop_session(job.item)   # Refine leest het nieuwe transcript, niet wat het nog van ervoor had
         if job.status == "klaar":
+            if not (job.result or {}).get("written_only"):   # echt opnieuw gedaan, niet alleen het bestaande neergezet
+                dropped = refine.drop_untouched_versions(job.item)
+                if dropped:
+                    print(f"Oude vertaling zonder correcties weg, hoort bij het vorige transcript: {', '.join(dropped)}")
             auto_subtitles(job)
             export_transcript(job.item)
         if job.path and job.status in ("fout", "overgeslagen", "gestopt"):

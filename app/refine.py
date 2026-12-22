@@ -934,6 +934,25 @@ def discard_version(item, language):
             pass
 
 
+def drop_untouched_versions(item):
+    """Na een nieuwe transcriptie: een vertaling waar niemand iets mee deed, hoort bij het vorige transcript en gaat weg,
+    anders kreeg wie opnieuw begint toch de oude terug. Alleen voorstellen van het model tellen als niet aangeraakt;
+    iets goedgekeurd, getypt, losgekoppeld, opgeslagen of met eigen ondertitels blijft staan. Geeft de talen die weg zijn."""
+    gone = []
+    for language in version_languages(item):
+        if _saved_version_path(item, language).exists() or _subtitles_path(item, language).exists():
+            continue
+        try:
+            doc = tmodel.from_dict(json.loads(_version_path(item, language).read_text())["transcript"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if any(s.unlinked or (s.approved and s.origin != "spoken" and s.display_text().strip()) for s in doc.segments):
+            continue
+        discard_version(item, language)
+        gone.append(language)
+    return gone
+
+
 def translate_version(item, language, ask, progress=None, stop=None, model="", revision="", each=None):
     """Vult de lege voorstellen met vertalingen van het model (translator.fill). Geeft {"done", "notes"}."""
     import translator
@@ -1150,13 +1169,14 @@ def subtitle_paths(item):
 
 def forget_item(item):
     """Alles wat de app op deze Mac over dit item bewaart weg ("Verwijder ook van deze Mac"): de kopie van het
-    transcript, de golfvormen, een bewaarde proxy, het concept, het origineel en de ondertitellaag van Refine, en de paden van de
-    ondertitelbestanden in sidecars.json. Nooit Iconik, nooit de media en nooit bestanden naast de media.
+    transcript, de golfvormen, een bewaarde proxy, het concept, het origineel, de vertalingen en de ondertitellagen van Refine, en
+    de paden van de ondertitelbestanden in sidecars.json. Nooit Iconik, nooit de media en nooit bestanden naast de media.
     Geeft de namen van wat weg is."""
     gone = subtitles.forget(subtitle_paths(item), appbase.SIDECARS_FILE)   # eerst, want de laag gaat zo weg
     for path in (items.path(appbase.TRANSCRIPTS_DIR, item, ".json"), _waves_path(item), _media_info_path(item),
                  _draft_path(item), _original_path(item), _subtitles_path(item),
-                 *(_subtitles_path(item, code) for code in subtitle_languages(item))):
+                 *(_subtitles_path(item, code) for code in subtitle_languages(item)),
+                 *(find(item, code) for code in version_languages(item) for find in (_version_path, _saved_version_path))):
         try:
             path.unlink()
             gone.append(path.name)
@@ -1175,6 +1195,9 @@ def forget_source(source):
     for name, root in roots.items():
         for suffix in items.SUFFIXES[name]:
             found |= {item for item, _ in items.files(root, suffix) if items.source(item) == source}
+    # Een vertaling waarvan de rest al eerder wegging (tot 0.15 bleef die bij het weghalen van een item staan).
+    alone = {f"{source}:{path.name.split('.lang-')[0]}" for path in (DRAFTS_DIR / source).glob("*.lang-*.json")}
+    found |= {item for item in alone if items.valid(item)}
     gone = sum(len(forget_item(item)) for item in sorted(found))
     for root in roots.values():
         try:
