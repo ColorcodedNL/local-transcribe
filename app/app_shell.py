@@ -27,7 +27,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-SHELL_VERSION = 9   # 0.12.0: Sparkle en het nieuwe icoon komen alleen met de dmg, dus iedereen naar de dmg
+SHELL_VERSION = 10   # 0.14.0: het pakket mlx-lm (vertalen) zit alleen in de bundel; een code-update zou zonder komen
+# (9: 0.12.0, Sparkle en het nieuwe icoon)
 # (8: 0.11.0, FFmpeg met dav1d)
 # (7: 0.7.1, FFmpeg 9.0.3)
 # (6: 0.7.0, de nieuwe naam Local Transcribe.app kwam alleen met de dmg)
