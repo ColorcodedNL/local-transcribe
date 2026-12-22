@@ -262,7 +262,13 @@ body.two #right { width: clamp(380px, 58%, 760px); }
   outline: 1px dashed var(--wave-off); outline-offset: 2px; border-radius: 3px; cursor: pointer; }
 .blk .sug:hover { color: var(--text); }
 .blk .sug .sugx { all: unset; cursor: pointer; font-style: normal; padding: 0 4px; margin-left: auto; color: var(--muted); }
-#count .prop button { all: unset; color: var(--accent); padding: 0 3px; }
+#count .prop { gap: 6px; }
+#count .prop button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px;
+         color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; }
+#count .prop svg { pointer-events: none; }   /* de klik hoort bij de knop, niet bij de pijl */
+#count .prop button:hover { background: var(--accent); color: #fff; }
+#count .prop button:active { opacity: .75; }
+#count .prop button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #count .run { color: var(--text); }
 #count .trrun { display: inline-flex; align-items: center; gap: 8px; color: var(--text); min-width: 0; }
 #count .trbar { width: 120px; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; flex-shrink: 0; }
@@ -2537,11 +2543,13 @@ function openCount() {
   const pair = pairLang(), n = list => list.filter(b => b.origin && !b.approved).length;
   return n(tra() ? blocks : layer.translation ? layer.translation.blocks : []) + (pair ? n(versionBlocks(pair)) : 0);
 }
+// De pijlknoppen in de tellerregel (vorige en volgende voorstel, volgende suggestie).
+const arrow = d => `<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? "M6.5 1.5 3 5l3.5 3.5" : "M3.5 1.5 7 5 3.5 8.5"}"/></svg>`;
 function versionCount() {
   if (job) return `<span>${T.blocks(blocks.length)}</span>` + jobBar();
   const n = openCount(), langs = Object.keys(D.versions || {});
   const pickLang = langs.length > 1 && !oneCol && !pairLang() ? `<select id="verLang" aria-label="${T.languageOf}">${langs.map(c => `<option value="${c}"${c === vlang ? " selected" : ""}>${esc(T.languageName(c))}</option>`).join("")}</select>` : "";
-  return `<span>${T.blocks(blocks.length)}</span>` + (n ? `<span class="prop"><button data-prop="-1" title="${T.propPrev}" aria-label="${T.propPrev}">‹</button>${T.proposals(n)}<button data-prop="1" title="${T.propNext}" aria-label="${T.propNext}">›</button></span>`
+  return `<span>${T.blocks(blocks.length)}</span>` + (n ? `<span class="prop"><button data-prop="-1" title="${T.propPrev}" aria-label="${T.propPrev}">${arrow(-1)}</button>${T.proposals(n)}<button data-prop="1" title="${T.propNext}" aria-label="${T.propNext}">${arrow(1)}</button></span>`
     : `<span class="ok">${T.noProposals}</span>`) + (oneCol ? langPicker() : pickLang);
 }
 // Transcript in één kolom: welke taal je ziet (gesproken of een taalversie), gekoppeld aan het oog op de tijdlijn.
@@ -2907,7 +2915,7 @@ function sugBar(warnings) {
     return `<span class="trrun"><span class="trbar${st && st.state === "loading" ? " wait" : ""}"><i style="width:${Math.round(f * 100)}%"></i></span><span>${esc(text)}</span></span><button id="sugStop">${T.stop}</button>`;
   }
   const open = blocks.filter(b => b.sug).length;
-  return (open ? `<span class="prop">${T.sugOpen(open)}<button id="sugNext" title="${esc(T.sugNextHint)}">›</button></span>` : "")
+  return (open ? `<span class="prop">${T.sugOpen(open)}<button id="sugNext" title="${esc(T.sugNextHint)}" aria-label="${esc(T.sugNextHint)}">${arrow(1)}</button></span>` : "")
     + (warnings ? `<button id="sugBtn" title="${esc(T.sugBtnHint)}">${T.sugBtn}</button>` : "");
 }
 function nextSug() {

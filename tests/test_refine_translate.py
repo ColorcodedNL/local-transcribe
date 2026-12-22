@@ -288,6 +288,15 @@ with sync_playwright() as p:
         check("over en weer: EN gesproken recht rechts, links een Nederlands voorstel",
               page.locator("#b1.prop").count() == 1 and page.locator("#b1 .oth.prop").count() == 0)
         check("over en weer: teller over beide kolommen", "3 voorstellen over" in page.locator("#count").inner_text(), page.locator("#count").inner_text())
+        start, box = ev("picked"), page.locator('#count [data-prop="1"]').bounding_box()
+        page.click('#count [data-prop="1"]')
+        verder = ev("picked")
+        page.click('#count [data-prop="-1"]')
+        check("teller: de pijlen zijn echte knoppen met een rand, en een klik op de pijl zelf werkt",
+              box["width"] >= 24 and box["height"] >= 18 and verder != start and ev("picked") != verder
+              and ev("getComputedStyle(document.querySelector('#count [data-prop]')).borderTopWidth") == "1px", (start, verder, ev("picked"), box))
+        if os.environ.get("SHOT3"):
+            page.screenshot(path=os.environ["SHOT3"])
         check("over en weer: tab en sporen per taal", "NL ⇄ EN" in page.locator("#modeV").inner_text()
               and ev("laneTops().verLangs") == ["nl", "en"] and "Vertaling · EN" in page.locator("#labels").inner_text())
         page.click("#b0 .oth")
