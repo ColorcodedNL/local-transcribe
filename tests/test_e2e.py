@@ -765,6 +765,13 @@ with sync_playwright() as p:
         loose_job = next(j for j in serve.jobs if j.title == "los.wav")
         loose_job.set(status="klaar", result={"segments": 1, "speakers": 1})
         beside = loose.parent / "los.transcript.json"
+        page.locator(".job", has_text="los.wav").get_by_text("klaar", exact=True).wait_for(timeout=5000)
+        page.locator(".job", has_text="los.wav").click(button="right")
+        page.get_by_role("menuitem", name="Uit de opdrachtenlijst halen…").click()
+        page.locator("#sheetData").wait_for(timeout=5000)
+        check("niets naast de media: geen vinkje daarvoor, en geen Iconik bij een lokaal bestand", page.locator("#sheetBeside").count() == 0
+              and "Iconik" not in page.locator("#sheet .keep").inner_text())
+        page.keyboard.press("Escape")
         beside.write_text("{}")
         subs_mod.record(beside, beside.read_bytes(), transcribe.SIDECARS_FILE)
         trash_bin = TMP / "Prullenmand"
@@ -774,6 +781,7 @@ with sync_playwright() as p:
         page.locator(".job", has_text="los.wav").click(button="right")
         page.get_by_role("menuitem", name="Uit de opdrachtenlijst halen…").click()
         dialog = page.get_by_role("dialog")
+        dialog.wait_for(timeout=5000)
         box = dialog.get_by_label("Ook het transcript naast de media (los.transcript.json)")
         check("ook van deze Mac, lokaal: het vinkje staat er en is uit", box.count() == 1 and not box.is_checked())
         check("zonder de gegevens op deze Mac blijft ook het transcript naast de media", box.is_disabled())

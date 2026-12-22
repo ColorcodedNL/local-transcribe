@@ -884,6 +884,15 @@ def forget_clip(item, sidecars=False):
     return {"files": files, **beside}
 
 
+def beside_media(number):
+    """De namen van wat de app naast de media van deze regel schreef en er nog staat. Pas gevraagd als het venster opengaat,
+    want op een netwerkschijf kost kijken tijd."""
+    job = jobs.find(number)
+    if job is None or not job.item or items.source(job.item) != local_files.NAME:
+        return []
+    return timed(lambda: local_files.written(items.key(job.item), refine.subtitle_paths(job.item)), default=[], seconds=4)
+
+
 def reset_job(number, sidecars=False):
     """Clip resetten: de app vergeet de clip zoals bij weghalen, maar de regel blijft staan en wacht op Transcribeer.
     Staat bij de bron een in Refine verbeterd transcript, dan zou de nieuwe opdracht geweigerd worden (een correctie wordt
@@ -895,7 +904,8 @@ def reset_job(number, sidecars=False):
             return {"ok": False, "error": transcribe.L(
                 "In Iconik staat een transcript met correcties uit Refine. Zet in Refine eerst het origineel terug.",
                 "Iconik has a transcript with corrections from Refine. Put the original back in Refine first.")}
-        if not sidecars:
+        # Is de opslag even weg, dan is niet te zien of dat transcript er nog staat: dan geldt het als aanwezig.
+        if not sidecars and (not _volume_there(job.path or "") or timed(local_files.any_beside, items.key(job.item), default=True)):
             return {"ok": False, "error": transcribe.L(
                 "Naast de media staat een transcript met correcties uit Refine. Haal dat mee weg om opnieuw te beginnen.",
                 "Next to the media is a transcript with corrections from Refine. Remove it too to start again.")}
@@ -2330,6 +2340,11 @@ def _jobs_remove(h, r):
 @route("/jobs/reset", protected=True, errors="json")
 def _jobs_reset(h, r):
     return h.reply_json(reset_job(int(r.first("n")), sidecars=r.first("beside") == "1"))
+
+
+@route("/jobs/beside")
+def _jobs_beside(h, r):
+    return h.reply_json({"names": beside_media(int(r.first("n")))})
 
 
 @route("/jobs/again", protected=True, errors="json")

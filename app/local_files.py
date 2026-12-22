@@ -257,13 +257,9 @@ def skipped(path):
         return False
 
 
-def remove_written(key, others=()):
-    """Ook het transcript naast de media weghalen (stap 6f, het vinkje bij Uit de opdrachtenlijst halen en Clip resetten): voor elke
-    plek waar de app dit bestand zag het transcript, plus `others` (de ondertitelbestanden van Refine of de
-    automatische ronde). Alleen wat de app zelf schreef en sindsdien niet veranderde (de hash in sidecars.json), en
-    alleen naar de prullenmand: lukt dat niet, dan blijft het staan. Een bestand in een gevolgde map wordt daarna niet
-    vanzelf opnieuw gedaan. Geeft {"trashed": [namen], "kept": [[naam, reden]], "wipe": [paden]}: wipe zijn de
-    bestanden die alleen bleven staan omdat de schijf geen prullenmand heeft (de knop Toch wissen, wipe())."""
+def _beside(key, others=()):
+    """Waar het transcript van dit bestand kan staan (elke plek waar de app het zag, ook per taal), plus `others` (de
+    ondertitelbestanden). Het gesproken transcript staat vooraan."""
     candidates = []
     for text in known(key).get("paths") or []:
         media = Path(text)
@@ -271,9 +267,28 @@ def remove_written(key, others=()):
         for spoken in (directory / (media.stem + SUFFIX), directory / (media.name + SUFFIX)):
             candidates.append(spoken)
             candidates += language_files(spoken)
-    candidates += [Path(p) for p in others]
+    return list(dict.fromkeys(candidates + [Path(p) for p in others]))
+
+
+def written(key, others=()):
+    """De namen van wat er nu naast de media staat en remove_written zou weghalen: alleen dan toont het venster het vinkje."""
+    return [path.name for path in _beside(key, others) if path.is_file() and subtitles.unchanged(path, base.SIDECARS_FILE)]
+
+
+def any_beside(key):
+    """Staat er naast de media nog een transcript, van de app of van iemand anders?"""
+    return any(path.is_file() for path in _beside(key))
+
+
+def remove_written(key, others=()):
+    """Ook het transcript naast de media weghalen (stap 6f, het vinkje bij Uit de opdrachtenlijst halen en Clip resetten): voor elke
+    plek waar de app dit bestand zag het transcript, plus `others` (de ondertitelbestanden van Refine of de
+    automatische ronde). Alleen wat de app zelf schreef en sindsdien niet veranderde (de hash in sidecars.json), en
+    alleen naar de prullenmand: lukt dat niet, dan blijft het staan. Een bestand in een gevolgde map wordt daarna niet
+    vanzelf opnieuw gedaan. Geeft {"trashed": [namen], "kept": [[naam, reden]], "wipe": [paden]}: wipe zijn de
+    bestanden die alleen bleven staan omdat de schijf geen prullenmand heeft (de knop Toch wissen, wipe())."""
     trashed, kept, no_trash = [], [], []
-    for path in dict.fromkeys(candidates):
+    for path in _beside(key, others):
         if not path.is_file():
             continue
         if not subtitles.unchanged(path, base.SIDECARS_FILE):

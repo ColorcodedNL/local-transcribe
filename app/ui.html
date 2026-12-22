@@ -230,6 +230,8 @@ const TEXT = {
     resetRefined: "In Iconik staat een transcript met correcties uit Refine. Dat wordt nooit overschreven. Zet in Refine eerst het origineel terug, daarna kun je de clip resetten.",
     resetRefinedBeside: "Dit transcript heeft correcties uit Refine. Het moet mee weg, anders kan de app de clip niet opnieuw transcriberen.",
     removeKeep: "Blijft altijd staan: het mediabestand zelf, en alles in Iconik.",
+    removeKeepLocal: "Blijft altijd staan: het mediabestand zelf.",
+    removeBesideSubs: name => `Ook de ondertitels naast de media (${name})`,
     removeBeside: name => `Ook het transcript naast de media (${name})`,
     removeBesideHelp: "Naar de prullenmand, alleen als de app het zelf schreef en het daarna niet veranderde. Ondertitelbestanden (.srt, .vtt) net zo. Een bestand in een gevolgde map wordt daarna niet vanzelf opnieuw gedaan.",
     trashed: (n, kept) => (n ? `${n} bestand${n === 1 ? "" : "en"} naast de media naar de prullenmand.` : "")
@@ -325,6 +327,8 @@ const TEXT = {
     resetRefined: "Iconik has a transcript with corrections from Refine. It is never overwritten. Put the original back in Refine first, then you can reset the clip.",
     resetRefinedBeside: "This transcript has corrections from Refine. It has to go too, or the app cannot transcribe the clip again.",
     removeKeep: "Always stays: the media file itself, and everything in Iconik.",
+    removeKeepLocal: "Always stays: the media file itself.",
+    removeBesideSubs: name => `Also the subtitles next to the media (${name})`,
     removeBeside: name => `Also the transcript next to the media (${name})`,
     removeBesideHelp: "To the Trash, only if the app wrote it itself and it did not change since. Subtitle files (.srt, .vtt) the same. A file in a watched folder is not done again by itself afterwards.",
     trashed: (n, kept) => (n ? `${n} file${n === 1 ? "" : "s"} next to the media moved to the Trash.` : "")
@@ -491,8 +495,9 @@ async function showNews(update) {
   $("newsClose").onclick = closeSheet;
   $("newsAll").onclick = () => act("/whatsnew/releases");
 }
-// Het vinkje voor het transcript naast de media, in beide vensters (alleen bij een lokaal bestand).
-const besideBox = (job, on, off, help) => !job.local ? "" : `<label class="beside"><input type="checkbox" id="sheetBeside"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc(T.removeBeside((job.title || "").replace(/\.[^.]*$/, "") + ".transcript.json"))}</span></label>
+// Wat er naast de media staat dat de app zelf schreef: gevraagd als het venster opengaat, want alleen dan is er een vinkje.
+const besideNames = async job => !job.local ? [] : (await fetch("/jobs/beside?n=" + job.n).then(r => r.json()).catch(() => ({}))).names || [];
+const besideBox = (names, on, off, help) => !names.length ? "" : `<label class="beside"><input type="checkbox" id="sheetBeside"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc((/\.transcript\./.test(names[0]) ? T.removeBeside : T.removeBesideSubs)(names[0]))}</span></label>
     <p class="msg help">${esc(help)}</p>`;
 const ticked = id => !!($(id) && $(id).checked);
 function askSheet(title, body, button) {
@@ -502,26 +507,28 @@ function askSheet(title, body, button) {
   $("sheetCancel").onclick = closeSheet;
   $(button ? "sheetGo" : "sheetCancel").focus();   // Enter bevestigt, Esc annuleert
 }
-const keepLine = () => `<div class="keep"><b>${esc(T.removeKeep)}</b></div>`;
+const keepLine = job => `<div class="keep"><b>${esc(job.local ? T.removeKeepLocal : T.removeKeep)}</b></div>`;
 const logLine = () => `<p class="msg">${esc(T.removeLog)} <button class="plain" id="clearLog">${esc(T.clearLog)}</button></p>`;
 function wireLog() {
   $("clearLog").onclick = async e => { const r = await act("/log/clear").then(r => r.json()).catch(() => ({})); if (r.ok) e.target.replaceWith(T.logCleared); };
 }
 // Uit de opdrachtenlijst halen: standaard alleen de regel, met een vinkje ook wat de app op deze Mac bewaart.
-function confirmRemove(job, data) {
+async function confirmRemove(job, data) {
   if (!job.item) { removeJob(job.n, false); return; }   // een rode regel zonder clip: er is niets om te kiezen
-  askSheet(T.removeTitle(job.title || job.asset_id), `${keepLine()}
+  const names = await besideNames(job);
+  askSheet(T.removeTitle(job.title || job.asset_id), `${keepLine(job)}
     <label class="beside"><input type="checkbox" id="sheetData"${data ? " checked" : ""}><span>${esc(T.removeData)}</span></label>
-    <p class="msg help">${esc(T.removeDataHelp)}</p>${besideBox(job, false, !data, T.removeBesideHelp)}${logLine()}`, T.remove);
+    <p class="msg help">${esc(T.removeDataHelp)}</p>${besideBox(names, false, !data, T.removeBesideHelp)}${logLine()}`, T.remove);
   wireLog();
   $("sheetData").onchange = () => { const b = $("sheetBeside"); if (b) { b.disabled = !ticked("sheetData"); if (b.disabled) b.checked = false; } };
   $("sheetGo").onclick = () => { const all = ticked("sheetData"), beside = ticked("sheetBeside"); closeSheet(); removeJob(job.n, all, beside); };
 }
 // Clip resetten: de app vergeet de clip, de regel blijft staan met Transcribeer.
-function confirmReset(job) {
+async function confirmReset(job) {
   const refined = !!(job.refine || {}).refined, title = T.resetTitle(job.title || job.asset_id);
   if (refined && !job.local) { askSheet(title, `<p class="msg">${esc(T.resetRefined)}</p>`, ""); return; }
-  askSheet(title, `<p class="msg">${esc(T.resetText)}</p>${keepLine()}${besideBox(job, refined, refined, refined ? T.resetRefinedBeside : T.removeBesideHelp)}`, T.reset);
+  const names = await besideNames(job);
+  askSheet(title, `<p class="msg">${esc(T.resetText)}</p>${keepLine(job)}${besideBox(names, refined, refined, refined ? T.resetRefinedBeside : T.removeBesideHelp)}`, T.reset);
   $("sheetGo").onclick = () => { const beside = ticked("sheetBeside"); closeSheet(); forgetJob(`/jobs/reset?n=${job.n}${beside ? "&beside=1" : ""}`); };
 }
 document.addEventListener("click", e => { if (!e.target.closest("#menu")) closeMenu(); });

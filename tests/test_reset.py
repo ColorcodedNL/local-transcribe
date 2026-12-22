@@ -102,8 +102,19 @@ copy, version, beside = finished(refined=True)
 result = serve.reset_job(job.n)
 check("correcties uit Refine naast de media: alleen met dat transcript erbij", not result["ok"] and "Refine" in result["error"]
       and copy.exists() and job.status == "klaar", result)
+check("het venster: het vinkje is er voor wat er staat", serve.beside_media(job.n) == ["clip.transcript.json"], serve.beside_media(job.n))
 result = serve.reset_job(job.n, sidecars=True)
 check("met het vinkje: alles weg, het mediabestand blijft", result["ok"] and not beside.exists() and not copy.exists() and clip.exists(), result)
+
+check("het venster: niets meer naast de media, geen vinkje", serve.beside_media(job.n) == [])
+copy, version, beside = finished(refined=True)
+beside.write_text("iemand anders")
+check("het venster: een bestand van iemand anders krijgt geen vinkje", serve.beside_media(job.n) == [] and not serve.reset_job(job.n)["ok"])
+beside.unlink()
+real_there, serve._volume_there = serve._volume_there, lambda path: False
+check("correcties, en de opslag is even weg: niet resetten", not serve.reset_job(job.n)["ok"] and copy.exists())
+serve._volume_there = real_there
+check("correcties, maar het transcript naast de media is al weg: resetten kan gewoon", serve.reset_job(job.n)["ok"] and not copy.exists())
 
 real_can_write = local_files.can_write
 local_files.can_write = lambda directory: "denied"

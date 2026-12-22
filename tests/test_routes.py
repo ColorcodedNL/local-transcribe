@@ -79,6 +79,7 @@ EXPECTED = {
     "/transcribe": (W, False, False, "link"),
     "/refine": (W, True, False, "window"), "/refine/originals": (W, True, False, "window"),
     "/jobs/stop": (P, True, True, "window"), "/jobs/reset": (P, True, True, "window"), "/jobs/again": (P, True, True, "window"),
+    "/jobs/beside": (W, True, False, "window"),
     "/jobs/proxy": (P, True, True, "window"), "/jobs/original": (P, True, True, "window"),
     "/proxies/clear": (P, True, True, "window"),
     "/refine/originals/clear": (P, True, True, "window"), "/refine/originals/remove": (P, True, True, "window"),
