@@ -152,6 +152,10 @@ const TEXT = {
     shortcuts: "Sneltoetsen",
     trTitle: "Vertalen en inkorten", trSub: "Voorstellen voor vertalingen (Refine › + Vertaling) en kortere ondertitels, gemaakt door een taalmodel.",
     trState: "Vertalen en inkorten", trOn: "Aan", trOff: "Uit. Aanzetten gaat in Refine bij + Vertaling of AI-suggesties: daar kies je ook het model.", trTurnOff: "Zet uit",
+    trOffAsk: gb => `De gedownloade taalmodellen nemen ${gb} GB in op deze Mac. Ook verwijderen? Bij weer aanzetten worden ze dan opnieuw gedownload.`,
+    trOffOnly: "Alleen uitzetten", trOffRemove: "Uitzetten en verwijderen", trDisk: "Gedownloade taalmodellen", trDiskHelp: gb => `Nemen nog ${gb} GB in op deze Mac.`, trRemove: "Verwijder",
+    trUnused: (name, gb) => `${name} is niet in gebruik en neemt ${gb} GB in op deze Mac.`,
+
     trModel: "Model", trWith: {qwen: "Qwen 3.5 4B op deze Mac (aanbevolen)", qwen9: "Qwen 3.5 9B op deze Mac (betere vertalingen)", server: "Eigen model: lokale server", claude: "Eigen model: Claude (Anthropic API)"},
     trTight: (mac, mem) => `Deze Mac heeft ${mac} GB geheugen, minder dan de aangeraden ${mem} GB voor Qwen 3.5 9B. Vertalen kan traag worden of mislukken, zeker met andere programma's open.`,
     trPickHelp: name => `Nog niet in gebruik. Tot je klaar bent, blijft ${name} het model.`, trUse: "Gebruik dit model", trTest: "Test", trTesting: "Testen…",
@@ -280,6 +284,10 @@ const TEXT = {
     shortcuts: "Shortcuts",
     trTitle: "Translate and shorten", trSub: "Proposals for translations (Refine › + Translation) and shorter subtitles, made by a language model.",
     trState: "Translate and shorten", trOn: "On", trOff: "Off. Turn it on in Refine under + Translation or AI suggestions: that is also where you choose the model.", trTurnOff: "Turn off",
+    trOffAsk: gb => `The downloaded language models take up ${gb} GB on this Mac. Remove them too? They are downloaded again when you turn this back on.`,
+    trOffOnly: "Only turn off", trOffRemove: "Turn off and remove", trDisk: "Downloaded language models", trDiskHelp: gb => `Still take up ${gb} GB on this Mac.`, trRemove: "Remove",
+    trUnused: (name, gb) => `${name} is not in use and takes up ${gb} GB on this Mac.`,
+
     trModel: "Model", trWith: {qwen: "Qwen 3.5 4B on this Mac (recommended)", qwen9: "Qwen 3.5 9B on this Mac (better translations)", server: "Your own model: local server", claude: "Your own model: Claude (Anthropic API)"},
     trTight: (mac, mem) => `This Mac has ${mac} GB of memory, less than the recommended ${mem} GB for Qwen 3.5 9B. Translating can become slow or fail, especially with other apps open.`,
     trPickHelp: name => `Not in use yet. ${name} stays the model until you are done.`, trUse: "Use this model", trTest: "Test", trTesting: "Testing…",
@@ -502,14 +510,17 @@ function drawTranscription() {
 // Tot Gebruik dit model blijft het vorige in gebruik; ui.trDraft bewaart wat al ingevuld is als het venster ververst.
 function drawTranslate() {
   const st = data.extra.translate; if (!st) return "";
-  if (!st.enabled) return group(T.trTitle, [row(esc(T.trState), esc(T.trOff), `<span class="state">${esc(T.short.uit)}</span>`)], T.trSub);
+  const inGb = bytes => num((bytes / 1e9).toFixed(1)), onDisk = Object.values(st.disk).reduce((a, b) => a + b, 0), gb = inGb(onDisk), offError = ui.trOffError ? `<div class="err">${esc(ui.trOffError)}</div>` : "";
+  if (!st.enabled) return group(T.trTitle, [row(esc(T.trState), esc(T.trOff), `<span class="state">${esc(T.short.uit)}</span>`),
+    ...(onDisk ? [row(esc(T.trDisk), esc(T.trDiskHelp(gb)) + offError, `<button class="btn" id="trOffRemove">${esc(T.trRemove)}</button>`)] : [])], T.trSub);
   const job = st.job || {}, downloading = job.kind === "download" && ["loading", "download"].includes(job.state);
   const pick = ui.trPick, chosen = pick || st.with, local = {qwen: st.recommended, qwen9: st.larger}[chosen];
   const opts = st.choices.map(k => `<option value="${k}" ${k === chosen ? "selected" : ""}>${esc(T.trWith[k])}</option>`).join("");
   const help = pick ? T.trPickHelp(T.trWith[st.with]) : local ? (downloading ? T.trDownloading(job.fraction || 0) : T.trQwenState(st.downloaded, local.size_gb)) : "";
   const warn = [chosen === "qwen9" && st.larger.tight ? T.trTight(st.larger.mac_gb, st.larger.memory_gb) : "", chosen === "claude" ? T.trLeaves : "",
     !pick && chosen === "server" && !st.server_model ? T.trNeedModel : "", ui.trError].filter(Boolean).map(t => `<div class="err">${esc(t)}</div>`).join("");
-  const rows = [row(esc(T.trState), "", `<span class="state">${esc(T.trOn)}</span><button class="btn" id="trOff">${esc(T.trTurnOff)}</button>`),
+  const rows = [row(esc(T.trState), offError, `<span class="state">${esc(T.trOn)}</span>` + (ui.trOffAsk ? "" : `<button class="btn" id="trOff">${esc(T.trTurnOff)}</button>`)),
+    ...(ui.trOffAsk ? [row("", esc(T.trOffAsk(gb)), `<button class="btn" id="trOffNo">${esc(T.trTightNo)}</button><button class="btn" id="trOffRemove">${esc(T.trOffRemove)}</button><button class="btn primary" id="trOffOnly">${esc(T.trOffOnly)}</button>`)] : []),
     row(esc(T.trModel), esc(help) + warn, `<select id="trWithSel" aria-label="${esc(T.trModel)}">${opts}</select>`)];
   // Een model in gebruik bewaart elk veld meteen (data-key); een model in de wacht pas bij Gebruik dit model.
   const text = (name, label) => { const key = "refine.translate_" + name, value = pick ? ui.trDraft[name] : st[name];
@@ -518,6 +529,9 @@ function drawTranslate() {
   if (chosen === "claude") rows.push(text("claude_model", T.trClaudeModel),
     row(esc(T.trKey), esc(st.has_key ? T.trKeyKept : T.trKeyNone), `<input type="password" id="trKeyIn" data-tr="key" value="${esc(ui.trDraft.key || "")}" autocomplete="off" aria-label="${esc(T.trKey)}">`
       + (pick ? "" : `<button class="btn" id="trKeySave">${esc(T.trKeySave)}</button>`)));
+  // Het andere model staat er ook nog, en dat van nu is binnen: dan mag het andere weg.
+  if (!pick && st.downloaded && !downloading) for (const [k, model] of [["qwen", st.recommended], ["qwen9", st.larger]])
+    if (k !== st.with && st.disk[k]) rows.push(row("", esc(T.trUnused(model.title, inGb(st.disk[k]))), `<button class="btn" data-tr-remove="${k}">${esc(T.trRemove)}</button>`));
   const own = chosen === "server" || chosen === "claude";
   if (pick || own) rows.push(row(`<span id="trTestMsg" class="state" aria-live="polite">${esc(ui.trTestMsg || "")}</span>`, "", (own ? `<button class="btn" id="trTest">${esc(T.trTest)}</button>` : "")
     + (pick ? `<button class="btn" id="trPickNo">${esc(T.trTightNo)}</button><button class="btn primary" id="trPickUse">${esc(pick === "qwen9" ? T.trTightUse : T.trUse)}</button>` : "")));
@@ -531,7 +545,15 @@ function trBody() {
   if ($("trKeyIn")) body.key = $("trKeyIn").value.trim();
   return body;
 }
-function trReset() { ui.trPick = ""; ui.trDraft = {}; ui.trError = ""; ui.trTestMsg = ""; }
+function trReset() { ui.trPick = ""; ui.trDraft = {}; ui.trError = ""; ui.trTestMsg = ""; ui.trOffAsk = false; ui.trOffError = ""; }
+// Zet uit: staan er modellen op deze Mac, dan eerst de vraag of die ook weg mogen.
+const translateOff = remove => translateDrop("/translate/off", {remove});
+async function translateDrop(path, body) {
+  const r = await post(path, body).catch(() => ({ok: false, error: T.failed}));
+  trReset();
+  if (!r.ok) ui.trOffError = r.error || T.failed;
+  await load(current);
+}
 async function translateSetup(body) {
   const r = await post("/translate/setup", body).catch(() => ({ok: false, error: T.failed}));
   if (r.ok) trReset();
@@ -1053,7 +1075,11 @@ document.addEventListener("click", async e => {
   else if (id === "trPickUse") translateSetup(trBody());
   else if (id === "trPickNo") { trReset(); draw(); }
   else if (id === "trTest") translateTest();
-  else if (id === "trOff") { trReset(); await post("/translate/off"); load(current); }
+  else if (id === "trOff") { trReset(); if (Object.keys(data.extra.translate.disk).length) { ui.trOffAsk = true; draw(); } else translateOff(false); }
+  else if (id === "trOffNo") { trReset(); draw(); }
+  else if (id === "trOffOnly") translateOff(false);
+  else if (id === "trOffRemove") translateOff(true);
+  else if (e.target.dataset.trRemove) translateDrop("/translate/remove", {with: e.target.dataset.trRemove});
   else if (id === "trKeySave") { if ($("trKeyIn").value.trim()) translateSetup(trBody()); }
   else if (id === "backRecommended") { ui.adjust = false; await post("/settings/reset", {keys: AUTO}); AUTO.forEach(k => delete errors[k]); load(current); }
   else if (id === "advanced") { ui.advanced = !ui.advanced; draw(); }

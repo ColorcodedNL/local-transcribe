@@ -2699,6 +2699,7 @@ def translation_state():
             "model": translator.model_title(), "recommended": translate_mlx.describe("qwen"),
             "larger": translate_mlx.describe("qwen9"),
             "downloaded": which not in translate_mlx.LOCAL or translate_mlx.downloaded(which),
+            "disk": translate_mlx.on_disk(),
             "server": setting.get("refine.translate_server"), "server_model": setting.get("refine.translate_server_model"),
             "claude_model": setting.get("refine.translate_claude_model"), "has_key": bool(translator.claude_key()),
             "job": dict(translation)}
@@ -2843,10 +2844,46 @@ def _translate_test(h, r):
         return h.reply_json({"ok": False, "error": str(error)})
 
 
+def _remove_models(choices, off=False):
+    """Verwijdert taalmodellen van deze Mac, nooit midden in vertaalwerk of een download. Geeft een foutmelding of ""."""
+    import translate_mlx
+    if not claim_model():
+        return transcribe.L("De app is nog bezig met transcriberen, vertalen of downloaden. Probeer het daarna opnieuw.",
+                            "The app is still busy transcribing, translating or downloading. Try again after that.")
+    try:
+        if off:
+            setting.put("refine.translate", False)
+        translate_mlx.remove(choices)
+        return ""
+    except OSError as error:
+        return transcribe.L(f"Verwijderen lukte niet ({type(error).__name__}).", f"Removing failed ({type(error).__name__}).")
+    finally:
+        translating.clear()
+        remote.wake.set()
+
+
 @route("/translate/off", protected=True, errors="json")
 def _translate_off(h, r):
-    setting.put("refine.translate", False)
-    return h.reply_json({"ok": True, "state": translation_state()})
+    """Uitzetten; met remove gaan de gedownloade taalmodellen ook van deze Mac."""
+    import translate_mlx
+    error = ""
+    if (json_body(r) or {}).get("remove") is True:
+        error = _remove_models(tuple(translate_mlx.LOCAL), off=True)
+    else:
+        setting.put("refine.translate", False)
+    return h.reply_json({"ok": not error, "error": error, "state": translation_state()})
+
+
+@route("/translate/remove", protected=True, errors="json")
+def _translate_remove(h, r):
+    """Verwijdert één taalmodel dat niet in gebruik is (4B na de overstap op 9B, of andersom)."""
+    import translate_mlx
+    which = (json_body(r) or {}).get("with")
+    if which not in translate_mlx.LOCAL or (translator.enabled() and which == translator.choice()):
+        error = transcribe.L("Dit model is in gebruik.", "This model is in use.")
+    else:
+        error = _remove_models((which,))
+    return h.reply_json({"ok": not error, "error": error, "state": translation_state()})
 
 
 @route("/translate/stop", protected=True, errors="json")

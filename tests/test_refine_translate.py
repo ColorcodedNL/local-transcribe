@@ -20,6 +20,7 @@ from urllib.parse import quote
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(Path.home() / ("Library/Caches" if sys.platform == "darwin" else ".cache") / "ms-playwright"))
 TMP = Path(tempfile.mkdtemp(prefix="lt-translate-"))
 os.environ["HOME"] = str(TMP)
+os.environ["HF_HUB_CACHE"] = str(TMP / "hub")      # nooit de echte modellen op deze Mac aanraken
 sys.path.insert(0, "app")
 kr = types.ModuleType("keyring")
 kr.get_password = lambda *a: None
@@ -548,6 +549,57 @@ with sync_playwright() as p:
         page.wait_for_function("data.extra.translate.with === 'qwen9' && !document.getElementById('trPickUse')", timeout=8000)
         check("Instellingen: toch gebruiken kiest 9B", translator.choice() == "qwen9")
         serve.start_download = _start
+        # Het ongebruikte model los verwijderen, en de vraag bij Zet uit.
+        def leg_neer():
+            for naam, groot in (("4B", 3_000_000_000), ("9B", 6_000_000_000)):
+                blobs = TMP / "hub" / f"models--mlx-community--Qwen3.5-{naam}-MLX-4bit" / "blobs"
+                blobs.mkdir(parents=True, exist_ok=True)
+                with open(blobs / "a", "wb") as f:
+                    f.truncate(groot)       # een leeg bestand met die lengte: neemt geen ruimte in
+        translate_mlx.downloaded = lambda which="qwen": False
+        leg_neer()
+        page.reload()
+        page.wait_for_selector("#trWithSel", timeout=8000)
+        check("Instellingen: het nieuwe model is nog niet binnen, dan geen Verwijder bij het oude", page.locator("[data-tr-remove]").count() == 0)
+        translate_mlx.downloaded = lambda which="qwen": which in translate_mlx.on_disk()
+        page.reload()
+        page.wait_for_selector("[data-tr-remove]", timeout=8000)
+        check("Instellingen: 9B in gebruik, 4B los te verwijderen", page.locator("[data-tr-remove]").count() == 1
+              and "Qwen 3.5 4B is niet in gebruik en neemt 3,0 GB in" in panel.inner_text(), panel.inner_text())
+        got = page.evaluate("post('/translate/remove', {with: 'qwen9'})")
+        check("verwijderen: het model in gebruik wordt geweigerd", not got["ok"] and set(translate_mlx.on_disk()) == {"qwen", "qwen9"}, got)
+        serve.translating.set()
+        page.click("[data-tr-remove]")
+        page.wait_for_function("document.querySelector('[data-panel=translate]').innerText.includes('nog bezig')", timeout=8000)
+        check("verwijderen: niet midden in vertaalwerk", set(translate_mlx.on_disk()) == {"qwen", "qwen9"})
+        serve.translating.clear()
+        page.click("[data-tr-remove]")
+        page.wait_for_function("!document.querySelector('[data-tr-remove]')", timeout=8000)
+        check("Instellingen: 4B weg, 9B blijft in gebruik", set(translate_mlx.on_disk()) == {"qwen9"} and translator.enabled() and translator.choice() == "qwen9")
+        leg_neer()
+        page.reload()
+        page.wait_for_selector("#trOff", timeout=8000)
+        page.click("#trOff")
+        check("Zet uit: eerst de vraag, met het aantal GB; er is nog niets gebeurd", "9,0 GB" in panel.inner_text() and translator.enabled())
+        if os.environ.get("SHOT4"):
+            page.screenshot(path=os.environ["SHOT4"])
+        page.click("#trOffNo")
+        check("Zet uit: annuleren laat alles staan", translator.enabled() and page.locator("#trOff").is_visible() and len(translate_mlx.on_disk()) == 2)
+        page.click("#trOff")
+        page.click("#trOffOnly")
+        page.wait_for_selector("#trOffRemove", timeout=8000)
+        page.wait_for_function("!document.getElementById('trWithSel')", timeout=8000)
+        check("Alleen uitzetten: de modellen blijven en zijn later nog te verwijderen", not translator.enabled()
+              and len(translate_mlx.on_disk()) == 2 and "9,0 GB" in panel.inner_text(), panel.inner_text())
+        serve.setting.put("refine.translate", True)
+        page.reload()
+        page.click("#trOff")
+        page.click("#trOffRemove")
+        page.wait_for_function("!document.getElementById('trWithSel') && !document.getElementById('trOffRemove')", timeout=8000)
+        check("Uitzetten en verwijderen: uit, en de modellen zijn weg", not translator.enabled() and translate_mlx.on_disk() == {})
+        serve.setting.put("refine.translate", True)
+        page.reload()
+        page.wait_for_selector("#trOff", timeout=8000)
         page.click("#trOff")
         page.wait_for_function("!document.getElementById('trWithSel')", timeout=8000)
         check("Instellingen: uitgezet", not translator.enabled() and "Uit." in page.locator("[data-panel=translate]").inner_text())

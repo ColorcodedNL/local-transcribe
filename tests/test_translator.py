@@ -4,6 +4,7 @@ echt aan te roepen.
 
 Draaien: uv run --no-project --with pynacl --with requests --with numpy --with huggingface_hub python -B tests/test_translator.py
 """
+import os
 import re
 import sys
 import tempfile
@@ -21,6 +22,7 @@ import base  # noqa: E402
 
 base.L = lambda nl, en: nl
 tmp = Path(tempfile.mkdtemp())
+os.environ["HF_HUB_CACHE"] = str(tmp / "hub")      # nooit de echte modellen op deze Mac aanraken
 base.CONFIG_PATH = tmp / "config.json"
 import settings  # noqa: E402
 import transcript as model  # noqa: E402
@@ -60,6 +62,25 @@ check("alleen translate_mlx.py en whisper_mlx.py importeren mlx",
       not [f.name for f in Path("app").glob("*.py") if f.name not in ("translate_mlx.py", "whisper_mlx.py")
            and re.search(r"^\s*(import mlx|from mlx)", f.read_text(), re.M)])
 check("asker kiest Qwen standaard", isinstance(translator.asker(), translate_mlx.Asker))
+
+# --- verwijderen: alleen onze taalmodellen, in een eigen lege cache ---
+def leg_neer(naam, bytes_=1000):
+    blobs = tmp / "hub" / f"models--{naam}" / "blobs"
+    blobs.mkdir(parents=True, exist_ok=True)
+    (blobs / "a").write_bytes(b"x" * bytes_)
+    return blobs.parent
+
+
+check("schijf: zonder modellen niets", translate_mlx.on_disk() == {}, translate_mlx.on_disk())
+_4b, _9b = leg_neer("mlx-community--Qwen3.5-4B-MLX-4bit", 3000), leg_neer("mlx-community--Qwen3.5-9B-MLX-4bit", 6000)
+_whisper, _ander = leg_neer("mlx-community--whisper-large-v3-mlx"), leg_neer("mlx-community--Qwen3.5-4B-MLX-8bit")
+check("schijf: per model hoeveel het inneemt", translate_mlx.on_disk() == {"qwen": 3000, "qwen9": 6000}, translate_mlx.on_disk())
+translate_mlx.remove(("qwen",))
+check("verwijderen: één model, het andere blijft", not _4b.exists() and _9b.exists() and translate_mlx.on_disk() == {"qwen9": 6000})
+translate_mlx.remove()
+check("verwijderen: allebei weg, Whisper en andere modellen blijven", not _9b.exists() and _whisper.exists() and _ander.exists()
+      and translate_mlx.on_disk() == {})
+translate_mlx.remove()    # nog een keer: geen fout
 
 settings.put("refine.translate_with", "qwen9")
 check("Qwen 9B: eigen model en vaste revisie, ook in het bestand", translator.asker().name == "mlx-community/Qwen3.5-9B-MLX-4bit" == translator.model_title()
