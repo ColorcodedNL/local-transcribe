@@ -35,6 +35,7 @@ MAX_INDEX = 64 * 1024 * 1024      # een grotere inhoudsopgave is geen gewone pro
 PIECE = 4 * 1024 * 1024           # per keer bij alles ophalen, zodat de speler ertussen kan
 MARGIN = 1.0                      # seconden extra aan beide kanten: ffmpeg begint op het sleutelbeeld ervoor
 TIMEOUT = (10, 30)
+TRIES, RETRY_WAIT = 3, 1.0        # per stuk bij alles ophalen
 EXPIRED = (400, 401, 403)         # zo weigert opslag een verlopen link (Google geeft 400)
 PREFIX = "local-transcribe-proxy-"
 KEEP_DIR = base.SUPPORT_DIR / "proxies"
@@ -166,6 +167,16 @@ class Proxy:
         for a, b in self._missing(max(start, 0), min(end, self.size)):
             self._put(a, self._request(a, b)[0])
 
+    def _fill_patiently(self, start, end):
+        """Zoals _fill, maar één hapering van het netwerk kost niet de hele proxy."""
+        for attempt in range(1, TRIES + 1):
+            try:
+                return self._fill(start, end)
+            except ProxyError:
+                if attempt == TRIES or self.closed:
+                    raise
+                time.sleep(attempt * RETRY_WAIT)
+
     def _read(self, start, end):
         self._fill(start, end)
         return os.pread(self._file, end - start, start)
@@ -221,7 +232,7 @@ class Proxy:
                 progress(self.fetched / self.size)
         try:
             for at in range(0, self.size, PIECE):
-                self._fill(at, at + PIECE)
+                self._fill_patiently(at, at + PIECE)
                 if progress:
                     progress(min((at + PIECE) / self.size, 1.0))
             if self.on_full:
@@ -245,6 +256,14 @@ class Kept(Proxy):
         self._file = os.open(self.path, os.O_RDONLY)
         self.size = self.fetched = os.fstat(self._file).st_size
         self._have = [(0, self.size)]
+
+
+def open_item(item, found, offers):
+    """Opent `found` (uit de lijst van de connector) voor een item: de bewaarde als die er is, anders via het adres.
+    `offers()` geeft de lijst opnieuw, voor een vers adres."""
+    def renew():
+        return next((p["url"] for p in offers() if p["id"] == found["id"]), None)
+    return open_kept(item, found) or Proxy(found["url"], renew)
 
 
 # --- bewaren op deze Mac ---
@@ -349,6 +368,13 @@ def clean(now=None):
                 drop(item)
         except OSError as error:
             base.print(f"Bewaarde proxy opruimen lukte niet ({error.strerror}).")
+
+
+def best(found):
+    """De proxy om op te transcriberen: die met de meeste losse kanalen, zodat elk spoor apart beoordeeld wordt zoals
+    bij het origineel. Zijn er alleen mixen, dan de eerste. None als er geen is."""
+    loose = [p for p in found if p.get("multichannel")]
+    return max(loose, key=lambda p: p.get("channels") or 0) if loose else found[0] if found else None
 
 
 def choose(found, tracks):

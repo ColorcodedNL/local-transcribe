@@ -152,7 +152,7 @@ button.eye.on { background: color-mix(in srgb, var(--accent) 12%, transparent); 
 .newrow span { color: var(--warn); white-space: nowrap; }
 .job.gone .top, .job.gone .msg { opacity: .55; }
 .state.gone { color: var(--muted); }
-.state.plek { color: var(--warn); }
+.state.plek, .state.proxy { color: var(--warn); }
 .place { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .place .why { color: var(--warn); flex: 1; min-width: 0; }
 .place button { margin-left: 0; }
@@ -199,6 +199,9 @@ const TEXT = {
     subs: s => s.error ? "ondertitels niet gemaakt" : s.kept ? "ondertitels uit Refine blijven staan"
       : s.failed && s.failed.length ? "ondertitels niet geschreven" : s.exists && s.exists.length ? `${s.exists.join(", ")} van iemand anders blijft staan`
       : s.warnings ? `ondertitels, ${s.warnings} met een waarschuwing` : "ondertitels zonder waarschuwingen",
+    noOriginal: "Origineel niet bereikbaar.", useProxy: x => `Proxy gebruiken (${x})`, chooseFolder: "Map kiezen…", viaProxy: "op de proxy",
+    channels: n => n ? `${n} ${n === 1 ? "kanaal" : "kanalen"}` : "gemixt geluid", getProxy: "Proxy ophalen",
+    useProxyTip: "Downloadt de proxy van deze clip en transcribeert die. Iconik rekent dat als dataverkeer.",
     reveal: "Toon in Finder", existing: "bestaand transcript neergezet", gone: "niet meer in de map", checking: "controleert het bestand…",
     stripWatch: "Gevolgde mappen", watchIdle: n => `${n} ${n === 1 ? "map" : "mappen"}, niets nieuw`, watchNew: n => `${n} nieuw`,
     watchWait: (n, why) => `${n} nieuw, wacht: ${why}`, watchOff: names => `${names} niet bereikbaar`,
@@ -245,7 +248,7 @@ const TEXT = {
     spokenHelp: "Herkennen kijkt naar de luidste stukken van de opname. Zet de taal alleen vast als al je materiaal in één taal is. Herkennen werkt ook voor andere talen die Whisper ondersteunt (niet getest). We hebben Nederlands en Engels getest.", langAuto: "Volg macOS",
     stages: ["Audio lezen", "Transcriberen", "Sprekers", "Naar Iconik"], stagesLocal: ["Audio lezen", "Transcriberen", "Sprekers", "Opslaan"],
     download: "Whisper-model downloaden (eenmalig, ca. 3 GB)",
-    status: {wachtend: "wacht sinds", bezig: "bezig", klaar: "klaar", overgeslagen: "overgeslagen", fout: "fout", afgebroken: "afgebroken", teruggezet: "teruggezet in de rij", plek: "wacht op een plek", gepauzeerd: "gepauzeerd"},
+    status: {wachtend: "wacht sinds", bezig: "bezig", klaar: "klaar", overgeslagen: "overgeslagen", fout: "fout", afgebroken: "afgebroken", teruggezet: "teruggezet in de rij", proxy: "wacht op je keuze", plek: "wacht op een plek", gepauzeerd: "gepauzeerd"},
     audioLength: "Audio duurt", result: (l, s) => `${l} ${l === 1 ? "regel" : "regels"}, ${s} ${s === 1 ? "spreker" : "sprekers"}`,
     doneIn: (t, x) => `klaar in ${t} (${x} keer realtime)`, hide: "Verberg sporen", tracks: n => `${n} ${n === 1 ? "spoor" : "sporen"}`,
     ignored: "genegeerd", done: "Afgerond", of: "van", audioDone: "Audio getranscribeerd", skipped: "Overgeslagen of fout",
@@ -286,6 +289,9 @@ const TEXT = {
     subs: s => s.error ? "subtitles not made" : s.kept ? "subtitles from Refine left alone"
       : s.failed && s.failed.length ? "subtitles not written" : s.exists && s.exists.length ? `${s.exists.join(", ")} from someone else left alone`
       : s.warnings ? `subtitles, ${s.warnings} with a warning` : "subtitles without warnings",
+    noOriginal: "Original not reachable.", useProxy: x => `Use proxy (${x})`, chooseFolder: "Choose folder…", viaProxy: "from the proxy",
+    channels: n => n ? `${n} ${n === 1 ? "channel" : "channels"}` : "mixed audio", getProxy: "Download proxy",
+    useProxyTip: "Downloads the proxy of this clip and transcribes it. Iconik counts that as data traffic.",
     reveal: "Show in Finder", existing: "existing transcript placed", gone: "no longer in the folder", checking: "checking the file…",
     stripWatch: "Watch folders", watchIdle: n => `${n} ${n === 1 ? "folder" : "folders"}, nothing new`, watchNew: n => `${n} new`,
     watchWait: (n, why) => `${n} new, waiting: ${why}`, watchOff: names => `${names} not reachable`,
@@ -332,7 +338,7 @@ const TEXT = {
     spokenHelp: "Detection looks at the loudest parts of the recording. Only fix the language if all your footage is in one language. Detection also works for other languages Whisper supports (untested). We tested Dutch and English.", langAuto: "Follow macOS",
     stages: ["Read audio", "Transcribe", "Speakers", "Send to Iconik"], stagesLocal: ["Read audio", "Transcribe", "Speakers", "Save"],
     download: "Downloading Whisper model (once, about 3 GB)",
-    status: {wachtend: "waiting since", bezig: "running", klaar: "done", overgeslagen: "skipped", fout: "failed", afgebroken: "interrupted", teruggezet: "back in the queue", plek: "waiting for a place", gepauzeerd: "paused"},
+    status: {wachtend: "waiting since", bezig: "running", klaar: "done", overgeslagen: "skipped", fout: "failed", afgebroken: "interrupted", teruggezet: "back in the queue", proxy: "waiting for your choice", plek: "waiting for a place", gepauzeerd: "paused"},
     audioLength: "Audio length", result: (l, s) => `${l} ${l === 1 ? "line" : "lines"}, ${s} ${s === 1 ? "speaker" : "speakers"}`,
     doneIn: (t, x) => `done in ${t} (${x}x realtime)`, hide: "Hide tracks", tracks: n => `${n} ${n === 1 ? "track" : "tracks"}`,
     ignored: "ignored", done: "Finished", of: "of", audioDone: "Audio transcribed", skipped: "Skipped or failed",
@@ -511,6 +517,12 @@ $("list").onclick = e => {
   if (place) { const n = place.dataset.place; act("/local/place/choose?n=" + n).then(r => r.json()).then(r => {
     if (!r.ok && r.error) placeError[n] = r.error; else delete placeError[n];
     drawn = Object.fromEntries(Object.entries(drawn).filter(([k]) => !k.startsWith("grp-") && !k.startsWith("job-"))); tick(); }); return; }
+  const useProxy = e.target.closest("[data-proxy]");
+  if (useProxy) { useProxy.disabled = true; const n = useProxy.dataset.proxy; act("/jobs/proxy?n=" + n).then(() => { delete drawn["job-" + n]; tick(); }); return; }
+  const original = e.target.closest("[data-original]");
+  if (original) { const n = original.dataset.original; original.disabled = true; act("/jobs/original?n=" + n).then(r => r.json()).then(r => {
+    if (!r.ok && r.error) placeError[n] = r.error; else delete placeError[n];
+    delete drawn["job-" + n]; tick(); }); return; }
   const cancel = e.target.closest("[data-place-cancel]");
   if (cancel) { act("/local/place/cancel?n=" + cancel.dataset.placeCancel).then(tick); return; }
   const more = e.target.closest("[data-more]");
@@ -539,11 +551,11 @@ function wave(track) {
 }
 
 function stages(job) {
-  if (job.stage === "model") {
+  if (job.stage === "model" || job.stage === "proxy") {
     const wait = job.fraction == null;
     const bar = wait ? "<i></i>" : `<i style="width:${(job.fraction * 100).toFixed(1)}%"></i>`;
     const pct = wait ? "" : " " + Math.round(job.fraction * 100) + "%";
-    return `<div class="stages" style="grid-template-columns:1fr"><div class="stage now${wait ? " wait" : ""}"><b>${bar}</b><span>${T.download}${pct}</span></div></div>`;
+    return `<div class="stages" style="grid-template-columns:1fr"><div class="stage now${wait ? " wait" : ""}"><b>${bar}</b><span>${job.stage === "proxy" ? T.getProxy : T.download}${pct}</span></div></div>`;
   }
   const at = STAGE_KEYS.indexOf(job.stage);
   return '<div class="stages">' + (job.local ? T.stagesLocal : T.stages).map((label, i) => {
@@ -589,13 +601,14 @@ function groupHead(folder, members) {
     + (folder.watched || held ? `<button class="eye${held ? " on" : ""}" data-pause="${esc(folder.path)}" data-on="${held ? 1 : 0}" aria-pressed="${held}" title="${esc(held ? T.resumeTip : T.pauseTip)}">${held ? PLAY : PAUSE}${esc(held ? T.resume : T.pause)}</button>` : "")
     + `<button class="eye${folder.watched ? " on" : ""}" data-watch="${esc(folder.path)}" data-on="${folder.watched ? 1 : 0}" aria-pressed="${!!folder.watched}" title="${esc(folder.watched ? T.followingTip : T.followTip)}">${EYE}${esc(folder.watched ? T.following : T.follow)}</button>`;
 }
+const proxyShape = p => T.channels(p.channels || 0) + (p.size ? `, ${Math.round(p.size / 1e6)} MB` : "");
 const removable = job => !["wachtend", "bezig"].includes(job.status);
 function row(job, isOpen) {
   let state = job.gone ? T.gone : T.status[job.status] || job.status, msg = job.message || "";
   if (job.status === "bezig") msg = job.duration ? T.audioLength + " " + clock(job.duration) : "";
   else if (job.status === "klaar") {
     if (job.result) msg = T.result(job.result.segments, job.result.speakers) + (job.language ? ", " + job.language.toUpperCase() : "")
-      + (job.result.written_only ? ", " + T.existing : "") + (job.result.subtitles ? ", " + T.subs(job.result.subtitles) : "");
+      + (job.result.proxy ? ", " + T.viaProxy : "") + (job.result.written_only ? ", " + T.existing : "") + (job.result.subtitles ? ", " + T.subs(job.result.subtitles) : "");
     if (job.elapsed && job.duration) msg += ", " + T.doneIn(clock(job.elapsed), num(job.duration / job.elapsed));
   } else if (job.status === "wachtend") state += " " + job.added;
   if (job.local && job.where) msg = job.where + (msg ? " · " + msg : "");
@@ -607,6 +620,8 @@ function row(job, isOpen) {
     + (rf.subtitles ? `<button class="tag jump" data-subtitles="${esc(job.item)}" title="${T.subtitlesOpen}">${T.subtitlesTag}</button>` : "");
   let html = `<div class="top"><div class="title"${job.asset_id ? ` data-asset="${esc(job.asset_id)}" data-item="${esc(job.item || "")}" title="${T.openIconik}"` : job.local && !job.gone ? ` data-reveal="${job.n}" title="${T.reveal}"` : ""}>${esc(job.title || job.asset_id)}</div>${job.source ? `<span class="tag source">${esc(job.source)}</span>` : ""}${mixed && !job.group ? `<span class="tag kind">${job.local ? T.local : "Iconik"}</span>` : ""}${job.auto ? `<span class="tag">${T.autoTag}</span>` : ""}${marks}${refine}${toggle}<div class="state ${job.gone ? "gone" : job.status}">${esc(state)}<span class="el"></span></div>${job.n === selected && removable(job) ? `<button class="x" data-remove="${job.n}" aria-label="${T.removeRow}" title="${T.removeRow}">✕</button>` : ""}</div>`;
   if (job.status === "plek" && !job.group) html += `<div class="place"><span class="why">${esc(placeError[job.n] || job.message)}</span>${placeButtons(job.n)}</div>`;
+  else if (job.status === "proxy") html += `<div class="place"><span class="why">${esc(T.noOriginal)} ${esc(placeError[job.n] || job.message)}</span>`
+    + `<button class="go" data-proxy="${job.n}" title="${esc(T.useProxyTip)}">${esc(T.useProxy(proxyShape(job.proxy || {})))}</button><button class="btn" data-original="${job.n}">${T.chooseFolder}</button></div>`;
   else if (job.status === "plek") html += `<div class="msg">${esc(job.where || "")}</div>`;
   else if (msg) html += `<div class="msg ${job.status === "fout" ? "fout" : ""}">${esc(msg)}</div>`;
   if (job.status === "bezig") html += stages(job);
@@ -617,7 +632,7 @@ function row(job, isOpen) {
 
 function summary(all) {
   const jobs = all.filter(j => !["afgebroken", "teruggezet"].includes(j.status));   // telt niet mee in de cijfers
-  const done = jobs.filter(j => !["wachtend", "bezig", "plek", "gepauzeerd"].includes(j.status));
+  const done = jobs.filter(j => !["wachtend", "bezig", "plek", "gepauzeerd", "proxy"].includes(j.status));
   const good = jobs.filter(j => j.status === "klaar" && j.elapsed && j.duration);
   const audio = good.reduce((a, j) => a + j.duration, 0), spent = good.reduce((a, j) => a + j.elapsed, 0);
   const share = jobs.length ? done.length / jobs.length : 0;
@@ -629,7 +644,7 @@ function summary(all) {
     `<dl><dt>${T.skipped}</dt><dd>${other}</dd></dl>` +
     `<dl><dt>${T.speed}</dt><div class="rate"><dd>${spent ? num(audio / spent) + "×" : "&nbsp;"}</dd>` +
     (last.length ? `<div class="speeds">${last.map(j => `<i title="${esc(j.title)}: ${num(j.duration / j.elapsed)} ${T.times}" style="height:${Math.max(6, j.duration / j.elapsed / top * 100)}%"></i>`).join("")}</div>` : "") + `</div></dl>`;
-  $("clear").disabled = !all.some(j => !["wachtend", "bezig"].includes(j.status));
+  $("clear").disabled = !all.some(j => !["wachtend", "bezig", "proxy"].includes(j.status));
 }
 
 function autoReason(a) {

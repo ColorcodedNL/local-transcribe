@@ -78,6 +78,7 @@ EXPECTED = {
     "/login": (W, True, False, "window"), "/oauth/callback": (W, False, False, "link"),
     "/transcribe": (W, False, False, "link"),
     "/refine": (W, True, False, "window"), "/refine/originals": (W, True, False, "window"),
+    "/jobs/proxy": (P, True, True, "window"), "/jobs/original": (P, True, True, "window"),
     "/proxies/clear": (P, True, True, "window"),
     "/refine/originals/clear": (P, True, True, "window"), "/refine/originals/remove": (P, True, True, "window"),
     "/words": (W, True, False, "window"),
@@ -128,7 +129,7 @@ for bad, kind in (("/api/v1/x", "window"), ("/iets", "api"), ("/", "window")):
 OK = lambda *a, **k: {"ok": True}  # noqa: E731
 for name in ("install_update", "install_actions", "change_mount", "set_login_item", "clear_finished", "queue_request"):
     setattr(serve, name, lambda *a, **k: None)
-for name in ("remove_jobs", "remove_integration", "apply_settings", "reset_settings", "app_state"):
+for name in ("use_proxy", "choose_original", "remove_jobs", "remove_integration", "apply_settings", "reset_settings", "app_state"):
     setattr(serve, name, OK)
 serve.client = lambda *a: None
 serve.system.open_url = lambda *a: None

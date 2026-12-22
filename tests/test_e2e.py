@@ -486,6 +486,37 @@ with sync_playwright() as p:
         check("andere website kan de lijst niet wissen", len(serve.jobs) == 2, len(serve.jobs))
         evil.close()
 
+        # 7b. Origineel niet bereikbaar, wel een proxy: de vraag per opdracht, met kanalen en grootte
+        def asking(title, key, channels, size):
+            return serve.jobs.append(serve.job_list.Job(
+                n=serve.jobs.next_number(), item=f"{serve.first_iconik()}:{key}", title=title, status="proxy",
+                message="De map van ISG Archief is op deze Mac nog niet ingesteld.", proxy={"channels": channels, "size": size}))
+        ask1, ask2 = asking("Interview deel 1", "abcdef77", 4, 153_000_000), asking("Interview deel 2", "abcdef78", 0, 105_000_000)
+        page.goto(BASE + "/")
+        first_row, second_row = page.locator(f"#job-{ask1.n}"), page.locator(f"#job-{ask2.n}")
+        first_row.get_by_role("button", name="Proxy gebruiken (4 kanalen, 153 MB)").wait_for(timeout=5000)
+        check("proxy: een mix heet gemixt geluid", second_row.get_by_role("button", name="Proxy gebruiken (gemixt geluid, 105 MB)").count() == 1)
+        check("proxy: de rij zegt waarom", "Origineel niet bereikbaar. De map van ISG Archief" in first_row.inner_text(), first_row.inner_text())
+        if os.environ.get("LT_SHOT_ASK"):
+            page.screenshot(path=os.environ["LT_SHOT_ASK"])
+        first_row.get_by_role("button", name="Proxy gebruiken").click()
+        first_row.get_by_text("wacht sinds").wait_for(timeout=5000)
+        check("proxy: alleen de aangeklikte gaat verder", ask1.proxy["use"] and ask1.status == "wachtend" and ask2.status == "proxy")
+        ask1.set(status="bezig", stage="proxy", fraction=0.4, started=ask1.added)
+        first_row.get_by_text("Proxy ophalen 40%").wait_for(timeout=5000)
+        check("proxy: het ophalen staat in de rij", True)
+        ask1.set(status="klaar", result={"segments": 12, "speakers": 2, "proxy": True})
+        first_row.get_by_text("op de proxy").wait_for(timeout=5000)
+        check("proxy: een klare opdracht zegt dat hij op de proxy is gemaakt", True)
+        real_choose, serve.choose_original = serve.choose_original, lambda n: {"ok": False, "error": "Geen mount point gekozen."}
+        second_row.get_by_role("button", name="Map kiezen…").click()
+        second_row.get_by_text("Geen mount point gekozen.").wait_for(timeout=5000)
+        check("proxy: Map kiezen geannuleerd, de knoppen blijven bruikbaar", second_row.get_by_role("button", name="Map kiezen…").is_enabled())
+        serve.choose_original = real_choose
+        ask2.set(status="klaar")
+        serve.jobs.remove(ask1.n)
+        serve.jobs.remove(ask2.n)
+
         # 8. Losse opdrachten verwijderen: selecteren en ✕, ⌫ (niet bij een wachtende), rechtsklik en "ook van deze Mac"
         with serve.jobs_lock:
             for job in serve.jobs:

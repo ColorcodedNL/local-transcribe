@@ -26,6 +26,7 @@ from filters import (  # noqa: F401
 import engine as engines
 import filters
 import languages
+import proxy
 import refine
 import vocabulary
 
@@ -67,6 +68,72 @@ def item_of(args):
     return getattr(args, "item", None) or items.iconik(args.asset_id)
 
 
+class AskProxy(Exception):
+    """Het origineel is hier niet te vinden, maar de bron heeft een proxy: iemand moet kiezen. De tekst is waarom het
+    origineel er niet is; `offer` is wat de proxy is: {"channels" (0 is een mix), "size"}."""
+
+    def __init__(self, reason, offer):
+        super().__init__(reason)
+        self.offer = offer
+
+
+def _proxies(source, item):
+    return connectors.call(source, "proxies", key=items.key(item)) if connectors.can(source, "proxy") else []
+
+
+def find_original(args, source, info, interactive):
+    """Het pad van het origineel. Met `offer_proxy` (een opdracht die iemand zelf startte) opent er geen mapvenster als
+    het er niet is, maar gaat de vraag met de proxy erbij naar de opdrachtenlijst (AskProxy)."""
+    def find(may_ask):
+        return Path(connectors.call(source, "find_media", info=info, mount=args.mount,
+                                    ask_mount=bool(getattr(args, "ask_mount", False)), interactive=may_ask)[0])
+    if not getattr(args, "offer_proxy", False):
+        return find(bool(interactive))
+    try:
+        return find(False)
+    except (base.NeedsFolder, base.Problem) as error:
+        if getattr(error, "skip", False):   # geen audio of video op dit asset: dan helpt een proxy ook niet
+            raise
+        try:
+            found = proxy.best(_proxies(source, item_of(args)))
+        except Exception as trouble:
+            found = None
+            print(f"Proxy:   opvragen lukte niet ({type(trouble).__name__})")
+        if found is None:
+            if interactive and isinstance(error, base.NeedsFolder):
+                return find(True)
+            raise
+        reason = str(error)
+        if isinstance(error, base.NeedsFolder):
+            reason = L(f"De map van ISG {error} is op deze Mac nog niet ingesteld.",
+                       f"The folder of ISG {error} is not set on this Mac yet.")
+        raise AskProxy(reason, {"channels": found["channels"] if found["multichannel"] else 0, "size": found["size"]}) from None
+
+
+def fetch_proxy(args, source):
+    """Haalt de hele proxy op om op te transcriberen: (proxy.Proxy, "tracks" of "mix"). Sluiten doet de aanroeper."""
+    item = item_of(args)
+    tell("stage", name="proxy")
+    opened = None
+    try:
+        found = proxy.best(_proxies(source, item))
+        if found is None:
+            fail(L("Iconik heeft geen proxy van dit asset.", "Iconik has no proxy of this asset."))
+        print(f"Bestand: proxy uit Iconik, {found['size'] / 1e6:.0f} MB, "
+              + (f"{found['channels']} kanalen" if found["multichannel"] else "een mix"))
+        opened = proxy.open_item(item, found, lambda: _proxies(source, item))
+        opened.need_all(lambda fraction: tell("progress", fraction=fraction))
+        if refine.keep_proxies(item) and proxy.room(opened.size):
+            proxy.keep(item, opened, found)
+        return opened, "tracks" if found["multichannel"] else "mix"
+    except BaseException as error:
+        if opened is not None:
+            opened.close()
+        if isinstance(error, proxy.ProxyError):
+            fail(str(error))
+        raise
+
+
 def prepare_asset(args, on_info=None, interactive=True):
     """Alles voor de GPU: controles bij de bron (de connector van het item), het bestand vinden en de audio lezen.
     Kan vooruit draaien terwijl een andere opdracht transcribeert."""
@@ -78,25 +145,38 @@ def prepare_asset(args, on_info=None, interactive=True):
         if on_info:
             on_info(asset.get("title"), None)
         return {"asset": asset, "version_id": version_id, "own": own, "info": info, "write_existing": True}
-    path = Path(connectors.call(source, "find_media", info=info, mount=args.mount,
-                                ask_mount=bool(getattr(args, "ask_mount", False)), interactive=bool(interactive))[0])
-    print(f"Bestand: {path}")
+    opened, made_on = None, ""
+    if getattr(args, "use_proxy", False):
+        opened, made_on = fetch_proxy(args, source)
+        path = opened.path
+    else:
+        try:
+            path = find_original(args, source, info, interactive)
+        except AskProxy:
+            if on_info:
+                on_info(asset.get("title"), None)   # de vraag in de lijst hoort bij een titel, niet bij een ID
+            raise
+        print(f"Bestand: {path}")
 
-    print(f"Model:   {args.model}")
-    model_path = engines.get(getattr(args, "engine", None)).ensure_model(args.model)
-    memory_report("begin")
-    tell("stage", name="audio")
-    _local.tracks, _local.peaks = None, {}
     try:
+        print(f"Model:   {args.model}")
+        model_path = engines.get(getattr(args, "engine", None)).ensure_model(args.model)
+        memory_report("begin")
+        tell("stage", name="audio")
+        _local.tracks, _local.peaks = None, {}
         samples, microphones = load_audio_tracks(path, getattr(args, "track", None))
         tracks, peaks = getattr(_local, "tracks", None) or [], _local.peaks
     finally:
         _local.peaks = None
+        if opened is not None:
+            opened.close()
     print(f"Audio:   {len(samples) / SAMPLE_RATE:.0f} seconden")
     memory_report("audio")
     if on_info:
         on_info(asset.get("title"), len(samples) / SAMPLE_RATE)
-    return {"asset": asset, "version_id": version_id, "own": own, "info": info, "media_path": str(path), "tracks": tracks, "peaks": peaks,
+    return {"asset": asset, "version_id": version_id, "own": own, "info": info,
+            # Nooit het pad van de tijdelijke proxy: dit is waar Refine en de exports het origineel zoeken.
+            "media_path": "" if made_on else str(path), "proxy": made_on, "tracks": tracks, "peaks": peaks,
             "samples": samples, "microphones": microphones, "model_path": model_path}
 
 
@@ -274,7 +354,8 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
         tracks=tmodel.tracks_from_infos(prepared.get("tracks")),
         source={"connector": connectors.kind_of(items.source(item_of(args))), "item": item_of(args),
                 "asset_id": args.asset_id, "version_id": version_id,
-                "title": asset.get("title") or "", "media": prepared.get("media_path") or ""})
+                "title": asset.get("title") or "", "media": prepared.get("media_path") or "",
+                **({"proxy": prepared["proxy"]} if prepared.get("proxy") else {})})
     raw = apply_word_list(doc)
     properties = dict(tmodel.to_iconik(doc, "", version_id)[0], engine_info=engine_info)
 

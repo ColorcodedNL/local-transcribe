@@ -248,7 +248,10 @@ def page_text(file):
 def make_options(job):
     # Een opdracht uit de rij die een andere Mac heeft overgenomen, wordt niet meer naar Iconik geschreven
     # (from_queue: de connector kijkt dat na).
+    # Alleen wie zelf een opdracht startte, krijgt de vraag over de proxy: niet de rij van op afstand en niet auto.
     return argparse.Namespace(
+        offer_proxy=items.is_iconik(job.item) and not job.remote and not job.auto,
+        use_proxy=bool(job.proxy and job.proxy.get("use")),
         item=job.item, asset_id=job.asset_id, model=settings["model"], language=settings["language"] or setting.get("transcription.language"),
         mount=settings["mount"], push=True, replace=True, speakers=None, from_queue=bool(job.remote),
         no_speakers=not transcribe.speaker_model_available(settings["hf_token"]), no_voice_check=False, out="/tmp/whisper-test")
@@ -296,6 +299,8 @@ def start_prefetch():
                 box["result"] = transcribe.prepare_asset(make_options(upcoming), on_info, interactive=False)
         except transcribe.NeedsFolder:
             box["lines"].append("Vooruit lezen overgeslagen: mount point nog onbekend.")
+        except transcribe.AskProxy:
+            box["lines"].append("Vooruit lezen overgeslagen: het origineel is hier niet te vinden.")
         except Exception as error:
             box["lines"].append(f"Vooruit lezen gestopt ({type(error).__name__}: {error}), de opdracht leest zelf.")
         finally:
@@ -744,7 +749,7 @@ def app_state():
             "result": row["result"], "language": row["language"],
             "refine": refine.marks(row["item"]) if row["status"] == "klaar" and row["item"] else None,
             "elapsed": (end - row["started"]).total_seconds() if row["started"] else None,
-            "auto": row["auto"],
+            "auto": row["auto"], "proxy": row["proxy"],
             "source": iconik_name(items.source(row["item"])) if several and items.is_iconik(row["item"]) else "",
             "local": row["item"].startswith("local:"), "group": row["group"], "where": where(row),
             "gone": bool(row["path"]) and row["path"] in gone_paths and row["status"] not in ("wachtend", "bezig"),
@@ -874,7 +879,57 @@ def add_job(asset_id, remote=0, auto=False, source=None):
 
 
 PLACE = "plek"   # status: kan hier niet schrijven, wacht tot iemand een andere plek kiest (stap 6d)
+ASK_PROXY = job_list.PROXY   # status: het origineel is niet bereikbaar, wacht op Proxy gebruiken of Map kiezen
 PAUSED = job_list.PAUSED   # status: de gevolgde map van deze groep is gepauzeerd, start pas na Hervat
+
+
+def _again(job, **changes):
+    """Een opdracht die op een keuze wachtte, terug in de rij."""
+    job.set(status="wachtend", message="", started=None, finished=None, **changes)
+    work.put(job)
+
+
+def use_proxy(number):
+    """Proxy gebruiken, bij één opdracht: alleen deze gaat verder. De andere wachten op hun eigen klik, zodat er nooit
+    meer wordt opgehaald dan iemand koos."""
+    with jobs_lock:
+        job = jobs.find(number)
+        if job is None or job.status != ASK_PROXY:
+            return {"ok": False}
+        _again(job, proxy=dict(job.proxy or {}, use=True))
+    touch_jobs()
+    return {"ok": True}
+
+
+_choosing = threading.Lock()
+
+
+def choose_original(number):
+    """Map kiezen…, bij een opdracht waarvan het origineel niet te vinden was. Staat het er intussen wel, dan opent er
+    geen venster. Is de map bekend, dan gaan alle opdrachten van die Iconik die hierop wachten weer de rij in: ze zoeken
+    opnieuw naar hun origineel, en wat er dan nog niet is, stelt de vraag opnieuw. Opgehaald wordt er niets."""
+    job = jobs.find(number)
+    if job is None or job.status != ASK_PROXY:
+        return {"ok": False}
+    source = items.source(job.item)
+    if not _choosing.acquire(blocking=False):
+        return {"ok": False}          # er staat al een mapvenster open
+    try:
+        info = connectors.call(source, "open", key=items.key(job.item), push=False)
+        try:
+            connectors.call(source, "find_media", info=info, interactive=False)
+        except (transcribe.NeedsFolder, Problem) as error:
+            connectors.call(source, "find_media", info=info, interactive=True,
+                            ask_mount=not isinstance(error, transcribe.NeedsFolder))
+    except Problem as problem:
+        return {"ok": False, "error": str(problem)}
+    finally:
+        _choosing.release()
+    with jobs_lock:
+        for waiting in [j for j in jobs if j.status == ASK_PROXY and items.source(j.item) == source]:
+            _again(waiting, proxy=None)
+    touch_jobs()
+    return {"ok": True}
 
 
 def waiting_for_place(path):
@@ -2149,6 +2204,16 @@ def _actions_install(h, r):
 @route("/log/clear", protected=True)
 def _log_clear(h, r):
     return h.reply_json({"ok": bool(clear_log_hook and clear_log_hook())})
+
+
+@route("/jobs/proxy", protected=True, errors="json")
+def _jobs_proxy(h, r):
+    return h.reply_json(use_proxy(int(r.first("n"))))
+
+
+@route("/jobs/original", protected=True, errors="json")
+def _jobs_original(h, r):
+    return h.reply_json(choose_original(int(r.first("n"))))
 
 
 @route("/jobs/remove", protected=True)
@@ -3491,7 +3556,11 @@ def worker():
             job.set(title=result["title"] or "", status="klaar",
                     message=f"{result['segments']} regels, {result['speakers']} spreker(s)",
                     result={"segments": result["segments"], "speakers": result["speakers"],
-                            **({"written_only": True} if result.get("written_only") else {})})
+                            **({"written_only": True} if result.get("written_only") else {}),
+                            **({"proxy": True} if options.use_proxy else {})})
+        except transcribe.AskProxy as ask:
+            job.set(status=ASK_PROXY, message=str(ask), proxy=ask.offer)
+            print(f"Origineel niet bereikbaar, wacht op een keuze: {ask}")
         except transcribe.NeedsFolder as folder:
             job.set(status="fout", local=True,
                     message=transcribe.L(f"Het mount point van ISG {folder} is op deze Mac nog niet ingesteld.",

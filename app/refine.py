@@ -138,16 +138,12 @@ def _find_proxy(item, count):
         if found is None:
             return nothing
 
-        def renew():
-            again = connectors.call(source, "proxies", key=items.key(item))
-            return next((p["url"] for p in again if p["id"] == found["id"]), None)
-
         with _lock:
             opened = _proxies.pop(item, None)
             if opened is not None and not opened.closed:
                 _proxies[item] = opened   # al open: wat al opgehaald is, blijft bruikbaar
         if opened is None or opened.closed:
-            opened = proxy.open_kept(item, found) or proxy.Proxy(found["url"], renew)
+            opened = proxy.open_item(item, found, lambda: connectors.call(source, "proxies", key=items.key(item)))
             with _lock:
                 _proxies[item] = opened
                 old = [_proxies.pop(i) for i in list(_proxies)[:-PROXIES_OPEN]]
@@ -155,7 +151,7 @@ def _find_proxy(item, count):
                     del _sessions[i]
             for p in old:
                 p.close()
-        if _keep_proxies(item) and opened.fetched < opened.size and opened.on_full is None and proxy.room(opened.size):
+        if keep_proxies(item) and opened.fetched < opened.size and opened.on_full is None and proxy.room(opened.size):
             opened.on_full = lambda: proxy.keep(item, opened, found)
             threading.Thread(target=_fetch_all, args=(opened,), daemon=True, name="proxy-bewaren").start()
         tracks = audio.list_tracks(opened.path)
@@ -165,7 +161,7 @@ def _find_proxy(item, count):
         return nothing
 
 
-def _keep_proxies(item):
+def keep_proxies(item):
     """De instelling "Proxy's bewaren op deze Mac" van deze Iconik."""
     return items.is_iconik(item) and settings.get("iconik.keep_proxies", items.source(item))
 
@@ -237,7 +233,11 @@ def open_session(item, reload=False):
                 tracks = found
             else:
                 mixed = found         # de sporen van het origineel zitten er niet los in
-    used = [n for n in range(1, len(tracks) + 1) if known.get(n) and known[n].used] or [1]
+    if doc.source.get("proxy") == "mix" and mixed is None:
+        known = {}                    # gemaakt op een mix: over de sporen van het origineel zegt het transcript niets
+        used = list(range(1, len(tracks) + 1))
+    else:
+        used = [n for n in range(1, len(tracks) + 1) if known.get(n) and known[n].used] or [1]
     session = {"item": item, "doc": doc, "origin": origin, "media": media, "duration": duration,
                "fps": fps, "video": has_video, "tracks": tracks, "used": used, "offline": offline,
                "proxy": remote, "mixed": mixed,
@@ -254,7 +254,7 @@ def view(item):
     return {
         "item": item, "asset_id": items.asset_id(item), "title": doc.source.get("title") or items.key(item),
         "origin": s["origin"],
-        "media_name": Path(s["media"]).name, "offline": s["offline"], "duration": s["duration"], "fps": s["fps"], "video": s["video"],
+        "media_name": Path(s["media"]).name or str(s["doc"].source.get("title") or ""), "offline": s["offline"], "duration": s["duration"], "fps": s["fps"], "video": s["video"],
         "proxy": {"per_track": s["mixed"] is None, "size": s["proxy"].size} if s["proxy"] else None,
         "transcript": tmodel.to_dict(doc),
         "tracks": [{"n": n, "label": s["labels"][n], "used": n in s["used"]} for n in range(1, len(s["tracks"]) + 1)],
