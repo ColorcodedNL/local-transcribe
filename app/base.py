@@ -88,6 +88,38 @@ def memory_report(stage):
         print(f"Meting {stage}: lukte niet ({type(error).__name__}: {error})")
 
 
+class Stopped(BaseException):
+    """Iemand klikte op Stop. Geen Exception: de stappen die na een gewone fout zonder doorgaan (taal per zin, namen,
+    sprekers op de processor) mogen dit niet opvangen."""
+
+
+class Stop:
+    """De stopknop van één opdracht. De draad die de opdracht doet zet hem in `_local.stop`; de stappen kijken bij elk
+    teken van voortgang (check_stop). Een ffmpeg die op een trage schijf wacht, geeft geen teken: die wordt beëindigd."""
+
+    def __init__(self):
+        self.asked = False
+        self._lock, self._process = threading.Lock(), None
+
+    def ask(self):
+        with self._lock:
+            self.asked = True
+            if self._process is not None:
+                self._process.kill()
+
+    def watch(self, process):
+        with self._lock:
+            self._process = process
+            if self.asked and process is not None:
+                process.kill()
+
+
+def check_stop():
+    stop = getattr(_local, "stop", None)
+    if stop is not None and stop.asked:
+        raise Stopped
+
+
 def tell(kind, **data):
     """Meldt voortgang aan wie meeluistert; mag de verwerking nooit storen.
     De sporen worden ook per draad onthouden: die gaan mee in het transcript (prepare_asset)."""
@@ -95,6 +127,7 @@ def tell(kind, **data):
         _local.tracks = data.get("tracks")
     events = getattr(_local, "events", None)
     if events is not None:
+        check_stop()
         if kind == "alive":
             return   # vooruit lezen is niet de lopende opdracht: niet bewaren
         events.append((kind, data))
@@ -104,6 +137,7 @@ def tell(kind, **data):
             LISTENER(kind, **data)
         except Exception:
             pass
+    check_stop()   # na het melden: is het wegschrijven eenmaal gemeld, dan kan Stop niet meer (serve.stop_job)
 
 # Bestanden op een asset die geen media zijn.
 SIDECAR_EXTENSIONS = {".srt", ".vtt", ".json", ".xml", ".txt", ".csv", ".edl"}

@@ -78,6 +78,7 @@ EXPECTED = {
     "/login": (W, True, False, "window"), "/oauth/callback": (W, False, False, "link"),
     "/transcribe": (W, False, False, "link"),
     "/refine": (W, True, False, "window"), "/refine/originals": (W, True, False, "window"),
+    "/jobs/stop": (P, True, True, "window"),
     "/jobs/proxy": (P, True, True, "window"), "/jobs/original": (P, True, True, "window"),
     "/proxies/clear": (P, True, True, "window"),
     "/refine/originals/clear": (P, True, True, "window"), "/refine/originals/remove": (P, True, True, "window"),

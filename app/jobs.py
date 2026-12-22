@@ -43,15 +43,16 @@ class Job:
     deze Mac. `path`: het bestand van een lokale opdracht. `group`: de map die iemand sleepte of volgt, als de opdracht
     daaruit komt (het venster toont die als groep).
     `proxy`: wat er in plaats van het origineel is ({"channels", "size"}), met "use" als iemand daarvoor koos.
+    `stop`: de stopknop (base.Stop); `stopping`: er is op geklikt.
     `abandoned`: de watchdog gaf de opdracht op. `prefetch`: wat het vooruit lezen voor deze opdracht klaarzet."""
 
     __slots__ = ("n", "item", "asset_id", "title", "status", "message", "added", "remote", "started", "finished", "stage",
                  "fraction", "tracks", "duration", "result", "language", "auto", "local", "abandoned", "prefetch",
-                 "group", "path", "proxy")
+                 "group", "path", "proxy", "stop", "stopping")
 
     def __init__(self, n=0, item="", asset_id="", title="", status="wachtend", message="", added=None, remote=0, started=None,
                  finished=None, stage="", fraction=None, tracks=None, duration=None, result=None, language=None,
-                 auto=False, local=False, abandoned=False, prefetch=None, group="", path="", proxy=None):
+                 auto=False, local=False, abandoned=False, prefetch=None, group="", path="", proxy=None, stopping=False):
         self.n, self.item, self.title, self.status, self.message = n, item, title, status, message
         self.asset_id = asset_id or (items.asset_id(item) if item else "")
         self.added = added or datetime.now()
@@ -61,6 +62,7 @@ class Job:
         self.auto, self.local, self.abandoned, self.prefetch = bool(auto), bool(local), bool(abandoned), prefetch
         self.group, self.path = str(group or ""), str(path or "")
         self.proxy = dict(proxy) if proxy else None
+        self.stop, self.stopping = base.Stop(), bool(stopping)
 
     def set(self, **changes):
         """Verandert een of meer velden in één keer, onder de grendel."""
@@ -74,7 +76,7 @@ class Job:
 
     def view(self):
         """Een kopie van alle velden als gewone gegevens (met de grendel vast aanroepen voor een samenhangend beeld)."""
-        return {key: getattr(self, key) for key in self.__slots__ if key != "prefetch"}
+        return {key: getattr(self, key) for key in self.__slots__ if key not in ("prefetch", "stop")}
 
     def __repr__(self):
         return f"Job(n={self.n}, item={self.item!r}, status={self.status!r})"

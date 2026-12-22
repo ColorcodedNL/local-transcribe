@@ -206,7 +206,12 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
     tell("stage", name="transcriberen")
     engine = engines.get(getattr(args, "engine", None))
     quiet = []   # bij het opnieuw doen van stukken in een andere taal begint de balk niet weer bij nul
-    engine.start((lambda fraction: None if quiet else tell("progress", fraction=fraction)) if LISTENER else None)
+
+    def on_progress(fraction):
+        base.check_stop()             # ook bij het opnieuw doen
+        if not quiet:
+            tell("progress", fraction=fraction)
+    engine.start(on_progress if LISTENER else None)
 
     language = args.language
     if not language or language == "auto":

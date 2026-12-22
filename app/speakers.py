@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import numpy as np
 
-from base import SAMPLE_RATE, SUPPORT_DIR, Spans, print  # noqa: F401
+from base import SAMPLE_RATE, SUPPORT_DIR, Spans, check_stop, print  # noqa: F401
 from audio import MIC_MIN_MARGIN_DB  # noqa: F401
 
 
@@ -72,6 +72,7 @@ def diarize(samples, token, num_speakers):
     pipeline = _pipeline
     audio = {"waveform": torch.from_numpy(samples).unsqueeze(0), "sample_rate": SAMPLE_RATE}
     options = {"num_speakers": num_speakers} if num_speakers else {}
+    options["hook"] = lambda *a, **k: check_stop()   # pyannote roept dit bij elk blok aan
     try:
         pipeline.to(torch.device("mps"))
         output = pipeline(audio, **options)
@@ -136,6 +137,7 @@ def make_voiceprint(samples):
     def voiceprint(start, end):
         # Elke zin heeft een andere lengte, en torch houdt op de GPU voor elke lengte nieuwe
         # buffers aan: bij 1452 zinnen groeide dat van 9,5 naar 14,1 GB. Af en toe legen.
+        check_stop()
         calls[0] += 1
         if calls[0] % VOICE_CACHE_EVERY == 0:
             empty_gpu_cache()

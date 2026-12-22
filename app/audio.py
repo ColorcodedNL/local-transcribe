@@ -8,7 +8,7 @@ import tempfile
 import time
 import numpy as np
 
-from base import L, SAMPLE_RATE, WAVES_DIR, _local, fail, print, safe_name, tell  # noqa: F401
+from base import L, SAMPLE_RATE, WAVES_DIR, _local, check_stop, fail, print, safe_name, tell  # noqa: F401
 import items
 
 
@@ -292,6 +292,9 @@ def read_pcm(command, channels, seconds=None):
     blocks, current, used = [], pcm_block(size), 0
     with tempfile.TemporaryFile() as errors:   # een bestand: een volle stderr-pijp kan ffmpeg niet laten wachten
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors)
+        stop = getattr(_local, "stop", None)
+        if stop is not None:
+            stop.watch(process)
         try:
             view = memoryview(current).cast("B")
             alive = time.monotonic()
@@ -313,6 +316,9 @@ def read_pcm(command, channels, seconds=None):
         finally:
             process.stdout.close()
             code = process.wait()
+            if stop is not None:
+                stop.watch(None)
+        check_stop()                  # beëindigd door Stop: niet verder met een half bestand
         errors.seek(0)
         message = errors.read().decode(errors="replace")
     current = current[: used // 2]

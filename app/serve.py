@@ -292,6 +292,7 @@ def start_prefetch():
 
     def run():
         transcribe._local.events, transcribe._local.lines = box["events"], box["lines"]
+        transcribe._local.stop = upcoming.stop
         try:
             if client() is not None:
                 def on_info(title, seconds, job=upcoming):
@@ -299,6 +300,8 @@ def start_prefetch():
                 box["result"] = transcribe.prepare_asset(make_options(upcoming), on_info, interactive=False)
         except transcribe.NeedsFolder:
             box["lines"].append("Vooruit lezen overgeslagen: mount point nog onbekend.")
+        except transcribe.Stopped:
+            pass                      # de opdracht zelf merkt het ook
         except transcribe.AskProxy:
             box["lines"].append("Vooruit lezen overgeslagen: het origineel is hier niet te vinden.")
         except Exception as error:
@@ -749,7 +752,7 @@ def app_state():
             "result": row["result"], "language": row["language"],
             "refine": refine.marks(row["item"]) if row["status"] == "klaar" and row["item"] else None,
             "elapsed": (end - row["started"]).total_seconds() if row["started"] else None,
-            "auto": row["auto"], "proxy": row["proxy"],
+            "auto": row["auto"], "proxy": row["proxy"], "stopping": row["stopping"],
             "source": iconik_name(items.source(row["item"])) if several and items.is_iconik(row["item"]) else "",
             "local": row["item"].startswith("local:"), "group": row["group"], "where": where(row),
             "gone": bool(row["path"]) and row["path"] in gone_paths and row["status"] not in ("wachtend", "bezig"),
@@ -881,6 +884,21 @@ def add_job(asset_id, remote=0, auto=False, source=None):
 PLACE = "plek"   # status: kan hier niet schrijven, wacht tot iemand een andere plek kiest (stap 6d)
 ASK_PROXY = job_list.PROXY   # status: het origineel is niet bereikbaar, wacht op Proxy gebruiken of Map kiezen
 PAUSED = job_list.PAUSED   # status: de gevolgde map van deze groep is gepauzeerd, start pas na Hervat
+
+
+def stop_job(number):
+    """Stop bij de lopende opdracht. Er wordt niets weggeschreven, en een eerder transcript blijft staan. Schrijft hij al
+    weg, dan maakt hij dat af: half stoppen zou een half transcript in Iconik kunnen laten."""
+    with jobs_lock:
+        job = current[0]
+        if job is None or job.n != number or job.status != "bezig":
+            return {"ok": False}
+        if job.stage == "schrijven":
+            return {"ok": False, "error": transcribe.L("Het transcript wordt al weggeschreven.", "The transcript is already being written.")}
+        job.set(stopping=True)
+        job.stop.ask()
+    print(f"Stop gevraagd bij opdracht {number}")
+    return {"ok": True}
 
 
 def _again(job, **changes):
@@ -2204,6 +2222,11 @@ def _actions_install(h, r):
 @route("/log/clear", protected=True)
 def _log_clear(h, r):
     return h.reply_json({"ok": bool(clear_log_hook and clear_log_hook())})
+
+
+@route("/jobs/stop", protected=True, errors="json")
+def _jobs_stop(h, r):
+    return h.reply_json(stop_job(int(r.first("n"))))
 
 
 @route("/jobs/proxy", protected=True, errors="json")
@@ -3549,7 +3572,9 @@ def worker():
             prepared = box["result"]
             if prepared is not None:
                 print("Audio was al vooruit gelezen.")
+        transcribe._local.stop = job.stop
         try:
+            transcribe.check_stop()
             if items.is_iconik(job.item) and client(items.source(job.item)) is None:
                 raise Problem(transcribe.L("Niet ingelogd bij Iconik.", "Not logged in to Iconik."))
             result = transcribe.process_asset(options, settings["hf_token"], on_info, prepared)
@@ -3557,6 +3582,9 @@ def worker():
                     message=f"{result['segments']} regels, {result['speakers']} spreker(s)",
                     result={"segments": result["segments"], "speakers": result["speakers"],
                             **({"written_only": True} if result.get("written_only") else {})})
+        except transcribe.Stopped:
+            job.set(status="afgebroken", message=transcribe.L("Gestopt, er is niets weggeschreven.", "Stopped, nothing was written."))
+            print("Opdracht gestopt.")
         except transcribe.AskProxy as ask:
             job.set(status=ASK_PROXY, message=str(ask), proxy=ask.offer)
             print(f"Origineel niet bereikbaar, wacht op een keuze: {ask}")
@@ -3573,6 +3601,9 @@ def worker():
         except Exception as error:  # de rij moet blijven lopen
             job.set(status="fout", message=f"{type(error).__name__}: {error}")
             print(f"FOUT: {job.message}")
+        transcribe._local.stop = None
+        # Stop kwam te laat (de opdracht wachtte net op een keuze): de volgende poging begint met een nieuwe knop.
+        job.set(stopping=False, stop=transcribe.Stop())
         # Niet in een finally: daar is continue vanaf Python 3.14 een waarschuwing (PEP 765).
         if job.abandoned:
             continue   # de watchdog gaf deze opdracht al op en meldde hem terug
@@ -3580,7 +3611,7 @@ def worker():
         if job.status == "klaar":
             auto_subtitles(job)
             export_transcript(job.item)
-        if job.path and job.status in ("fout", "overgeslagen"):
+        if job.path and job.status in ("fout", "overgeslagen", "afgebroken"):
             local_files.skip(job.path)   # een gevolgde map probeert dit bestand pas weer als het verandert
         job.set(finished=datetime.now())
         save_jobs()

@@ -508,7 +508,22 @@ with sync_playwright() as p:
         ask1.set(status="bezig", stage="proxy", fraction=0.4, started=ask1.added)
         first_row.get_by_text("Proxy ophalen 40%").wait_for(timeout=5000)
         check("proxy: het ophalen staat in de rij", True)
-        ask1.set(status="klaar", result={"segments": 12, "speakers": 2})
+        # Stop bij de lopende opdracht: de knop staat in de bovenste regel, en verdwijnt bij het wegschrijven
+        serve.current[0] = ask1
+        halt = first_row.locator(".top").get_by_role("button", name="Stop")
+        halt.wait_for(timeout=5000)
+        check("stop: alleen bij de lopende opdracht", page.get_by_role("button", name="Stop", exact=True).count() == 1)
+        if os.environ.get("LT_SHOT_STOP"):
+            page.screenshot(path=os.environ["LT_SHOT_STOP"])
+        ask1.set(stage="schrijven")
+        halt.wait_for(state="detached", timeout=5000)
+        check("stop: niet meer tijdens het wegschrijven", serve.stop_job(ask1.n)["ok"] is False and not ask1.stopping)
+        ask1.set(stage="transcriberen")
+        halt.click()
+        first_row.get_by_text("stopt…").wait_for(timeout=5000)
+        check("stop: de klik komt aan", ask1.stopping and ask1.stop.asked and halt.count() == 0)
+        serve.current[0] = None
+        ask1.set(status="klaar", stopping=False, result={"segments": 12, "speakers": 2})
         first_row.get_by_text("12 regels").wait_for(timeout=5000)
         check("proxy: het label blijft als hij klaar is", first_row.locator(".tag.proxied").count() == 1)
         if os.environ.get("LT_SHOT_TAG"):
