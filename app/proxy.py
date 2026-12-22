@@ -8,6 +8,10 @@ compleet is. ffmpeg zelf praat dus nooit met het netwerk (onze build kan dat ook
 ongeveer wat iemand bekijkt.
 
 Het adres is een ondertekende link die verloopt; `renew` vraagt dan een verse. Er gaat geen inlog mee naar dat adres.
+
+Bewaren (de instelling iconik.keep_proxies, standaard uit): een proxy die helemaal binnen is, krijgt een plek in de
+supportmap: `proxies/<bron>/<sleutel>.mp4` met een .json ernaast (welke proxy, en aan de datum wanneer hij het laatst
+gebruikt is). Openen haalt dan niets meer op. Na KEEP_DAYS dagen niet gebruikt gaat hij weg.
 """
 import atexit
 import json
@@ -23,6 +27,7 @@ from pathlib import Path
 import requests
 
 import base
+import items
 from base import L
 
 FIRST_BYTES = 256 * 1024          # de eerste vraag: meestal staat de kop vooraan en is dit er al een deel van
@@ -32,6 +37,9 @@ MARGIN = 1.0                      # seconden extra aan beide kanten: ffmpeg begi
 TIMEOUT = (10, 30)
 EXPIRED = (400, 401, 403)         # zo weigert opslag een verlopen link (Google geeft 400)
 PREFIX = "local-transcribe-proxy-"
+KEEP_DIR = base.SUPPORT_DIR / "proxies"
+KEEP_DAYS = 30
+KEEP_FREE = 5 * 1024 ** 3         # zoveel moet er vrij blijven op de schijf, anders niet bewaren
 
 _folder = None
 _folder_lock = threading.Lock()
@@ -68,17 +76,22 @@ class Proxy:
         self.url, self.renew = url, renew
         self.size, self.fetched = 0, 0
         self.closed = False
+        self.on_full = None          # wordt aangeroepen als alles binnen is (bewaren)
+        self._everything = threading.Lock()   # één keer tegelijk alles ophalen
         self._have = []               # opgehaalde stukken als (begin, eind), op volgorde en zonder overlap
         self._lock = threading.Lock()
         self._renewing = threading.Lock()
         handle, name = tempfile.mkstemp(suffix=".mp4", dir=_temp_folder())
         self.path, self._file = Path(name), handle
         try:
-            self._read_index()
-            self.need(0, 1)           # ffmpeg kijkt bij het openen altijd ook even naar het begin
+            self._start()
         except BaseException:
             self.close()
             raise
+
+    def _start(self):
+        self._read_index()
+        self.need(0, 1)               # ffmpeg kijkt bij het openen altijd ook even naar het begin
 
     def close(self):
         with self._lock:
@@ -201,11 +214,141 @@ class Proxy:
         self._fill(min(at for at, _ in packets), max(at + size for at, size in packets))
 
     def need_all(self, progress=None):
-        """Haalt de rest ook op (voor de golfvormen)."""
-        for at in range(0, self.size, PIECE):
-            self._fill(at, at + PIECE)
+        """Haalt de rest ook op (voor de golfvormen, of om te bewaren). Is een andere draad daar al mee bezig, dan
+        wacht deze daarop, met diens voortgang."""
+        while not self._everything.acquire(timeout=0.5):
             if progress:
-                progress(min((at + PIECE) / self.size, 1.0))
+                progress(self.fetched / self.size)
+        try:
+            for at in range(0, self.size, PIECE):
+                self._fill(at, at + PIECE)
+                if progress:
+                    progress(min((at + PIECE) / self.size, 1.0))
+            if self.on_full:
+                self.on_full()
+        finally:
+            self._everything.release()
+
+
+class Kept(Proxy):
+    """Een bewaarde proxy: alles is er al. Hij krijgt een eigen naam in de tijdelijke map (een link, geen kopie), zodat
+    opruimen in Instellingen een clip die nu open staat niet onder de speler vandaan haalt."""
+
+    def __init__(self, path):
+        self._source = path
+        super().__init__("")
+
+    def _start(self):
+        os.close(self._file)
+        self.path.unlink()
+        _link(self._source, self.path)
+        self._file = os.open(self.path, os.O_RDONLY)
+        self.size = self.fetched = os.fstat(self._file).st_size
+        self._have = [(0, self.size)]
+
+
+# --- bewaren op deze Mac ---
+
+def _link(source, target):
+    try:
+        os.link(source, target)
+    except OSError:                   # een andere schijf, of een schijf zonder harde links
+        shutil.copyfile(source, target)
+
+
+def _kept_paths(item):
+    return items.path(KEEP_DIR, item, ".mp4"), items.path(KEEP_DIR, item, ".json")
+
+
+def _same(a, b):
+    return a.get("id") == b.get("id") and a.get("size") == b.get("size")
+
+
+def kept(item):
+    """De bewaarde proxy van dit item zoals de connector hem gaf (zonder adres), of None."""
+    movie, note = _kept_paths(item)
+    try:
+        data = json.loads(note.read_text())
+        return data["proxy"] if movie.stat().st_size == data["bytes"] else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def open_kept(item, found=None):
+    """Opent de bewaarde proxy, of geeft None: er is er geen, of `found` (wat Iconik nu heeft) is een andere."""
+    have = kept(item)
+    if have is None or (found is not None and not _same(have, found)):
+        return None
+    movie, note = _kept_paths(item)
+    opened = Kept(movie)
+    os.utime(note)                    # weer gebruikt: de dagen tellen opnieuw
+    return opened
+
+
+def keep(item, opened, found):
+    """Bewaart een proxy die helemaal binnen is. Lukt dat niet, dan werkt alles nog, alleen is er de volgende keer
+    weer iets op te halen."""
+    movie, note = _kept_paths(item)
+    have = kept(item)
+    if opened.fetched != opened.size or (have is not None and _same(have, found)):
+        return
+    temp = movie.with_name(movie.name + ".tmp")
+    try:
+        movie.parent.mkdir(parents=True, exist_ok=True)
+        temp.unlink(missing_ok=True)
+        note.unlink(missing_ok=True)   # eerst weg: een halve wissel mag nooit voor de oude proxy doorgaan
+        _link(opened.path, temp)
+        os.replace(temp, movie)
+        data = {"proxy": {k: v for k, v in found.items() if k != "url"}, "bytes": opened.size}
+        note_temp = note.with_name(note.name + ".tmp")
+        note_temp.write_text(json.dumps(data))
+        os.replace(note_temp, note)
+    except OSError as error:
+        base.print(f"Proxy bewaren lukte niet ({error.strerror or type(error).__name__}).")
+
+
+def room(size):
+    """Of er plaats is om een proxy van deze grootte te bewaren."""
+    try:
+        return shutil.disk_usage(base.SUPPORT_DIR).free - size > KEEP_FREE
+    except OSError:
+        return False
+
+
+def drop(item):
+    """De bewaarde proxy van één item weg. Geeft de namen van wat weg is."""
+    gone = []
+    for path in _kept_paths(item):
+        try:
+            path.unlink()
+            gone.append(path.name)
+        except FileNotFoundError:
+            pass
+    return gone
+
+
+def usage(source):
+    """Hoeveel proxy's er van deze bron staan en hoeveel ruimte ze innemen, voor Instellingen."""
+    sizes = [f.stat().st_size for item, f in items.files(KEEP_DIR, ".mp4") if items.source(item) == source]
+    return {"count": len(sizes), "bytes": sum(sizes)}
+
+
+def clear(source):
+    for item, _ in items.files(KEEP_DIR, ".mp4"):
+        if items.source(item) == source:
+            drop(item)
+
+
+def clean(now=None):
+    """Haalt weg wat KEEP_DAYS dagen niet gebruikt is, en wat half bewaard bleef (een film zonder .json)."""
+    limit = (time.time() if now is None else now) - KEEP_DAYS * 86400
+    for item, movie in items.files(KEEP_DIR, ".mp4"):
+        try:
+            note = _kept_paths(item)[1]
+            if (note if note.is_file() else movie).stat().st_mtime < limit:
+                drop(item)
+        except OSError as error:
+            base.print(f"Bewaarde proxy opruimen lukte niet ({error.strerror}).")
 
 
 def choose(found, tracks):

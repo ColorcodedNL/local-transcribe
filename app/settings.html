@@ -227,6 +227,8 @@ const TEXT = {
     refine: "Refine", refineSub: "Regels voor ondertitels kies je in Refine, bij + Ondertitels.",
     originals: (n, mb) => n ? `Originelen van ${n} ${n === 1 ? "gecorrigeerd transcript" : "gecorrigeerde transcripten"} staan op deze Mac (${mb}).` : "Geen originelen van gecorrigeerde transcripten op deze Mac.",
     originalsHelp: "Daarmee zet je in Refine een origineel terug. In de lijst haal je er één weg, Leegmaken haalt ze allemaal weg.",
+    proxies: "Proxy's uit Iconik", proxiesKept: (n, mb) => `${n} ${n === 1 ? "proxy" : "proxy's"} bewaard, ${mb}`,
+    proxiesHelp: "Ruimte vrijmaken? Leegmaken haalt ze allemaal van deze Mac, niet uit Iconik.",
     showList: "Toon lijst…", clear: "Leegmaken", clearSure: "Zeker? Klik nogmaals",
     advanced: "Geavanceerd",
     sheetTitle: "Originelen op deze Mac",
@@ -365,6 +367,8 @@ const TEXT = {
     refine: "Refine", refineSub: "Subtitle rules are chosen in Refine, under + Subtitles.",
     originals: (n, mb) => n ? `Originals of ${n} corrected ${n === 1 ? "transcript are" : "transcripts are"} kept on this Mac (${mb}).` : "No originals of corrected transcripts on this Mac.",
     originalsHelp: "With them Refine puts an original back. In the list you remove one, Clear removes them all.",
+    proxies: "Proxies from Iconik", proxiesKept: (n, mb) => `${n} ${n === 1 ? "proxy" : "proxies"} kept, ${mb}`,
+    proxiesHelp: "Need the space? Clear removes them all from this Mac, not from Iconik.",
     showList: "Show list…", clear: "Clear", clearSure: "Sure? Click again",
     advanced: "Advanced",
     sheetTitle: "Originals on this Mac",
@@ -431,7 +435,7 @@ const T = TEXT[lang];
 const KEY = "settings.tab";   // de laatste tab; het venster bewaart zijn opslag tussen starts
 const AUTO = ["transcription.auto_min_free_gb", "transcription.auto_max_cpu", "transcription.auto_max_gpu"];
 const HDR = {"X-Local-Transcribe": "1"};
-let current = "general", data = {}, errors = {}, ui = {trPick: "", trDraft: {}, trTestMsg: "", service: false, svc: {app: "", token: "", error: ""}, adjust: false, advanced: false, clearArmed: false, adding: false, fieldsMsg: "",
+let current = "general", data = {}, errors = {}, ui = {trPick: "", trDraft: {}, trTestMsg: "", service: false, svc: {app: "", token: "", error: ""}, adjust: false, advanced: false, clearArmed: false, proxyArmed: false, adding: false, fieldsMsg: "",
     loginFailed: new URLSearchParams(location.search).get("login") === "failed",
     double: new URLSearchParams(location.search).get("login") === "double"   // inlog geweigerd: die omgeving is al gekoppeld
       ? {same: new URLSearchParams(location.search).get("same") || "", removed: new URLSearchParams(location.search).get("removed") === "1"} : null,
@@ -681,6 +685,10 @@ function drawIntegrations() {
     ? x.mounts.map(m => row(`${esc(m.name || "ISG " + m.id)}<div class="help"><code>${esc(m.path)}</code></div>`, "",
         `<button class="btn" data-mount="change" data-id="${esc(m.id)}">${esc(T.change)}</button><button class="btn" data-mount="remove" data-id="${esc(m.id)}">${esc(T.removeMount)}</button>`))
     : [row(`<span class="state">${esc(T.noMounts)}</span>`, "", "")], T.storageSub);
+  const kept = [settingRow(spec("iconik.keep_proxies"))];
+  if (x.proxies.count) kept.push(row(esc(T.proxiesKept(x.proxies.count, size(x.proxies.bytes))), esc(T.proxiesHelp),
+    `<button class="btn" id="clearProxies">${esc(ui.proxyArmed ? T.clearSure : T.clear)}</button>`));
+  html += group(T.proxies, kept);
   // label: een eigen tekst waar de kop van het blok al zegt wat het schema-label zegt
   const withHelp = (key, help, extra, label) => row(esc(label || spec(key).label), esc(help) + (extra || ""), control(spec(key), v[key]), key);
   const remote = [withHelp("iconik.worker_enabled", T.workerHelp, "", T.workerOn)];
@@ -1083,6 +1091,7 @@ document.addEventListener("input", e => {
 
 document.addEventListener("click", async e => {
   const id = e.target.closest("button") && e.target.closest("button").id;
+  if (ui.proxyArmed && id !== "clearProxies") { ui.proxyArmed = false; draw(); }
   if (ui.clearArmed && id !== "clearOriginals") { ui.clearArmed = false; draw(); }   // Leegmaken vraagt twee klikken achter elkaar
   if (id === "adjust") { ui.adjust = true; draw(); }
   else if (id === "trPickUse") translateSetup(trBody());
@@ -1150,6 +1159,12 @@ document.addEventListener("click", async e => {
   else if (e.target.closest("[data-mount]")) {
     const b = e.target.closest("[data-mount]");
     await fetch(`/mount/${b.dataset.mount}?id=${encodeURIComponent(b.dataset.id)}${inst()}`, {method: "POST", headers: HDR});
+    load(current);
+  }
+  else if (id === "clearProxies") {
+    if (!ui.proxyArmed) { ui.proxyArmed = true; draw(); return; }
+    ui.proxyArmed = false;
+    await fetch("/proxies/clear" + inst("?"), {method: "POST", headers: HDR});
     load(current);
   }
   else if (id === "clearOriginals") {

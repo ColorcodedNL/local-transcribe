@@ -47,6 +47,7 @@ import subtitles  # noqa: E402
 import transcript as model  # noqa: E402
 
 refine.DRAFTS_DIR = support / "refine"
+serve.proxy.KEEP_DIR = support / "proxies"
 serve.KEY_FILE = support / "key"
 serve.jobs_path = lambda: support / "jobs.json"
 serve.check_update = lambda: None            # geen GitHub

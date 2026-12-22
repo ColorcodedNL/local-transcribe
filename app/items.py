@@ -27,7 +27,7 @@ _KEY = re.compile(KEY_RE)
 
 # Per map de achtervoegsels van de bestanden per item (de langste eerst).
 SUFFIXES = {"transcripts": (".json",), "waves": (".media.json", ".waves"),
-            "refine": (".subtitles.json", ".original.json", ".draft.json")}
+            "refine": (".subtitles.json", ".original.json", ".draft.json"), "proxies": (".mp4",)}
 
 
 def valid(item):

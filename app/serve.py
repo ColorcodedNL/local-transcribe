@@ -45,6 +45,7 @@ import transcribe
 import translator   # meldt de instellingen voor vertalen aan (refine.translate...)
 import updater
 import names
+import proxy
 import vocabulary
 import worker as remote
 from transcribe import Problem
@@ -480,6 +481,16 @@ def valid_asset_id(asset_id):
 
 LOG_LIMIT = 2 * 1024 * 1024    # een grote archiefronde schrijft tientallen MB
 LOG_DAYS = 7                   # bestandsnamen staan er zo hooguit twee weken in (log en .1)
+
+
+def clean_proxies():
+    """Eén keer per dag de bewaarde proxy's weg die lang niet geopend zijn: de app draait soms weken achter elkaar."""
+    while True:
+        try:
+            proxy.clean()
+        except Exception as error:
+            print(f"Bewaarde proxy's opruimen lukte niet ({type(error).__name__}).")
+        time.sleep(86400)
 
 
 def rotate_log(path, limit=LOG_LIMIT, days=LOG_DAYS, now=None, born=None):
@@ -1398,6 +1409,7 @@ def _iconik_extra(instance=None):
             "account": account, "user": bits(instance)["who"].get("name", ""),
             "has_client_id": bool(client_id), "actions": bits(instance)["actions"].get("state", "onbekend"),
             "mounts": mount_list(setting.get("iconik.mounts", instance), instance) if instance else [],
+            "proxies": proxy.usage(instance) if instance else {"count": 0, "bytes": 0},
             "worker": worker, "icon": integration_icon(instance), "premiere_icon": premiere_icon()}
 
 
@@ -2425,6 +2437,15 @@ def _refine_originals(h, r):   # de lijst in Instellingen
 @route("/refine/originals/clear", protected=True, errors="json")
 def _refine_originals_clear(h, r):
     refine.clear_originals()
+    return _ok(h)
+
+
+@route("/proxies/clear", protected=True, errors="json")
+def _proxies_clear(h, r):   # de bewaarde proxy's van één Iconik van deze Mac
+    instance = r.first("instance") or first_iconik()
+    if instance not in iconiks():
+        return h.reply_json({"ok": False, "error": "instance"})
+    proxy.clear(instance)
     return _ok(h)
 
 
@@ -3633,6 +3654,7 @@ def start(model="mlx-community/whisper-large-v3-mlx", language=None, mount=None,
     threading.Thread(target=keep_awake, daemon=True, name="wakker").start()
     threading.Thread(target=watch_storage, daemon=True, name="opslag").start()
     threading.Thread(target=watch_folders, daemon=True, name="mappen").start()
+    threading.Thread(target=clean_proxies, daemon=True, name="proxy-opruimen").start()
     connectors.start_all(AppHost())
     for instance in iconiks():
         integration_icon(instance)   # alvast op de achtergrond, zodat het er staat als iemand Instellingen opent

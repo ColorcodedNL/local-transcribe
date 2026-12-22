@@ -560,7 +560,7 @@ with sync_playwright() as p:
         # 15. Het origineel is weg, maar er is een proxy uit Iconik: sporen los, en de golfvormen pas op verzoek.
         clip = TMP / "proxy.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "aevalsrc=0.3*sin(2000*t)|0.1*sin(3000*t):d=40:s=48000", "-c:a", "aac", str(clip)], check=True)
-        fake = types.SimpleNamespace(path=clip, size=153_000_000, fetched=0, closed=False, need=lambda *a: None, need_all=lambda progress=None: None)
+        fake = types.SimpleNamespace(path=clip, size=153_000_000, fetched=0, closed=False, on_full=None, need=lambda *a: None, need_all=lambda progress=None: None)
         refine._find_proxy = lambda item, count: (fake, [(0, 0, 2), (0, 1, 2)], True)
         page.goto(f"{BASE}/refine?item={quote(A1)}")
         page.locator("#wavesGet").wait_for(timeout=15000)

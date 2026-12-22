@@ -78,6 +78,7 @@ EXPECTED = {
     "/login": (W, True, False, "window"), "/oauth/callback": (W, False, False, "link"),
     "/transcribe": (W, False, False, "link"),
     "/refine": (W, True, False, "window"), "/refine/originals": (W, True, False, "window"),
+    "/proxies/clear": (P, True, True, "window"),
     "/refine/originals/clear": (P, True, True, "window"), "/refine/originals/remove": (P, True, True, "window"),
     "/words": (W, True, False, "window"),
     **{f"/words/{a}": (P, True, True, "window") for a in ("save", "delete", "import", "export", "folder")},
@@ -131,6 +132,7 @@ for name in ("remove_jobs", "remove_integration", "apply_settings", "reset_setti
     setattr(serve, name, OK)
 serve.client = lambda *a: None
 serve.system.open_url = lambda *a: None
+serve.proxy.clear = lambda *a: None
 serve.remote.resume = lambda: None
 transcribe.clear_login = lambda *a, **k: None
 R = serve.refine

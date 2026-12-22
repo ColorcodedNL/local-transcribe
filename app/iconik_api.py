@@ -61,6 +61,11 @@ SETTINGS = [
     S("iconik.auto_audio", "bool", False, ("Ook audio", "Audio too"), flat="auto_audio"),
     S("iconik.auto_max_minutes", "number", 60.0, ("Langste asset (minuten)", "Longest asset (minutes)"),
       flat="auto_max_minutes", minimum=0, advanced=True),
+    S("iconik.keep_proxies", "bool", False, ("Proxy's bewaren op deze Mac", "Keep proxies on this Mac"),
+      ("Is het origineel niet bereikbaar, dan haalt Refine bij het openen de hele proxy op. De golfvormen komen dan "
+       "vanzelf en de volgende keer hoeft er niets opnieuw op. Een proxy die je 30 dagen niet opent, gaat weg.",
+       "When the original cannot be reached, Refine downloads the whole proxy on opening. The waveforms then come by "
+       "themselves and nothing is downloaded again next time. A proxy you do not open for 30 days is removed.")),
 ]
 settings.register_integration("iconik")
 for _setting in SETTINGS:

@@ -37,6 +37,7 @@ import iconik  # noqa: E402
 import items  # noqa: E402
 import proxy  # noqa: E402
 import refine  # noqa: E402
+import settings  # noqa: E402
 
 log = []
 transcribe.print = lambda *a, **k: log.append(" ".join(map(str, a)))
@@ -54,6 +55,7 @@ tmp = Path(tempfile.mkdtemp())
 transcribe.TRANSCRIPTS_DIR = tmp / "transcripts"
 transcribe.WAVES_DIR = tmp / "waves"
 refine.DRAFTS_DIR = tmp / "refine"
+proxy.KEEP_DIR = tmp / "proxies"
 transcribe.CONFIG_PATH = tmp / "config.json"
 SOURCE = items.iconik_source(create=True)
 
@@ -139,6 +141,8 @@ real_call = connectors.call
 
 def call(instance, function, **params):
     if function == "proxies":
+        if offered.get(params["key"]) is None:
+            raise OSError("Iconik niet bereikbaar")
         return [{"id": p["id"], "url": f"{BASE}/{p['file']}?{ticket[0]}", "size": 1, "channels": p["channels"], "multichannel": p["multichannel"]}
                 for p in (proxies[n] for n in offered.get(params["key"], ()))]
     return real_call(instance, function, **params)
@@ -244,6 +248,76 @@ os.utime(old, (time.time() - 2 * 86400,) * 2)
 proxy._folder = None
 proxy._temp_folder()
 check("wat een vorige start liet staan, gaat na een dag weg", not old.exists())
+
+# --- bewaren op deze Mac (de instelling, standaard uit) ---
+def wait(test):
+    for _ in range(300):
+        if test():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+check("bewaren: standaard uit, en dan staat er ook na het hele bestand niets", proxy.usage(SOURCE) == {"count": 0, "bytes": 0})
+settings.put("iconik.keep_proxies", True, SOURCE)
+proxy.KEEP_FREE = 1024 ** 5
+B1 = add("B1", 4)
+offered["B1"] = ("stereo", "quad")
+refine.view(B1)
+check("bewaren: te weinig ruimte op de schijf, dan zoals zonder de instelling", refine._proxies[B1].on_full is None
+      and refine.waves_size(B1) > 0)
+proxy.KEEP_FREE = 0
+refine.view(B1)
+check("bewaren: geen vraag voor de golfvormen", refine.waves_size(B1) is None)
+check("bewaren: de hele proxy op de achtergrond", wait(lambda: proxy.kept(B1)) and proxy.usage(SOURCE) == {"count": 1, "bytes": size})
+movie, note = proxy._kept_paths(B1)
+check("bewaren: gelijk aan het hele bestand", movie.read_bytes() == (tmp / "quad.mp4").read_bytes())
+check("bewaren: de link staat nergens op de schijf", "http" not in note.read_text(), note.read_text())
+check("bewaren: de golfvormen komen vanzelf", wait(lambda: refine.waves(B1)[0] is not None))
+
+
+def reopen(item):
+    refine._proxies.pop(item).close()
+    refine._sessions.pop(item, None)
+    sent[0] = 0
+    return refine.view(item)
+
+
+os.utime(note, (time.time() - 20 * 86400,) * 2)
+view = reopen(B1)
+same = digest(refine.chunk(B1, 40.52, 6)) == digest(from_whole("quad.mp4", 40.52, 6, 0, [1, 3]))
+check("bewaard: opnieuw openen haalt niets op en speelt hetzelfde", sent[0] == 0 and same and view["proxy"]["per_track"], sent[0])
+check("bewaard: openen telt als gebruikt", time.time() - note.stat().st_mtime < 60)
+offered["B1"] = None
+check("bewaard: werkt ook als Iconik niet bereikbaar is", reopen(B1)["proxy"] == {"per_track": True, "size": size} and sent[0] == 0)
+proxy.clear("iconik-ffffff")
+check("legen: alleen van de gevraagde Iconik", proxy.kept(B1))
+proxy.clear(SOURCE)
+check("legen: weg van deze Mac, wat open staat speelt door", proxy.usage(SOURCE)["count"] == 0 and not note.exists()
+      and refine.chunk(B1, 10.0, 2)[4:8] == b"ftyp")
+
+offered["B1"] = ("quad",)
+reopen(B1)
+wait(lambda: proxy.kept(B1))
+proxies["quad"]["id"] = "nieuw"
+reopen(B1)
+check("bewaard: een andere proxy in Iconik wordt opnieuw opgehaald", sent[0] > 0
+      and wait(lambda: (proxy.kept(B1) or {}).get("id") == "nieuw"))
+proxy.clean(time.time() + 29 * 86400)
+check("opruimen: binnen 30 dagen blijft hij", proxy.kept(B1))
+proxy.clean(time.time() + 31 * 86400)
+check("opruimen: na 30 dagen niet geopend weg", proxy.kept(B1) is None and not movie.exists())
+
+offered["B2"] = ("stereo",)
+B2 = add("B2", 2)
+refine.view(B2)
+check("bewaren: ook een proxy met alleen een mix", wait(lambda: proxy.kept(B2)))
+refine.forget_item(B2)
+check("verwijder ook van deze Mac: de bewaarde proxy mee", proxy.kept(B2) is None and not proxy._kept_paths(B2)[0].exists())
+reopen(B1)
+wait(lambda: proxy.kept(B1))
+refine.forget_source(SOURCE)
+check("koppeling weg: de bewaarde proxy's mee, ook de map", not (proxy.KEEP_DIR / SOURCE).exists())
 
 print("ALLES OK" if not fails else f"{fails} FOUT")
 sys.exit(1 if fails else 0)

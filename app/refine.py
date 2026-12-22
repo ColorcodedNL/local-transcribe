@@ -128,7 +128,13 @@ def _find_proxy(item, count):
     if not connectors.can(source, "proxy"):
         return nothing
     try:
-        found, per_track = proxy.choose(connectors.call(source, "proxies", key=items.key(item)), count)
+        try:
+            offered = connectors.call(source, "proxies", key=items.key(item))
+        except Exception:
+            offered = [p for p in [proxy.kept(item)] if p]   # Iconik niet bereikbaar: wat er op deze Mac staat
+            if not offered:
+                raise
+        found, per_track = proxy.choose(offered, count)
         if found is None:
             return nothing
 
@@ -141,7 +147,7 @@ def _find_proxy(item, count):
             if opened is not None and not opened.closed:
                 _proxies[item] = opened   # al open: wat al opgehaald is, blijft bruikbaar
         if opened is None or opened.closed:
-            opened = proxy.Proxy(found["url"], renew)
+            opened = proxy.open_kept(item, found) or proxy.Proxy(found["url"], renew)
             with _lock:
                 _proxies[item] = opened
                 old = [_proxies.pop(i) for i in list(_proxies)[:-PROXIES_OPEN]]
@@ -149,11 +155,29 @@ def _find_proxy(item, count):
                     del _sessions[i]
             for p in old:
                 p.close()
+        if _keep_proxies(item) and opened.fetched < opened.size and opened.on_full is None and proxy.room(opened.size):
+            opened.on_full = lambda: proxy.keep(item, opened, found)
+            threading.Thread(target=_fetch_all, args=(opened,), daemon=True, name="proxy-bewaren").start()
         tracks = audio.list_tracks(opened.path)
         return opened, tracks, per_track and len(tracks) == count
     except Exception as error:
         appbase.print(f"Refine: proxy niet te gebruiken ({type(error).__name__}).")
         return nothing
+
+
+def _keep_proxies(item):
+    """De instelling "Proxy's bewaren op deze Mac" van deze Iconik."""
+    return items.is_iconik(item) and settings.get("iconik.keep_proxies", items.source(item))
+
+
+def _fetch_all(opened):
+    """De hele proxy op de achtergrond ophalen; intussen speelt Refine gewoon wat er al is."""
+    try:
+        opened.need_all()
+    except Exception as error:
+        opened.on_full = None         # de volgende keer openen probeert het opnieuw
+        if not opened.closed:
+            appbase.print(f"Refine: proxy bewaren lukte niet ({type(error).__name__}).")
 
 
 def open_session(item, reload=False):
@@ -645,11 +669,14 @@ def _waves_path(item):
 
 def waves_size(item):
     """Hoeveel bytes er opgehaald moeten worden voor de golfvormen, of None als dat niet hoeft of niet kan. Alleen bij
-    een proxy: daarvoor is al het geluid nodig, dus de hele proxy, en dat doet Refine pas als iemand erom vraagt."""
+    een proxy: daarvoor is al het geluid nodig, dus de hele proxy, en dat doet Refine pas als iemand erom vraagt.
+    Wordt hij toch al bewaard, dan is er niets te vragen."""
     s = open_session(item)
     if not s["proxy"] or s["mixed"] is not None or item in _wave_jobs or audio.read_waves(_waves_path(item)) is not None:
         return None
-    return max(s["proxy"].size - s["proxy"].fetched, 0)
+    if s["proxy"].on_full or s["proxy"].fetched == s["proxy"].size:
+        return None
+    return s["proxy"].size - s["proxy"].fetched
 
 
 def waves(item):
@@ -1123,7 +1150,7 @@ def subtitle_paths(item):
 
 def forget_item(item):
     """Alles wat de app op deze Mac over dit item bewaart weg ("Verwijder ook van deze Mac"): de kopie van het
-    transcript, de golfvormen, het concept, het origineel en de ondertitellaag van Refine, en de paden van de
+    transcript, de golfvormen, een bewaarde proxy, het concept, het origineel en de ondertitellaag van Refine, en de paden van de
     ondertitelbestanden in sidecars.json. Nooit Iconik, nooit de media en nooit bestanden naast de media.
     Geeft de namen van wat weg is."""
     gone = subtitles.forget(subtitle_paths(item), appbase.SIDECARS_FILE)   # eerst, want de laag gaat zo weg
@@ -1136,13 +1163,14 @@ def forget_item(item):
         except FileNotFoundError:
             pass
     _marks_cache.pop(items.path(appbase.TRANSCRIPTS_DIR, item, ".json"), None)
-    return gone
+    return gone + proxy.drop(item)
 
 
 def forget_source(source):
     """Alles wat de app op deze Mac van één bron (een Iconik-exemplaar) bewaart, item voor item zoals forget_item,
     daarna de lege mappen van die bron. Geeft het aantal weggehaalde bestanden."""
-    roots = {"transcripts": appbase.TRANSCRIPTS_DIR, "waves": appbase.WAVES_DIR, "refine": DRAFTS_DIR}
+    roots = {"transcripts": appbase.TRANSCRIPTS_DIR, "waves": appbase.WAVES_DIR, "refine": DRAFTS_DIR,
+             "proxies": proxy.KEEP_DIR}
     found = set()
     for name, root in roots.items():
         for suffix in items.SUFFIXES[name]:

@@ -21,7 +21,7 @@ from base import L, print
 PARTS = ("whisper", "translate", "settings", "work")
 WORK = ("transcripts", "refine", "words.json", "names.json", "local-files.json", "sidecars.json")
 SETTINGS = ("config.json", "config.json.tmp", "config-0.6.json", "jobs.json", "jobs.json.tmp", "key", "seen-version",
-            "login-start", "old-app-kept", "waves", "code", "webview")
+            "login-start", "old-app-kept", "waves", "proxies", "code", "webview")
 
 
 class Failed(Exception):
