@@ -281,12 +281,24 @@ def fill(version, spoken, ask, wanted=(), rules=(), progress=None, stop=None, ea
 
 # --- inkorten ---
 
+def _last_word(text):
+    return (re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", text) or [""])[-1]
+
+
+def runs_on(text):
+    """Het laatste woord van een ondertitel waarvan de zin in de volgende doorloopt, of "". Zonder dat woord klopt het
+    vervolg niet meer ("hebben we gezien" / "welke ingrediënten ...")."""
+    text = text.strip().rstrip("\"'”’»)")
+    return "" if text.endswith((".", "!", "?", "…")) else _last_word(text)
+
+
 def shorten_prompt(text, language, maximum):
-    name = language_name(language)
+    name, last = language_name(language), runs_on(text)
+    unfinished = f"The sentence goes on in the next subtitle, so end with the word '{last}'. " if last else ""
     return (f"You are a professional subtitler. Shorten this {name} subtitle to between {int(maximum * 0.8)} and "
             f"{maximum} characters (it is now {len(text)}). Write in {name} only. Keep the exact meaning, names and "
             f"technical terms. Write a normal, natural sentence, not telegram style. Do not add anything that is not "
-            f"in the subtitle. Output only the new subtitle.\n\n{text}")
+            f"in the subtitle. {unfinished}Output only the new subtitle.\n\n{text}")
 
 
 def _words(text):
@@ -302,16 +314,20 @@ def new_words(text, shorter):
 
 def shorten(ask, text, language, maximum):
     """Een kortere versie van een te snelle ondertitel. Geeft (tekst, reden): reden leeg als het een bruikbaar
-    voorstel is, anders "long" (past niet), "words" (nieuwe woorden) of "empty"."""
+    voorstel is, anders "long" (past niet), "words" (nieuwe woorden), "broken" (de zin loopt door in de volgende
+    ondertitel en het laatste woord is weg) of "empty"."""
+    last = runs_on(text)
     result = clean(ask(shorten_prompt(text, language, maximum), 120))
     if len(result) > maximum:
         result = clean(ask(f"This {language_name(language)} subtitle has {len(result)} characters and may have at most "
-                           f"{maximum}. Make it shorter, in {language_name(language)}, with the same meaning. Output only "
-                           f"the subtitle.\n\n{result}", 120))
+                           f"{maximum}. Make it shorter, in {language_name(language)}, with the same meaning. "
+                           + (f"End with the word '{last}'. " if last else "") + f"Output only the subtitle.\n\n{result}", 120))
     if not result:
         return "", "empty"
     if len(result) > maximum:
         return result, "long"
     if new_words(text, result):
         return result, "words"
+    if last and _last_word(result).casefold() != last.casefold():
+        return result, "broken"
     return result, ""

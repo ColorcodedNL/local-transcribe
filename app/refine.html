@@ -581,6 +581,7 @@ const TEXT = {
     sugGoSetup: "Aanzetten",
     shortTooShort: "Dit blok is te kort om in te korten: maak het eerst langer (sleep de rand).", shortDone: "Overgenomen. ⌘Z zet het terug.",
     shortLong: "Het model kreeg het niet kort genoeg. Niets veranderd.", shortWords: "Het voorstel had woorden die er niet in stonden. Niets veranderd.",
+    shortBroken: "De zin loopt door in de volgende ondertitel en klopte dan niet meer. Niets veranderd.",
     shortEmpty: "Geen voorstel gekregen.", shortSetup: "Zet eerst vertalen aan (+ Vertaling).",
     eye: "In beeld tonen",
     modeT: "Transcript", modeS: "Ondertitels", subLane: "Ondertitels", subAdd: "+ Ondertitels", subMore: "Meer over deze ondertitels",
@@ -703,6 +704,7 @@ const TEXT = {
     sugGoSetup: "Turn on",
     shortTooShort: "This block is too short to shorten: make it longer first (drag the edge).", shortDone: "Taken over. ⌘Z puts it back.",
     shortLong: "The model could not make it short enough. Nothing changed.", shortWords: "The proposal had words that were not in it. Nothing changed.",
+    shortBroken: "The sentence goes on in the next subtitle and would no longer be right. Nothing changed.",
     shortEmpty: "No proposal came back.", shortSetup: "Turn on translating first (+ Translation).",
     eye: "Show on screen",
     modeT: "Transcript", modeS: "Subtitles", subLane: "Subtitles", subAdd: "+ Subtitles", subMore: "More about these subtitles",
@@ -3222,7 +3224,7 @@ async function shorten(i) {
   try {
     const got = await askShorter(b);
     busy = false;
-    if (got.reason) return flash(got.reason === "setup" ? T.shortSetup : got.reason === "long" ? T.shortLong : got.reason === "words" ? T.shortWords : got.reason === "short" ? T.shortTooShort : T.shortEmpty);
+    if (got.reason) return flash(got.reason === "setup" ? T.shortSetup : got.reason === "long" ? T.shortLong : got.reason === "words" ? T.shortWords : got.reason === "broken" ? T.shortBroken : got.reason === "short" ? T.shortTooShort : T.shortEmpty);
     b.sug = got.text; updated(false, b); flash(T.sugOne);
   } catch (e) { busy = false; flash(T.failed(e.message || e)); }
 }

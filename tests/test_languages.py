@@ -126,6 +126,19 @@ texts = [(s["text"].strip(), s.get("language")) for s in out["segments"]]
 check("geen verlies: de zin zonder nieuwe woorden houdt de oude tekst, als eigen segment zonder taal",
       texts[1:3] == [("Corn is great.", "en"), ("Stijl hier.", None)] and len(texts) == 4, texts)
 
+# --- geen dubbele zin: Whisper gaf de herhaling geen duur, de nieuwe woorden kwamen bij de zin ervoor ---
+twice = result()
+twice["segments"][1]["words"] = [w(" Even", 5.2, 7), w(" better.", 7, 9), w(" Even", 8.9, 8.9), w(" better.", 8.9, 8.9),
+                                 w(" Kijk", 10, 10.5), w(" nou.", 10.5, 11.5)]
+again = Engine(redo={"segments": [{"words": [w(" Even", 0.3, 2.0), w(" better.", 2.0, 4.05), w(" Look", 5.1, 5.6), w(" now.", 5.6, 6.6)]}]})
+out = languages.per_sentence(twice, samples, again, "model", "nl")
+said = " ".join(s["text"].strip() for s in out["segments"][1:-1])
+check("dubbel: de oude zin zonder duur staat er niet nog eens", said == "Even better. Look now.", said)
+twice["segments"][1]["words"][2:4] = [w(" Even", 9.2, 9.4), w(" better.", 9.4, 9.6)]
+out = languages.per_sentence(twice, samples, again, "model", "nl")
+said = " ".join(s["text"].strip() for s in out["segments"][1:-1])
+check("dubbel: wie het echt twee keer na elkaar zegt, houdt beide", said == "Even better. Even better. Look now.", said)
+
 # --- de blokken volgen de nieuwe ronde: een zin die Whisper eerst over twee segmenten verdeelde, wordt één ---
 split = {"language": "nl", "segments": [
     {"start": 5.2, "end": 6.0, "text": " Korn", "words": [w(" Korn", 5.2, 6)]},

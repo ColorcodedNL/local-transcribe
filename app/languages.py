@@ -14,9 +14,11 @@ interview; het verschil zit in de hoeveelheid spraak. Daarom drie regels:
 1. Een reeks gaat pas opnieuw met minstens MIN_SPEECH seconden spraak die zelf zeker in die taal is.
 2. Een twijfelzin krijgt een andere taal alleen als de zekere zinnen ervoor en erna allebei die taal hebben;
    anders de taal van de clip. (Met één kant genoeg trok één zekere zin een hele rij twijfelzinnen mee.)
-3. Heeft de nieuwe ronde voor een zin minder dan de helft van de woorden, dan blijft de oude zin staan.
+3. Heeft de nieuwe ronde voor een zin minder dan de helft van de woorden, dan blijft de oude zin staan. Behalve als
+   dezelfde woorden op hetzelfde moment al bij een zin ernaast terechtkwamen: dan zou hij er dubbel staan (doubles).
 """
 import bisect
+import re
 
 from base import SAMPLE_RATE, print  # noqa: F401
 from filters import expected_languages, is_loop, split_sentences
@@ -81,6 +83,30 @@ def place(sentences, words):
     return placed
 
 
+def _plain(word):
+    return re.sub(r"[\W_]+", "", word["word"]).casefold()
+
+
+def doubles(sentences):
+    """Oude zinnen waarvan precies dezelfde woorden op hetzelfde moment ook in de nieuwe ronde staan: Whisper gaf zo'n
+    zin soms bijna geen duur, en dan kwamen zijn nieuwe woorden bij de zin ernaast. Wie echt twee keer hetzelfde zegt,
+    doet dat na elkaar; die zinnen overlappen niet en blijven."""
+    fresh = sorted((w for s in sentences for w in s["words"] if "_group" in w and _plain(w)), key=lambda w: w["start"])
+    texts = [_plain(w) for w in fresh]
+    found = []
+    for sentence in sentences:
+        old = [w for w in sentence["words"] if _plain(w)]
+        if not old or any("_group" in w for w in old):
+            continue
+        wanted = [_plain(w) for w in old]
+        for at in range(len(fresh) - len(old) + 1):
+            if (texts[at:at + len(old)] == wanted and fresh[at]["start"] <= sentence["end"]
+                    and fresh[at + len(old) - 1]["end"] >= sentence["start"]):
+                found.append(sentence)
+                break
+    return found
+
+
 def per_sentence(result, samples, engine, model, clip_language, min_certainty=MIN_CERTAINTY):
     """Het resultaat van engine.transcribe met de stukken in een andere taal opnieuw gedaan in hun eigen taal.
 
@@ -138,6 +164,10 @@ def per_sentence(result, samples, engine, model, clip_language, min_certainty=MI
                           "nieuw": "".join(w["word"] for w in words).strip()})
         print(f"Talen:   {start:7.2f}-{end:7.2f}s opnieuw als {code} ({len(run)} zinnen, {speech:.1f} s spraak, "
               f"zekerheid {min(sure, default=0):.2f}-{max(sure, default=0):.2f})")
+    for sentence in doubles(sentences):
+        print(f"Talen:   {sentence['start']:7.2f}s dubbele zin weggelaten, dezelfde woorden staan ernaast")
+        sentence["words"] = []
+        touched.add(sentence["segment"])
     if skipped:
         print(f"Talen:   {skipped} korte wissel(s) overgeslagen, minder dan {MIN_SPEECH:.0f} s zekere spraak")
     print(f"Talen:   {replaced} van {len(sentences)} zinnen vervangen")

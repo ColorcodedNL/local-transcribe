@@ -180,6 +180,13 @@ text, reason = translator.shorten(lambda p, m=120: next(answers), "Dit is een ve
 check("inkorten: tweede poging als de eerste te lang is", text == "Kort en goed." and reason == "", (text, reason))
 text, reason = translator.shorten(lambda p, m=120: "Snuif en proef zonder water.", "Ruik eraan en proef het daarna.", "nl", 40)
 check("inkorten: nieuwe woorden zijn geen voorstel", reason == "words", (text, reason))
+line = "We zijn al een heel eind op weg. In de vorige afleveringen hebben we gezien"
+text, reason = translator.shorten(lambda p, m=120: "We zijn al een heel eind op weg. In de vorige afleveringen hebben we", line, "nl", 72)
+check("inkorten: de zin loopt door, zonder het laatste woord is geen voorstel", reason == "broken", (text, reason))
+text, reason = translator.shorten(lambda p, m=120: "We zijn al ver op weg. In de vorige afleveringen hebben we gezien", line, "nl", 72)
+check("inkorten: met het laatste woord wel", reason == "", (text, reason))
+check("inkorten: de vraag noemt het laatste woord alleen als de zin doorloopt", "end with the word 'gezien'" in translator.shorten_prompt(line, "nl", 72)
+      and "end with" not in translator.shorten_prompt("Kort en goed.", "nl", 72))
 text, reason = translator.shorten(lambda p, m=120: "x" * 60, "y" * 70, "nl", 40)
 check("inkorten: past nog steeds niet", reason == "long")
 check("inkorten: vraag legt taal en doel vast", "Write in Dutch only" in translator.shorten_prompt("Tekst", "nl", 30)
