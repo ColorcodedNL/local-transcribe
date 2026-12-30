@@ -3,6 +3,7 @@
 # Vereist: build/python met alle packages (zie stappen in de note).
 set -e
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
+. "$HERE/scripts/macos_min.sh"
 OUT="$HERE/build/Local Transcribe.app"   # tot stap 6g: Local Transcribe for Iconik.app
 PLIST="$OUT/Contents/Info.plist"
 RES="$OUT/Contents/Resources"
@@ -18,7 +19,7 @@ VERSION="$(sed -n 's/^APP_VERSION = "\([0-9.]*\)".*/\1/p' "$HERE/app/transcribe.
 
 # Hoofdprogramma: laadt de meegeleverde Python in dit proces en start main.py. Zo is de app
 # één proces met de naam en het icoon van de app, in het Dock en in Activity Monitor.
-clang -O2 -arch arm64 -mmacosx-version-min=13.0 -o "$OUT/Contents/MacOS/LocalTranscribe" "$HERE/scripts/launcher.c"
+clang -O2 -arch arm64 -mmacosx-version-min="$MACOS_MIN" -o "$OUT/Contents/MacOS/LocalTranscribe" "$HERE/scripts/launcher.c"
 # Icoon: Assets.car (macOS 26 en nieuwer, Liquid Glass) en LocalTranscribe.icns (oudere macOS), beide uit
 # scripts/AppIcon.icon gemaakt door scripts/make_icon.sh.
 cp "$HERE/scripts/LocalTranscribe.icns" "$RES/LocalTranscribe.icns"
@@ -56,7 +57,7 @@ cat > "$PLIST" <<INFO
   $ICON_NAME
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>$MACOS_MIN</string>
   <key>NSHighResolutionCapable</key><true/>
   $SPARKLE_KEYS
   <key>LSEnvironment</key>
@@ -175,6 +176,9 @@ if [ -n "$LEAKS" ] && [ "${ALLOW_LOCAL_PATHS:-}" != 1 ]; then
   echo "Staat ffmpeg erbij: bouw die opnieuw met scripts/build_ffmpeg.sh (verwijder eerst build/ffmpeg-out)."
   exit 1
 fi
+
+# Belooft de app een oudere macOS dan een onderdeel aankan? Vóór het ondertekenen, dat duurt langer.
+"$TOOLPY" -I -B "$HERE/scripts/check_macos.py" "$MACOS_MIN" "$OUT"
 
 # Gewone rechten voor alles in de bundel: lezen voor iedereen, schrijven alleen voor de eigenaar. Bestanden uit de
 # repo of uit pakketten kunnen 0600 of 0444 zijn; een andere gebruiker op dezelfde Mac kan 0600 niet lezen, en

@@ -27,7 +27,7 @@
 1. Download the `.dmg` from the [latest release](../../releases/latest) and drag **Local Transcribe** to Applications.
 2. Open the app and drop a file on the window. The Whisper model (about 3 GB) downloads once on the first job.
 
-You need a Mac with Apple Silicon and macOS 13 or newer. A job uses about 9 GB of memory at its peak, whatever its length: 16 GB is enough for jobs you start yourself, 32 GB or more is better for watch folders and background jobs on a Mac people also work on. On an M3 Max the app transcribes at about 9 to 12 times realtime.
+You need a Mac with Apple Silicon and macOS 15 (Sequoia) or newer. A job uses about 9 GB of memory at its peak, whatever its length: 16 GB is enough for jobs you start yourself, 32 GB or more is better for watch folders and background jobs on a Mac people also work on. On an M3 Max the app transcribes at about 9 to 12 times realtime.
 
 Everything else is in the **[guide](https://help.colorcoded.nl/guide/en.html)**: the Help menu in the app (Cmd+?) opens it too.
 

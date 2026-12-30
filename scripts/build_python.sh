@@ -15,6 +15,7 @@ if [ -e build/python ]; then
   exit 1
 fi
 mkdir -p build
+. scripts/macos_min.sh
 
 # Niet nodig voor de app: telemetrie-export via gRPC (staat uit), de database van optuna,
 # kleurtjes in tracebacks van rich, en netwerk voor fsspec. Met wat er alleen aan hangt.
@@ -36,7 +37,9 @@ build/python/bin/python3.12 -I -c "import ssl, sys; print('Python', sys.version.
 EXCLUDE=()
 for p in "${LEAVE_OUT[@]}"; do EXCLUDE+=(--no-emit-package "$p"); done
 uv export --quiet --frozen --no-emit-project "${EXCLUDE[@]}" -o build/requirements.txt
+# --python-platform met MACOSX_DEPLOYMENT_TARGET: de wielen voor de oudste macOS van de app, niet die van deze Mac.
 uv pip install --python build/python/bin/python3.12 --break-system-packages --require-hashes --no-deps \
+  --python-platform aarch64-apple-darwin \
   -r build/requirements.txt
 
 for p in "${LEAVE_OUT[@]}"; do
@@ -44,6 +47,8 @@ for p in "${LEAVE_OUT[@]}"; do
     echo "$p is toch geïnstalleerd"; exit 1
   fi
 done
+
+build/python/bin/python3.12 -I -B scripts/check_macos.py "$MACOS_MIN" build/python
 
 # Laadt alles wat een job laadt; faalt dit, dan is er te veel weggelaten.
 build/python/bin/python3.12 -I -B scripts/check_imports.py

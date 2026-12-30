@@ -64,7 +64,7 @@ cp -Rc "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
 rm -f "$OUT"
-# diskutil image create vervangt hdiutil create (deprecated sinds macOS 27); het volume wordt APFS, dat macOS 13 leest.
+# diskutil image create vervangt hdiutil create (deprecated sinds macOS 27); het volume wordt APFS.
 # ULMO is LZMA: kleiner dan UDZO, inpakken duurt langer; macOS 10.15 en nieuwer leest het. Kan diskutil het niet (een
 # oudere Mac zonder die opdracht of zonder ULMO), dan maakt hdiutil de dmg.
 diskutil image create from --format ULMO --volumeName "$NAME" "$STAGE" "$OUT" || {
