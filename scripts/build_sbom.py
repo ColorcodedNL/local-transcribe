@@ -142,6 +142,23 @@ def models():
             "licenses": [{"expression": "MIT"}],
             "externalReferences": [{"type": "distribution", "url": f"https://huggingface.co/{repo}/tree/{revision}"}],
         })
+    # De vertaalmodellen: MODEL met REVISION, en de andere keuzes in LOCAL.
+    source = (RES / "app" / "translate_mlx.py").read_text()
+    translation = re.findall(r'^MODEL = "([^"]+)"\nREVISION = "([0-9a-f]{40})"', source, re.M)
+    translation += re.findall(r'"model": "([^"]+)", "revision": "([0-9a-f]{40})"', source)
+    if len(translation) != 2:
+        sys.exit(f"build_sbom: expected two translation models in translate_mlx.py, found {len(translation)}")
+    for repo, revision in translation:
+        found.append({
+            "type": "machine-learning-model",
+            "bom-ref": f"model:{repo}@{revision}",
+            "name": repo,
+            "version": revision,
+            "description": "Language model for translating, downloaded from Hugging Face at this pinned revision only "
+                           "when someone turns translating on and chooses it",
+            "licenses": [{"expression": "Apache-2.0"}],
+            "externalReferences": [{"type": "distribution", "url": f"https://huggingface.co/{repo}/tree/{revision}"}],
+        })
     return found
 
 
@@ -177,7 +194,8 @@ def main():
     out.write_text(json.dumps(bom, indent=2) + "\n")
     natives = ", ".join(f"{c['name']} {c['version']}" for c in components if "cpe" in c)
     packages = sum(1 for c in components if "purl" in c)
-    print(f"{out.relative_to(ROOT)}: {natives}, {packages} Python packages, {len(components) - packages - 4} model(s)")
+    models_found = sum(1 for c in components if c["type"] == "machine-learning-model")
+    print(f"{out.relative_to(ROOT)}: {natives}, {packages} Python packages, {models_found} model(s)")
 
 
 if __name__ == "__main__":
