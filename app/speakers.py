@@ -17,6 +17,11 @@ LOCAL_SPEAKER_MODEL = (_BUNDLED_SPEAKER_MODEL if (_BUNDLED_SPEAKER_MODEL / "conf
                        else SUPPORT_DIR / "models" / "speaker-diarization-community-1")
 
 
+# Het stemmodel voor de controle per zin (voice_mlx.py); in een ontwikkelmap staat het nog in build.
+_BUNDLED_VOICE_MODEL = _BUNDLE_RES / "models" / "speakers"
+VOICE_MODEL = _BUNDLED_VOICE_MODEL if _BUNDLED_VOICE_MODEL.is_dir() else _BUNDLE_RES / "build" / "speaker-models"
+
+
 def speaker_model_available(token=None):
     return bool(token) or (LOCAL_SPEAKER_MODEL / "config.yaml").is_file()
 
@@ -48,12 +53,13 @@ def speaker_from_tracks(words, microphones, previous):
 
 
 _pipeline = None  # het sprekermodel blijft geladen tussen opdrachten
+_voice = None     # het stemmodel ook
 
 
 def release_speaker_model():
-    """Laat het sprekermodel los (pipeline.release_models geeft daarna het geheugen terug)."""
-    global _pipeline
-    _pipeline = None
+    """Laat het sprekermodel en het stemmodel los (pipeline.release_models geeft daarna het geheugen terug)."""
+    global _pipeline, _voice
+    _pipeline = _voice = None
 
 
 def diarize(samples, token, num_speakers):
@@ -113,7 +119,7 @@ def speaker_at(start, end, turns):
     return min(turns, key=lambda t: min(abs(t[0] - middle), abs(t[1] - middle)))[2]
 
 
-VOICE_CACHE_EVERY = 64  # de GPU-cache van torch legen na zoveel stemafdrukken
+VOICE_CACHE_EVERY = 64  # het werkgeheugen op de GPU legen na zoveel stemafdrukken
 
 
 def empty_gpu_cache():
@@ -127,27 +133,27 @@ def empty_gpu_cache():
 
 
 def make_voiceprint(samples):
-    """Geeft een functie (start, eind) -> stemafdruk, met het model uit diarize()."""
-    import torch
-
-    embedder = _pipeline._embedding
-    minimum = int(getattr(embedder, "min_num_samples", 0) or 0)
-    calls = [0]
+    """Geeft een functie (start, eind) -> stemafdruk van lengte 1, of None als er niets te vergelijken valt."""
+    global _voice
+    import voice_mlx
+    if _voice is None:
+        _voice = voice_mlx.Voice(VOICE_MODEL)
+    voice, calls = _voice, [0]
 
     def voiceprint(start, end):
-        # Elke zin heeft een andere lengte, en torch houdt op de GPU voor elke lengte nieuwe
-        # buffers aan: bij 1452 zinnen groeide dat van 9,5 naar 14,1 GB. Af en toe legen.
+        # Elke zin heeft een andere lengte, en MLX bewaart voor elke lengte nieuwe buffers. Af en toe legen.
         check_stop()
         calls[0] += 1
         if calls[0] % VOICE_CACHE_EVERY == 0:
-            empty_gpu_cache()
+            voice_mlx.clear_cache()
         a, b = int(start * SAMPLE_RATE), int(end * SAMPLE_RATE)
-        if b - a < minimum:  # te kort voor het model: symmetrisch iets ruimer nemen
-            extra = (minimum - (b - a)) // 2 + 1
-            a, b = max(0, a - extra), min(len(samples), b + extra)
-        wave = torch.from_numpy(samples[a:b].copy())[None, None, :]
-        with torch.inference_mode():
-            vector = np.asarray(embedder(wave))[0]
+        if b - a < voice.minimum:  # te kort voor het model: iets ruimer nemen, ook aan het begin en het eind
+            a = max(0, a - (voice.minimum - (b - a)) // 2)
+            b = min(len(samples), a + voice.minimum)
+            a = max(0, b - voice.minimum)
+        if b - a < voice.minimum:  # de hele opname is korter dan het model aankan
+            return None
+        vector = voice(samples[a:b])
         norm = np.linalg.norm(vector)
         return None if not np.isfinite(norm) or norm == 0 else vector / norm
 

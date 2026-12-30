@@ -134,7 +134,7 @@ try:
     check("engine: onbekende naam geeft een nette fout", False)
 except ValueError:
     check("engine: onbekende naam geeft een nette fout", True)
-check("engine: alleen whisper_mlx kent MLX", not any("mlx" in Path(f"app/{n}.py").read_text()
+check("engine: alleen whisper_mlx kent MLX (en speakers via voice_mlx)", not any("mlx" in Path(f"app/{n}.py").read_text().replace("voice_mlx", "")
       for n in PART_NAMES if n not in ("whisper_mlx", "engine", "base")))
 # --- platformlaag: macOS alleen in platform_mac.py (en in de Mac-shell zelf) ---
 import system  # noqa: E402

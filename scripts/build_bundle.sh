@@ -117,6 +117,9 @@ echo "Sparkle $(cat "$HERE/build/sparkle/VERSION.txt")" > "$RES/licenses/sparkle
 MODEL_SRC="$HOME/Library/Application Support/Local Transcribe for Iconik/models/speaker-diarization-community-1"
 [ -f "$MODEL_SRC/config.yaml" ] || { echo "sprekermodel ontbreekt: $MODEL_SRC"; exit 1; }
 cp -RL "$MODEL_SRC" "$RES/models/"
+# Het stemmodel voor de controle per zin (voice_mlx.py), met gecontroleerde hashes.
+"$HERE/build/python/bin/python3.12" -I -B "$HERE/scripts/fetch_speaker_models.py"
+cp -R "$HERE/build/speaker-models" "$RES/models/speakers"
 
 # Onderdelen die de app nooit gebruikt eruit: testmappen van pakketten, C-headers om
 # uitbreidingen te bouwen, Tk/IDLE, en pip met wat erbij hoort (de app installeert niets).
