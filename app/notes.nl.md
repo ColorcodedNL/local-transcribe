@@ -14,7 +14,7 @@ De sprekerherkenning is vernieuwd: veel sneller, met minder geheugen, en de app 
 
 ## Goed om te weten
 - **macOS 15 (Sequoia) of nieuwer is nodig.** Elke Mac met Apple Silicon kan daarnaar bijwerken.
-- **Lukte transcriberen niet in 0.15.0?** Die versie was per ongeluk gebouwd voor macOS 27, waardoor transcriberen op een oudere macOS waarschijnlijk niet werkte. Dat is hersteld.
+- **Lukte transcriberen niet in 0.15.0?** Die versie was per ongeluk gebouwd voor macOS 27, waardoor transcriberen op een oudere macOS waarschijnlijk niet werkte. Alles in de app is nu gebouwd voor macOS 15 en nieuwer. We konden het nog niet op een oudere Mac proberen, dus werkt het bij jou niet, laat het dan weten.
 - dav1d 1.6.0 (AV1-video) en Sparkle 2.11.2 (updates) zijn nieuw in deze versie. Daarom, en door de nieuwe sprekerherkenning, komt hij als volledige update.
 
 # 0.15.0

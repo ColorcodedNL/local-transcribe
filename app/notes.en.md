@@ -15,7 +15,7 @@ Speaker detection is new: much faster, with less memory, and the app is almost h
 
 ## Good to know
 - **macOS 15 (Sequoia) or newer is required.** Every Mac with Apple Silicon can update to it.
-- **Did transcribing fail in 0.15.0?** That version was built for macOS 27 by mistake, so transcribing probably did not work on an older macOS. That is fixed.
+- **Did transcribing fail in 0.15.0?** That version was built for macOS 27 by mistake, so transcribing probably did not work on an older macOS. Everything in the app is now built for macOS 15 and newer. We could not try it on an older Mac yet, so if it does not work for you, please let us know.
 - dav1d 1.6.0 (AV1 video) and Sparkle 2.11.2 (updates) are new in this version. Because of that, and the new speaker detection, it comes as a full update.
 
 # 0.15.0
