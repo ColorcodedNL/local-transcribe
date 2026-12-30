@@ -10,6 +10,7 @@ De sprekerherkenning is vernieuwd: veel sneller, met minder geheugen, en de app 
 - **Snellere sprekerherkenning.** Uitzoeken wie wanneer spreekt duurt bij een opname van 45 minuten nu ongeveer 7 seconden, eerder was dat ruim een minuut (gemeten op een M3 Max). In onze metingen is het resultaat even goed als eerst.
 - **Minder geheugen.** Die stap gebruikt bij dezelfde opname nog geen 3 GB, eerder ruim 7 GB.
 - **Kleiner.** De app gaat van 1,2 GB naar ongeveer 670 MB op je schijf.
+- **Een basis voor meer.** Met deze nieuwe sprekerherkenning bereiden we een volgende stap voor: dat de app terugkerende sprekers straks bij naam herkent.
 
 ## Goed om te weten
 - **macOS 15 (Sequoia) of nieuwer is nodig.** Elke Mac met Apple Silicon kan daarnaar bijwerken.

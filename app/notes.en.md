@@ -11,6 +11,7 @@ Speaker detection is new: much faster, with less memory, and the app is almost h
 - **Faster speaker detection.** Finding out who speaks when now takes about 7 seconds for a 45-minute recording; it used to take just over a minute (measured on an M3 Max). In our measurements the result is as good as before.
 - **Less memory.** For the same recording this step uses less than 3 GB, where it used to take over 7 GB.
 - **Smaller.** The app goes from 1.2 GB to about 670 MB on your disk.
+- **A base for more.** This new speaker detection prepares the next step: the app recognising recurring speakers by name.
 
 ## Good to know
 - **macOS 15 (Sequoia) or newer is required.** Every Mac with Apple Silicon can update to it.
