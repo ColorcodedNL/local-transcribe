@@ -20,7 +20,7 @@ import sys
 import types
 
 import system
-import base  # noqa: E402  als eerste na system: zet de telemetrie uit voordat pyannote geladen kan worden
+import base  # noqa: E402  als eerste na system: zet de telemetrie uit voordat huggingface_hub geladen kan worden
 import settings
 import items
 import iconik_api

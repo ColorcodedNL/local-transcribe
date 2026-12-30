@@ -17,15 +17,14 @@ fi
 mkdir -p build
 . scripts/macos_min.sh
 
-# Niet nodig voor de app: telemetrie-export via gRPC (staat uit), de database van optuna,
-# kleurtjes in tracebacks van rich, en netwerk voor fsspec. Met wat er alleen aan hangt.
+# Niet nodig voor de app, met wat er alleen aan hangt:
+# torch: mlx-whisper noemt het, maar gebruikt het alleen om modellen om te zetten.
+# pygments: kleurtjes in tracebacks van rich.
 # numba (met llvmlite, 140 MB): mlx-whisper rekent er de woordtijden mee uit, de app doet dat zelf
 # (whisper_mlx.word_path).
-LEAVE_OUT=(grpcio opentelemetry-exporter-otlp-proto-grpc
-           sqlalchemy alembic mako
+LEAVE_OUT=(torch sympy mpmath networkx setuptools
            pygments
-           numba llvmlite
-           aiohttp aiohappyeyeballs aiosignal attrs frozenlist multidict propcache yarl)
+           numba llvmlite)
 
 uv python upgrade 3.12 || echo "Let op: uv python upgrade lukte niet, de geïnstalleerde 3.12 wordt gebruikt."
 PY=$(uv python find --no-project 3.12)

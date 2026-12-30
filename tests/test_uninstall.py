@@ -41,7 +41,7 @@ _kr.get_password = lambda service, account: secrets.get(account)
 _kr.set_password = lambda service, account, value: secrets.__setitem__(account, value)
 _kr.delete_password = delete_password
 sys.modules["keyring"] = _kr
-for name in ("mlx", "mlx_whisper", "torch", "webview"):
+for name in ("mlx", "mlx_whisper", "webview"):
     sys.modules[name] = types.ModuleType(name)
 import base, platform_mac, serve, settings, system, transcribe, uninstall  # noqa: E402,E401
 

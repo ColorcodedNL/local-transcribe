@@ -61,7 +61,7 @@ def word_path(matrix):
 
 def load_whisper():
     """mlx_whisper, met word_path in plaats van de versie voor numba. Het pakket vraagt numba al bij het importeren;
-    daarvoor staat er even een lege module, die daarna weer weg is (pandas en torch kijken ook of numba er is)."""
+    daarvoor staat er even een lege module, die daarna weer weg is (andere pakketten kijken ook of numba er is)."""
     if "mlx_whisper" not in sys.modules:
         stand_in = types.ModuleType("numba")
         stand_in.jit = lambda *args, **options: lambda function: function

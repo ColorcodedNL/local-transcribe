@@ -20,7 +20,7 @@ kr.get_password = lambda s, u: _store.get((s, u))
 kr.set_password = lambda s, u, p: _store.__setitem__((s, u), p)
 kr.delete_password = lambda s, u: _store.pop((s, u))
 sys.modules["keyring"] = kr
-for name in ("mlx", "mlx_whisper", "torch", "webview"):
+for name in ("mlx", "mlx_whisper", "webview"):
     if name not in sys.modules:
         try:
             __import__(name)
@@ -232,7 +232,6 @@ def run_push(iconik, still_ours=None, probability=0.99, language="nl", detected=
     sys.modules["mlx.core"] = mx
     sys.modules["mlx"].core = mx
     transcribe.pkg_version = lambda name: "0"
-    sys.modules.pop("torch", None)   # de lege vervanger heeft geen torch.backends
     transcribe.memory_report = lambda stage: None
     # Een opdracht uit de rij (from_queue): de connector schrijft niets als het asset niet meer van deze Mac is.
     args = SimpleNamespace(asset_id="A", model="m", language=language, push=True, replace=True, no_speakers=True,

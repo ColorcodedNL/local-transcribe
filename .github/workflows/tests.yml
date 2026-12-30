@@ -1,5 +1,5 @@
 # Alle tests bij elke push en pull request, ook de browsertest van het venster.
-# De app zelf draait alleen op een Mac; de tests vervangen MLX, torch en de sleutelhanger, dus Linux volstaat.
+# De app zelf draait alleen op een Mac; de tests vervangen MLX, speakrs en de sleutelhanger, dus Linux volstaat.
 # De browsertest gebruikt de Google Chrome die al op de runner staat. ffmpeg komt uit apt: test_refine maakt er
 # een testbestand mee, en test_audio_memory slaat zonder ffmpeg de helft over.
 name: tests

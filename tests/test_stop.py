@@ -19,7 +19,7 @@ _kr.get_password = lambda *a: None
 _kr.set_password = lambda *a: None
 _kr.delete_password = lambda *a: None
 sys.modules["keyring"] = _kr
-for name in ("mlx", "mlx_whisper", "webview"):   # torch niet: de pipeline kijkt zelf of die geladen is
+for name in ("mlx", "mlx_whisper", "webview"):
     if name not in sys.modules:
         try:
             __import__(name)

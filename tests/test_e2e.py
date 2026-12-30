@@ -38,7 +38,7 @@ kr.get_password = lambda s, u: keychain.get((s, u))
 kr.set_password = lambda s, u, p: keychain.__setitem__((s, u), p)
 kr.delete_password = lambda s, u: keychain.pop((s, u))
 sys.modules["keyring"] = kr
-for name in ("mlx", "mlx_whisper", "torch", "webview"):
+for name in ("mlx", "mlx_whisper", "webview"):
     if name not in sys.modules:
         try:
             __import__(name)

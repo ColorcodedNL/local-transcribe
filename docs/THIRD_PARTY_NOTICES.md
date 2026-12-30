@@ -9,9 +9,10 @@ The source code in this repository is MIT licensed (see `LICENSE`). The app bund
 | [Qwen 3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) (Alibaba Cloud), MLX conversion by [mlx-community](https://huggingface.co/mlx-community/Qwen3.5-4B-MLX-4bit) | Translations and shorter subtitles in Refine (downloaded only when someone turns translating on with this model) | Apache-2.0 |
 | [Qwen 3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Alibaba Cloud), MLX conversion by [mlx-community](https://huggingface.co/mlx-community/Qwen3.5-9B-MLX-4bit) | Translations and shorter subtitles in Refine (downloaded only when someone turns translating on with this larger model) | Apache-2.0 |
 | [mlx-lm](https://github.com/ml-explore/mlx-lm) (Apple), [Transformers](https://github.com/huggingface/transformers) and [Tokenizers](https://github.com/huggingface/tokenizers) (Hugging Face) | Running the language model for translating | MIT, Apache-2.0, Apache-2.0 |
-| [pyannote.audio](https://github.com/pyannote/pyannote-audio) | Speaker detection | MIT |
-| [pyannote speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) (pyannoteAI) | Speaker detection model, bundled | CC-BY-4.0 |
-| [PyTorch](https://pytorch.org) | Running the speaker model | BSD-3-Clause |
+| [speakrs](https://github.com/avencera/speakrs) | Speaker detection | Apache-2.0 |
+| [pyannote segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) | Speaker detection model, bundled | MIT, Copyright (c) CNRS |
+| [pyannote speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) (pyannoteAI) | Parameters for grouping the voices, bundled | CC-BY-4.0 |
+| [WeSpeaker ResNet34](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (WeSpeaker, packaged by pyannote) | Voice model, bundled | CC-BY-4.0 |
 | [FFmpeg](https://ffmpeg.org) 9.1 (ffmpeg, ffprobe) | Reading audio tracks, the video in Refine | LGPL 2.1 or later. Built unmodified from the official source with `scripts/build_ffmpeg.sh`; license text in `licenses/` (next to this file) |
 | [dav1d](https://code.videolan.org/videolan/dav1d) 1.5.5 (VideoLAN) | Decoding AV1 video in Refine, statically linked into ffmpeg and ffprobe | BSD-2-Clause. License text in the bundle under `Contents/Resources/licenses/dav1d-COPYING.txt` |
 | [Sparkle](https://sparkle-project.org) 2.10.1 | Full updates of the app (download, check the signature, replace, restart) | MIT. Official release, in the bundle under `Contents/Frameworks`; license text under `Contents/Resources/licenses/sparkle-LICENSE.txt` |
@@ -23,4 +24,4 @@ The source code in this repository is MIT licensed (see `LICENSE`). The app bund
 
 Other Python packages in the bundle are dependencies of the above; their license files are included in the bundle under `Contents/Resources/python/lib/python3.12/site-packages/*.dist-info`.
 
-The speaker model is used under CC-BY-4.0: "pyannote speaker-diarization-community-1" by pyannoteAI. The app shows this attribution under Preferences, Models.
+The speaker models come from [speakrs-models](https://huggingface.co/avencera/speakrs-models), which converted them to Core ML and safetensors. The app shows the attribution in Settings, and the full notices are in the bundle under `Contents/Resources/licenses/speaker-models.txt`.

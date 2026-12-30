@@ -26,7 +26,7 @@ kr.get_password = lambda *a: None
 kr.set_password = lambda *a: None
 kr.delete_password = lambda *a: None
 sys.modules["keyring"] = kr
-for name in ("mlx", "mlx_whisper", "torch", "webview"):
+for name in ("mlx", "mlx_whisper", "webview"):
     if name not in sys.modules:
         try:
             __import__(name)

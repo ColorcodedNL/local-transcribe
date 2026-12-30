@@ -122,31 +122,21 @@ cp "$HERE/docs/licenses/speaker-models.txt" "$RES/licenses/speaker-models.txt"
 
 # Onderdelen die de app nooit gebruikt eruit: testmappen van pakketten, C-headers om
 # uitbreidingen te bouwen, Tk/IDLE, en pip met wat erbij hoort (de app installeert niets).
-# Scheelt ongeveer 260 MB. Alleen mappen met de naam "tests": een module tests.py (jinja2)
-# en torch/testing blijven staan. mlx/include bevat ook een script dat bij compileall een
-# SyntaxWarning gaf. setuptools blijft: torch laadt het. site-packages/build is de bouwmap van
+# Alleen mappen met de naam "tests": een module tests.py (jinja2) blijft staan. mlx/include bevat ook
+# een script dat bij compileall een SyntaxWarning gaf. site-packages/build is de bouwmap van
 # mlx-whisper 0.4.3, per ongeluk in het wiel meegekomen (drie lagen build/lib met kopieën).
 PYLIB="$RES/python/lib"
 SP="$PYLIB/python3.12/site-packages"
 find "$SP" -type d \( -name tests -o -name PyObjCTest \) -prune -exec rm -rf {} +
-rm -rf "$SP/torch/include" "$SP/torch/share" "$SP/mlx/include" \
+rm -rf "$SP/mlx/include" \
        "$SP/pip" "$SP"/pip-*.dist-info "$PYLIB/python3.12/ensurepip" "$PYLIB/python3.12/lib2to3" \
        "$SP/build" \
        "$PYLIB/python3.12/idlelib" "$PYLIB/python3.12/tkinter" "$PYLIB/python3.12/turtledemo" \
        "$PYLIB"/python3.12/lib-dynload/_tkinter.*.so \
        "$PYLIB/tcl9" "$PYLIB/tcl9.0" "$PYLIB/tk9.0" "$PYLIB/itcl4.3.8" "$PYLIB/thread3.0.6" \
-       "$PYLIB/libtcl9.0.dylib" "$PYLIB/libtcl9tk9.0.dylib" \
-       "$SP"/torch/bin/protoc*
-# torch/testing blijft: gewone onderdelen van torch (torch/utils/checkpoint.py) laden het.
+       "$PYLIB/libtcl9.0.dylib" "$PYLIB/libtcl9tk9.0.dylib"
 # De taalmodellen in transformers die de app niet gebruikt; het script controleert zelf of de tokenizer nog klopt.
 "$RES/python/bin/python3.12" -I -B "$HERE/scripts/slim_transformers.py"
-
-# Telemetrie van pyannote ook in de standaardinstelling uit, niet alleen via de code.
-TELEMETRY="$SP/pyannote/audio/telemetry/config.yaml"
-if [ -f "$TELEMETRY" ]; then
-  sed -i '' 's/^metrics_enabled: true/metrics_enabled: false/' "$TELEMETRY"
-  grep -q '^metrics_enabled: false' "$TELEMETRY" || { echo "Telemetrie van pyannote kon niet uit"; exit 1; }
-fi
 
 # Geen paden van deze Mac in de bundel: iedereen die de dmg opent, kan ze lezen (gebruikersnaam en mappen).
 # - Scripts van pakketten in python/bin (hf, numba, pip, ...): de app gebruikt ze niet, en hun eerste regel

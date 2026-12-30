@@ -8,7 +8,7 @@
 
 ## Why Local Transcribe
 
-- **Private by design.** Whisper large-v3 and pyannote run on Apple Silicon. Audio, transcripts and file names stay on your Mac.
+- **Private by design.** Whisper large-v3 and the speaker models run on Apple Silicon. Audio, transcripts and file names stay on your Mac.
 - **Made for real footage.** Camera files with many audio tracks, P2 cards, network storage, whole folders at once. The app picks the tracks with speech, skips silence and timecode, and reads who speaks from the loudest microphone.
 - **Fix it, don't fight it.** Refine shows the transcript next to the picture and every audio track. Correct a word and it keeps its timing; a correction list fixes recurring mistakes in every new transcript, and a names list helps with the spelling of people, brands and places.
 - **More than one language in a clip.** A stretch of English in a Dutch conversation stays English: the app checks the language per sentence.
@@ -77,7 +77,7 @@ Files and folders          Iconik (browser)
          - receiver on 127.0.0.1:8765 and the job queue
          - connectors: local files, Iconik (one or more environments)
          - ffmpeg: reads and analyses all audio tracks
-         - Whisper large-v3 (MLX) + pyannote (PyTorch, Metal)
+         - Whisper large-v3 (MLX) + speakrs (CoreML) for the speakers
          - Qwen 3.5 (MLX), optional: translations and shorter subtitles
          - Refine: player, timeline and editor in the app window
         |                                |
@@ -99,7 +99,7 @@ bash scripts/build_update.sh    # signed code update in dist/
 bash scripts/run_tests.sh       # all tests, also run by the two build scripts above and on GitHub
 ```
 
-`build_bundle.sh` expects the pyannote speaker model in `~/Library/Application Support/Local Transcribe for Iconik/models/speaker-diarization-community-1` (from [Hugging Face](https://huggingface.co/pyannote/speaker-diarization-community-1), after accepting its terms). Releasing is described in [`docs/RELEASING.md`](docs/RELEASING.md).
+`build_bundle.sh` fetches the speaker models (`scripts/fetch_speaker_models.py`: one pinned revision of [speakrs-models](https://huggingface.co/avencera/speakrs-models), every file checked against `scripts/speaker_models.sha256`). Releasing is described in [`docs/RELEASING.md`](docs/RELEASING.md).
 
 | Path | Purpose |
 | --- | --- |
@@ -142,7 +142,7 @@ Logs: `~/Library/Logs/Local Transcribe for Iconik/serve.log`.
 
 ## Credits and licenses
 
-This project is released under the [MIT license](LICENSE). It builds on Whisper (OpenAI), MLX, mlx-whisper and mlx-lm (Apple), pyannote (pyannoteAI), Qwen (Alibaba), PyTorch, ffmpeg and pywebview. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+This project is released under the [MIT license](LICENSE). It builds on Whisper (OpenAI), MLX, mlx-whisper and mlx-lm (Apple), speakrs, pyannote (pyannoteAI), WeSpeaker, Qwen (Alibaba), ffmpeg and pywebview. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
 Not affiliated with or endorsed by Iconik, Backlight or Adobe. Iconik is a trademark of its owner; Adobe and Premiere are trademarks of Adobe.
 

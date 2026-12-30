@@ -3,7 +3,6 @@ Ook de commandoregel (transcribe.py <asset_id>).
 """
 import argparse
 import json
-import sys
 from pathlib import Path
 import transcript as tmodel
 
@@ -331,10 +330,6 @@ def process_asset(args, on_info=None, prepared=None):
             empty_gpu_cache()
             print(f"Stemcontrole: {note}")
             memory_report("stemcontrole")
-
-    torch = sys.modules.get("torch")
-    if torch is not None and torch.backends.mps.is_available():
-        torch.mps.empty_cache()
 
     pieces, repeated = drop_repeats(pieces)
     if repeated:

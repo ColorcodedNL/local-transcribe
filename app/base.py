@@ -8,16 +8,13 @@ import json
 import os
 import re
 import subprocess
-import sys
 import threading
 import time
 import system
 
 
 
-# Niets naar buiten behalve Iconik zelf (en eenmalig de modeldownload). pyannote 4 stuurt
-# standaard gebruiksgegevens naar otel.pyannote.ai; dat zetten we uit voordat het geladen wordt.
-os.environ["PYANNOTE_METRICS_ENABLED"] = "false"
+# Niets naar buiten behalve Iconik zelf (en eenmalig de modeldownload).
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 # Twee namen: de interne naam verandert nooit (support-map, logs, keychain), de weergavenaam mag later anders
 # worden zonder dat er gegevens of een inlog hoeven te verhuizen.
@@ -77,11 +74,6 @@ def memory_report(stage, last=False):
                 text = None
             if text:
                 parts.append(text)
-        torch = sys.modules.get("torch")
-        if torch is not None and torch.backends.mps.is_available():
-            # driver_allocated telt al het Metal-geheugen van het proces, dus ook Whisper in MLX
-            parts.append(f"torch {torch.mps.current_allocated_memory() / 1e9:.1f} / "
-                         f"Metal totaal {torch.mps.driver_allocated_memory() / 1e9:.1f} GB")
         print(f"Meting {stage}: " + ", ".join(parts), flush=True)
         _meter["peak"], _meter["since"] = 0, now
     except Exception as error:

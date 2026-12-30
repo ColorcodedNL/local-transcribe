@@ -139,13 +139,10 @@ VOICE_CACHE_EVERY = 64  # het werkgeheugen op de GPU legen na zoveel stemafdrukk
 
 
 def empty_gpu_cache():
-    """Geeft de buffers terug die torch op de GPU (MPS) vasthoudt voor hergebruik."""
-    try:
-        import torch
-        if torch.backends.mps.is_available():
-            torch.mps.empty_cache()
-    except Exception:
-        pass
+    """Geeft het werkgeheugen van de stemafdrukken terug dat op de GPU wordt vastgehouden voor hergebruik."""
+    if _voice is not None:
+        import voice_mlx
+        voice_mlx.clear_cache()
 
 
 def make_voiceprint(samples):

@@ -31,7 +31,7 @@ _kr.get_password = lambda service, user: reads.append((service, user)) or store.
 _kr.set_password = lambda service, user, value: store.__setitem__((service, user), value)
 _kr.delete_password = _delete
 sys.modules["keyring"] = _kr
-for name in ("numpy", "mlx", "mlx_whisper", "torch", "webview"):
+for name in ("numpy", "mlx", "mlx_whisper", "webview"):
     if name not in sys.modules:
         try:
             __import__(name)

@@ -58,8 +58,8 @@ settings.put("refine.translate_with", "qwen")
 check("Qwen 3.5 4B van mlx-community, vaste revisie (40 tekens)", translate_mlx.MODEL == "mlx-community/Qwen3.5-4B-MLX-4bit"
       and re.fullmatch(r"[0-9a-f]{40}", translate_mlx.REVISION))
 check("licentie en herkomst staan erbij voor het venster", translate_mlx.LICENSE == "Apache 2.0" and translate_mlx.MAKER == "Alibaba")
-check("alleen translate_mlx.py en whisper_mlx.py importeren mlx",
-      not [f.name for f in Path("app").glob("*.py") if f.name not in ("translate_mlx.py", "whisper_mlx.py")
+check("alleen translate_mlx.py, whisper_mlx.py en voice_mlx.py importeren mlx",
+      not [f.name for f in Path("app").glob("*.py") if f.name not in ("translate_mlx.py", "voice_mlx.py", "whisper_mlx.py")
            and re.search(r"^\s*(import mlx|from mlx)", f.read_text(), re.M)])
 check("asker kiest Qwen standaard", isinstance(translator.asker(), translate_mlx.Asker))
 

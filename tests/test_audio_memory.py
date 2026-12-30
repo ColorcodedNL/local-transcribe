@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, "app")
-for name in ("keyring", "mlx", "mlx_whisper", "torch", "webview"):
+for name in ("keyring", "mlx", "mlx_whisper", "webview"):
     if name not in sys.modules:
         try:
             __import__(name)
