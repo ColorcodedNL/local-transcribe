@@ -1,6 +1,6 @@
 [project]
 name = "iconik-transcribe"
-version = "0.15.0"
+version = "0.16.0"
 description = "Local transcription for Iconik on Apple Silicon (Whisper large-v3 via MLX, speakrs)"
 readme = "README.md"
 requires-python = ">=3.12"

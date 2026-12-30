@@ -2,6 +2,20 @@ Wat er nieuw is per versie, in het Nederlands. De app toont dit na een update ("
 gelijk in het Engels; het Engelse stuk van een nieuwe versie is ook de tekst van de release op GitHub.
 Elke versie begint met een regel "# <versie>", nieuwste bovenaan. Daaronder: gewone tekst, "## Kopje" en regels met "- ".
 
+# 0.16.0
+
+De sprekerherkenning is vernieuwd: veel sneller, met minder geheugen, en de app is bijna de helft kleiner. Deze versie vraagt macOS 15 of nieuwer.
+
+## Verbeterd
+- **Snellere sprekerherkenning.** Uitzoeken wie wanneer spreekt duurt bij een opname van 45 minuten nu ongeveer 7 seconden, eerder was dat ruim een minuut (gemeten op een M3 Max). In onze metingen is het resultaat even goed als eerst.
+- **Minder geheugen.** Die stap gebruikt bij dezelfde opname nog geen 3 GB, eerder ruim 7 GB.
+- **Kleiner.** De app gaat van 1,2 GB naar ongeveer 670 MB op je schijf.
+
+## Goed om te weten
+- **macOS 15 (Sequoia) of nieuwer is nodig.** Elke Mac met Apple Silicon kan daarnaar bijwerken.
+- **Lukte transcriberen niet in 0.15.0?** Die versie was per ongeluk gebouwd voor macOS 27, waardoor transcriberen op een oudere macOS waarschijnlijk niet werkte. Dat is hersteld.
+- dav1d 1.6.0 (AV1-video) en Sparkle 2.11.2 (updates) zijn nieuw in deze versie. Daarom, en door de nieuwe sprekerherkenning, komt hij als volledige update.
+
 # 0.15.0
 
 Een onderhoudsversie: de download is bijna gehalveerd, Refine en de opdrachtenlijst zijn rustiger, en staat het origineel van een Iconik-clip niet binnen bereik, dan werk je met de proxy.

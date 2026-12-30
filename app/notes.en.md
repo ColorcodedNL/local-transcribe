@@ -3,6 +3,20 @@ version is also the text of its release on GitHub (scripts/build_update.sh). Kee
 Each version starts with a line "# <version>", newest at the top. Under it: plain text, "## Heading" and "- " lines.
 Text between <!-- github --> and <!-- /github --> only goes on GitHub, not in the app (for example "take the .dmg below").
 
+# 0.16.0
+
+Speaker detection is new: much faster, with less memory, and the app is almost half the size. This version needs macOS 15 or newer.<!-- github --> This is a full release: apps on 0.12.0 or later install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->
+
+## Improved
+- **Faster speaker detection.** Finding out who speaks when now takes about 7 seconds for a 45-minute recording; it used to take just over a minute (measured on an M3 Max). In our measurements the result is as good as before.
+- **Less memory.** For the same recording this step uses less than 3 GB, where it used to take over 7 GB.
+- **Smaller.** The app goes from 1.2 GB to about 670 MB on your disk.
+
+## Good to know
+- **macOS 15 (Sequoia) or newer is required.** Every Mac with Apple Silicon can update to it.
+- **Did transcribing fail in 0.15.0?** That version was built for macOS 27 by mistake, so transcribing probably did not work on an older macOS. That is fixed.
+- dav1d 1.6.0 (AV1 video) and Sparkle 2.11.2 (updates) are new in this version. Because of that, and the new speaker detection, it comes as a full update.
+
 # 0.15.0
 
 A maintenance release: the download is almost half the size, Refine and the job list are calmer, and when the original of an Iconik clip is out of reach you work with the proxy.<!-- github --> This is a full release: apps on 0.12.0 or later install it from the app (**Install** in the update bar, or **Local Transcribe › Check for Updates…**). Older apps take the `.dmg` below.<!-- /github -->
