@@ -16,7 +16,7 @@ Changes only in the files listed in `CODE_FILES` in `tools/make_manifest.py` (al
 8. `python3 scripts/build_sbom.py` writes `dist/sbom-<version>.cdx.json` (CycloneDX) from the built bundle. Update `docs/SBOM.md` when packages, ffmpeg or the bundled Python changed.
 9. `gh release create v<version> --title "<version>" dist/Local-Transcribe-<version>.dmg dist/code-<version>-shell<N>.zip dist/code-<version>-shell<N>.zip.sig dist/sbom-<version>.cdx.json dist/release-<version>/* --notes-file dist/notes-<version>.md`. Keep `--title`: without it GitHub shows the last commit message as the release name. All files go up with the release in this one command: releases are immutable once published, so a forgotten appcast cannot be added afterwards.
 
-The oldest macOS the app runs on is set in one place, `scripts/macos_min.sh`. The build scripts take packages and compile ffmpeg for that version, and `scripts/check_macos.py` stops the build when a part of the bundle needs a newer one. After raising it, rebuild both `build/python` and ffmpeg.
+The oldest macOS the app runs on is set in one place, `scripts/macos_min.sh`. The build scripts take packages and compile ffmpeg for that version, and `scripts/check_macos.py` stops the build when a part of the bundle needs a newer one. After raising it, rebuild both `build/python` and ffmpeg. The GitHub workflow `macos` builds the same Python on macOS 15 and 26 and runs Whisper and the speaker detection there, whenever the packages or these scripts change; it does not test the signed app or the window.
 
 Installed apps offer the update within six hours, or at the next start.
 

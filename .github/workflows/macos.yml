@@ -1,0 +1,42 @@
+# Start en rekent wat in de app zit ook op een oudere macOS? In 0.15.0 zat een MLX die macOS 27 vraagt, en op de Mac
+# die bouwt merk je dat niet. Dit bouwt dezelfde Python als de app en draait Whisper en de sprekerherkenning op de
+# oudste macOS van de app (scripts/macos_min.sh) en op die daarna. Niet de getekende app en niet het venster.
+# Alleen als er iets verandert wat hiervoor telt: het haalt een paar honderd MB op.
+name: macos
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/macos.yml
+      - uv.lock
+      - scripts/macos_min.sh
+      - scripts/build_python.sh
+      - scripts/check_*.py
+      - scripts/fetch_speaker_models.py
+      - scripts/speaker_models.sha256
+permissions:
+  contents: read
+jobs:
+  engines:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Mac
+        run: sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.memsize
+      - name: uv
+        run: pipx install uv || brew install uv
+      - name: Python zoals in de app
+        run: bash scripts/build_python.sh
+      - name: Whisper
+        run: build/python/bin/python3.12 -I -B scripts/check_whisper.py
+      - name: Sprekermodellen
+        if: ${{ !cancelled() }}
+        run: build/python/bin/python3.12 -I -B scripts/fetch_speaker_models.py
+      - name: Sprekers
+        if: ${{ !cancelled() }}
+        run: build/python/bin/python3.12 -I -B scripts/check_speakers.py
