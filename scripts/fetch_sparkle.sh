@@ -3,8 +3,8 @@
 # bin/ (generate_keys, sign_update, generate_appcast, BinaryDelta) gebruikt alleen de release op deze Mac.
 # Vaste versie met sha256, zoals ffmpeg en dav1d. De hash staat bij het bestand op de releasepagina van Sparkle.
 set -e
-VERSION=2.10.1
-SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+VERSION=2.11.2
+SHA256=5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$HERE/build/sparkle"
 if [ -f "$OUT/VERSION.txt" ] && [ "$(cat "$OUT/VERSION.txt")" = "$VERSION" ]; then
