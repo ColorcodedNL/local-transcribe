@@ -28,10 +28,7 @@ model = transcribe.ensure_model("mlx-community/whisper-large-v3-mlx")
 language, _ = transcribe.detect_language(samples, model)
 mlx_whisper = transcribe.load_whisper()
 result = mlx_whisper.transcribe(samples, path_or_hf_repo=model, language=language, word_timestamps=True, verbose=None)
-for folder in (Path("/Applications/Local Transcribe.app/Contents/Resources/models/speaker-diarization-community-1"),):
-    if (folder / "config.yaml").is_file():
-        transcribe.LOCAL_SPEAKER_MODEL = folder
-turns = transcribe.diarize(samples, None, None)
+turns = transcribe.diarize(samples)
 kept = [s for s in result["segments"] if not transcribe.is_hallucination(s, turns, language)]
 pieces = [(transcribe.speaker_at(w[0]["start"], w[-1]["end"], turns), w)
           for s in kept for w in transcribe.split_sentences(s["words"])]

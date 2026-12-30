@@ -53,13 +53,13 @@ transcribe.WAVES_DIR = tmp / "waves"
 refine.DRAFTS_DIR = tmp / "refine"
 serve.JOBS_FILE = tmp / "jobs.json"
 serve.save_jobs = serve.touch_jobs = lambda *a: None
-serve.settings.update(key="k", hf_token=None, model="m", language="nl", mount=None, idle_exit=False)
+serve.settings.update(key="k", model="m", language="nl", mount=None, idle_exit=False)
 serve.client = lambda *a: types.SimpleNamespace(uses_login=False)
 prefetch = serve.start_prefetch
 serve.start_prefetch = lambda: None
 serve.release_models_now = lambda: None
 serve.check_actions = lambda *a, **k: None
-transcribe.speaker_model_available = lambda *a: False
+transcribe.speaker_model_available = lambda: False
 transcribe.LISTENER = serve.listen
 items.iconik_source(create=True)
 reported = []

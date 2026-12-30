@@ -3,7 +3,6 @@ Ook de commandoregel (transcribe.py <asset_id>).
 """
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 import transcript as tmodel
@@ -42,7 +41,6 @@ def main():
     parser.add_argument("--push", action="store_true", help="Schrijf het transcript naar Iconik.")
     parser.add_argument("--replace", action="store_true",
                         help="Vervang een eerder transcript van dit script.")
-    parser.add_argument("--speakers", type=int, help="Aantal sprekers, als je dat weet.")
     parser.add_argument("--no-speakers", action="store_true", help="Sprekerherkenning overslaan.")
     parser.add_argument("--track", type=int, help="Nummer van het audiospoor (1, 2, ...).")
     parser.add_argument("--no-voice-check", action="store_true",
@@ -56,11 +54,10 @@ def main():
     print("Iconik:  " + ("ingelogd als gebruiker" if iconik.uses_login else "persoonlijk token"))
     connectors.start_all()
 
-    hf_token = os.environ.get("HF_TOKEN")
-    if not args.no_speakers and not speaker_model_available(hf_token):
-        fail("Geen sprekermodel: de lokale kopie ontbreekt en er is geen HF_TOKEN. Gebruik --no-speakers om zonder te draaien.")
+    if not args.no_speakers and not speaker_model_available():
+        fail("Geen sprekermodel: draai scripts/fetch_speaker_models.py, of gebruik --no-speakers om zonder te draaien.")
 
-    process_asset(args, hf_token)
+    process_asset(args)
 
 
 def item_of(args):
@@ -188,7 +185,7 @@ def nothing_written(args, own):
     return L("Er is niets naar Iconik geschreven.", "Nothing was written to Iconik.")
 
 
-def process_asset(args, hf_token, on_info=None, prepared=None):
+def process_asset(args, on_info=None, prepared=None):
     """Transcribeert een asset. `args` heeft de velden van de opties hierboven.
     Geeft een korte samenvatting terug; gooit Problem bij een fout.
     `on_info(titel, seconden)` wordt aangeroepen zodra die bekend zijn.
@@ -264,7 +261,7 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
     if not args.no_speakers:
         print("Sprekers herkennen...")
         tell("stage", name="sprekers")
-        turns = diarize(samples, hf_token, args.speakers)
+        turns = diarize(samples)
         memory_report("sprekers")
 
     kept, dropped = [], []
@@ -312,7 +309,7 @@ def process_asset(args, hf_token, on_info=None, prepared=None):
                f"No intelligible speech: {words} words recognised as {language}, expected {', '.join(expected)}. {note}"),
              skip=True)
 
-    # Stukken: (spreker van pyannote of None, woorden)
+    # Stukken: (spreker van het sprekermodel of None, woorden)
     if microphones and not args.no_speakers:
         pieces, previous = [], None
         for segment in kept:

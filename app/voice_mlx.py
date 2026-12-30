@@ -1,7 +1,7 @@
 """Een stemafdruk van een stukje geluid, op MLX: hoe klinkt deze stem, als rij van 256 getallen. Twee stukken van
 dezelfde persoon lijken op elkaar, ook met andere woorden (speakers.refine_speakers gebruikt dat per zin).
 
-Het model is WeSpeaker ResNet34, hetzelfde stemmodel als in pyannote community-1. De gewichten komen uit
+Het model is WeSpeaker ResNet34, het stemmodel dat ook pyannote gebruikt. De gewichten komen uit
 speakrs-models (scripts/fetch_speaker_models.py); daarin is elke normalisatie al in de laag ervoor verrekend, dus het
 netwerk bestaat alleen uit convoluties. Vergeleken met pyannote zelf op 30 december 2026: gelijk op afronding na.
 Met whisper_mlx.py en translate_mlx.py het enige dat MLX aanraakt; het hoort niet bij de delen van transcribe.py.

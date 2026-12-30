@@ -1108,6 +1108,7 @@ dependencies = [
     { name = "pynacl" },
     { name = "pywebview" },
     { name = "requests" },
+    { name = "speakrs" },
 ]
 
 [package.metadata]
@@ -1119,6 +1120,7 @@ requires-dist = [
     { name = "pynacl", specifier = ">=1.6.2" },
     { name = "pywebview", specifier = ">=6.2.1" },
     { name = "requests", specifier = ">=2.34.2" },
+    { name = "speakrs", specifier = ">=0.8.1" },
 ]
 
 [[package]]
@@ -3593,6 +3595,17 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e8/c4/ba2f8066cceb6f23394729afe52f3bf7adec04bf9ed2c820b39e19299111/sortedcontainers-2.4.0.tar.gz", hash = "sha256:25caa5a06cc30b6b83d11423433f65d1f9d76c4c6a0c90e3379eaa43b9bfdb88", size = 30594, upload-time = "2021-05-16T22:03:42.897Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl", hash = "sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0", size = 29575, upload-time = "2021-05-16T22:03:41.177Z" },
+]
+
+[[package]]
+name = "speakrs"
+version = "0.8.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/84/c0/af4e30340d2fc320a06039ef6f0ddad9b5f9308c9af4694bda62ab720884/speakrs-0.8.1.tar.gz", hash = "sha256:82ea0ff3082e74b83c37c51d851729988f4014d6b5adf79806176aedbd8c975c", size = 18246524, upload-time = "2026-11-24T00:49:44.209Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/09/2e/f7ca4a5fdd45823f551d2e97148aa052131147d3a72d7771fc749c28c834/speakrs-0.8.1-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:d822cfd4c87d1402734505c298ccbd6b13f33837ce451c2118896ebe3ce4532a", size = 3526714, upload-time = "2026-11-24T00:49:36.359Z" },
+    { url = "https://files.pythonhosted.org/packages/91/59/5c03bbb89b409a55e67d79df9312480728a66df87a36cd776a909d0202a0/speakrs-0.8.1-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:db01c56258dfca47efc6e56cbf23f0b1754b764c3ca065de5ac152571cc404fa", size = 22094652, upload-time = "2026-11-24T00:49:38.201Z" },
+    { url = "https://files.pythonhosted.org/packages/30/5a/61546b4a97d4238b9942280f3f253a204b77e1ba3dcedae9fac82fcf481d/speakrs-0.8.1-cp311-abi3-win_amd64.whl", hash = "sha256:e7e441d85d7c7dcce976ddcf8a6a64c777ea3cb620609f58bde6725e6969f78e", size = 21484328, upload-time = "2026-11-24T00:49:41.13Z" },
 ]
 
 [[package]]

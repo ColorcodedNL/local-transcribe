@@ -75,7 +75,7 @@ def check(name, cond, detail=""):
 ran = []
 
 
-def fake_process(args, hf_token, on_info=None, prepared=None):
+def fake_process(args, on_info=None, prepared=None):
     source = items.source(args.item)
     info = connectors.call(source, "open", key=items.key(args.item), push=True, replace=True)
     if info["title"] == "slot.mov":   # alsof de kaart tijdens het werk op slot ging
@@ -90,7 +90,7 @@ def fake_process(args, hf_token, on_info=None, prepared=None):
 
 
 transcribe.process_asset = fake_process
-transcribe.speaker_model_available = lambda token: True
+transcribe.speaker_model_available = lambda: True
 
 server = serve.start(port=0)
 port = server.server_address[1]

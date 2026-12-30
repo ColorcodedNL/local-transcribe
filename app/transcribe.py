@@ -6,7 +6,6 @@ Gebruik:
     source ~/.iconik-env
     uv run transcribe.py <asset_id>            # proefrun, schrijft niets naar Iconik
     uv run transcribe.py <asset_id> --push     # schrijft het transcript naar Iconik
-    uv run transcribe.py <asset_id> --speakers 2   # aantal sprekers opgeven
     uv run transcribe.py <asset_id> --no-speakers  # sprekerherkenning overslaan
     uv run transcribe.py <asset_id> --push --replace   # eigen eerdere transcript vervangen
 

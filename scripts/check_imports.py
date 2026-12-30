@@ -24,7 +24,7 @@ if timing.dtw_cpu is not whisper_mlx.word_path or path.shape[0] != 2:
 
 for name in """
 torch torchaudio pyannote.audio pyannote.audio.pipelines pyannote.audio.telemetry
-scipy.cluster.hierarchy sklearn matplotlib optuna lightning huggingface_hub hf_xet
+speakrs scipy.cluster.hierarchy sklearn matplotlib optuna lightning huggingface_hub hf_xet
 webview keyring requests nacl.signing certifi
 mlx_lm mlx_lm.sample_utils mlx_lm.models.qwen3_5 transformers tokenizers
 """.split():

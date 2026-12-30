@@ -69,7 +69,7 @@ items.path(transcribe.TRANSCRIPTS_DIR, A1, ".json").write_text(json.dumps(model.
 
 app = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
 BASE = f"http://localhost:{app.server_address[1]}"
-serve.settings.update(key="sleutel", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+serve.settings.update(key="sleutel", model="m", language=None, mount=None, idle_exit=False)
 threading.Thread(target=app.serve_forever, daemon=True).start()
 MOD = "Meta" if sys.platform == "darwin" else "Control"
 

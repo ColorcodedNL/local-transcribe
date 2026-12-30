@@ -114,12 +114,11 @@ SPARKLE_LICENSE="$(ls "$HERE/build/sparkle"/LICENSE* 2>/dev/null | head -1)"
 [ -n "$SPARKLE_LICENSE" ] || { echo "Licentie van Sparkle niet gevonden in build/sparkle"; exit 1; }
 cp "$SPARKLE_LICENSE" "$RES/licenses/sparkle-LICENSE.txt"
 echo "Sparkle $(cat "$HERE/build/sparkle/VERSION.txt")" > "$RES/licenses/sparkle-VERSION.txt"
-MODEL_SRC="$HOME/Library/Application Support/Local Transcribe for Iconik/models/speaker-diarization-community-1"
-[ -f "$MODEL_SRC/config.yaml" ] || { echo "sprekermodel ontbreekt: $MODEL_SRC"; exit 1; }
-cp -RL "$MODEL_SRC" "$RES/models/"
-# Het stemmodel voor de controle per zin (voice_mlx.py), met gecontroleerde hashes.
+# De modellen voor de sprekerherkenning (speakrs en voice_mlx.py), met gecontroleerde hashes.
+# cp -R zonder -L: een dubbel bestand blijft een link binnen de map, zo weegt het maar één keer.
 "$HERE/build/python/bin/python3.12" -I -B "$HERE/scripts/fetch_speaker_models.py"
 cp -R "$HERE/build/speaker-models" "$RES/models/speakers"
+cp "$HERE/docs/licenses/speaker-models.txt" "$RES/licenses/speaker-models.txt"
 
 # Onderdelen die de app nooit gebruikt eruit: testmappen van pakketten, C-headers om
 # uitbreidingen te bouwen, Tk/IDLE, en pip met wat erbij hoort (de app installeert niets).
@@ -235,6 +234,7 @@ else
 fi
 # De bundel zoals hij nu is, uitgekleed en getekend: laadt hij nog alles wat een opdracht nodig heeft?
 "$RES/python/bin/python3.12" -I -B "$HERE/scripts/check_imports.py" || { echo "STOP: de bundel mist iets"; exit 1; }
+LOCALTRANSCRIBE_RES="$RES" "$RES/python/bin/python3.12" -I -B "$HERE/scripts/check_speakers.py" || { echo "STOP: de sprekerherkenning in de bundel werkt niet"; exit 1; }
 echo "Gebouwd: $OUT (versie $VERSION)"
 if pgrep -qf "$OUT/Contents/MacOS/"; then
   echo "Let op: deze app draait nog met de oude code. Sluit hem (Cmd+Q) en open hem opnieuw."

@@ -115,14 +115,19 @@ def native_components():
 
 def models():
     found = []
-    for config in sorted(RES.glob("models/*/config.yaml")):
-        name = config.parent.name
+    # De sprekermodellen zitten in de bundel; welke revisie dat is, staat in scripts/fetch_speaker_models.py.
+    fetch = (ROOT / "scripts" / "fetch_speaker_models.py").read_text()
+    repo, revision = re.search(r'REPO, REVISION = "([^"]+)", "([0-9a-f]{40})"', fetch).groups()
+    if (RES / "models" / "speakers").is_dir():
         found.append({
             "type": "machine-learning-model",
-            "bom-ref": f"model:{name}",
-            "name": f"pyannote/{name}",
-            "description": "Speaker model, bundled",
-            "licenses": [{"expression": "CC-BY-4.0"}],
+            "bom-ref": f"model:{repo}@{revision}",
+            "name": repo,
+            "version": revision,
+            "description": "Speaker models, bundled: pyannote segmentation-3.0 (MIT) and speaker-diarization-community-1 "
+                           "(CC-BY-4.0) and WeSpeaker ResNet34 (CC-BY-4.0), converted to CoreML and safetensors",
+            "licenses": [{"expression": "CC-BY-4.0 AND MIT"}],
+            "externalReferences": [{"type": "distribution", "url": f"https://huggingface.co/{repo}/tree/{revision}"}],
         })
     # Het Whisper-model zit niet in de bundel: de app haalt het bij het eerste gebruik op, op de vaste
     # revisie uit MODEL_REVISIONS in whisper_mlx.py. Die revisie hoort er dus wel in.

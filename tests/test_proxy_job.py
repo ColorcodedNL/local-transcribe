@@ -60,7 +60,7 @@ proxy.KEEP_FREE = 0
 proxy.RETRY_WAIT = 0.01
 serve.JOBS_FILE = tmp / "jobs.json"
 serve.save_jobs = serve.touch_jobs = lambda *a: None
-serve.settings.update(key="k", hf_token=None, model="m", language="nl", mount=None, idle_exit=False)
+serve.settings.update(key="k", model="m", language="nl", mount=None, idle_exit=False)
 serve.client = lambda *a: types.SimpleNamespace(uses_login=False)
 serve.start_prefetch = lambda: None
 serve.release_models_now = lambda: None

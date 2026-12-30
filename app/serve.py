@@ -253,8 +253,8 @@ def make_options(job):
         offer_proxy=items.is_iconik(job.item) and not job.remote and not job.auto,
         use_proxy=bool(job.proxy and job.proxy.get("use")),
         item=job.item, asset_id=job.asset_id, model=settings["model"], language=settings["language"] or setting.get("transcription.language"),
-        mount=settings["mount"], push=True, replace=True, speakers=None, from_queue=bool(job.remote),
-        no_speakers=not transcribe.speaker_model_available(settings["hf_token"]), no_voice_check=False, out="/tmp/whisper-test")
+        mount=settings["mount"], push=True, replace=True, from_queue=bool(job.remote),
+        no_speakers=not transcribe.speaker_model_available(), no_voice_check=False, out="/tmp/whisper-test")
 
 
 PREFETCH_MIN_FREE_GB = setting.SCHEMA["transcription.prefetch_min_free_gb"].default   # vooruit lezen piekt rond 3,8 GB bovenop de lopende opdracht
@@ -1512,9 +1512,8 @@ def _general_extra():
 
 
 def _transcription_extra():
-    local = (transcribe.LOCAL_SPEAKER_MODEL / "config.yaml").is_file()
     return {"model": settings.get("model", ""), "version": transcribe.APP_VERSION,
-            "speakers": "lokaal" if local else "huggingface" if settings.get("hf_token") else "uit",
+            "speakers": "lokaal" if transcribe.speaker_model_available() else "uit",
             "originals": refine.originals_info(), "translate": translation_state()}
 
 
@@ -3697,7 +3696,7 @@ def worker():
             transcribe.check_stop()
             if items.is_iconik(job.item) and client(items.source(job.item)) is None:
                 raise Problem(transcribe.L("Niet ingelogd bij Iconik.", "Not logged in to Iconik."))
-            result = transcribe.process_asset(options, settings["hf_token"], on_info, prepared)
+            result = transcribe.process_asset(options, on_info, prepared)
             job.set(title=result["title"] or "", status="klaar",
                     message=f"{result['segments']} regels, {result['speakers']} spreker(s)",
                     result={"segments": result["segments"], "speakers": result["speakers"],
@@ -3853,7 +3852,7 @@ def start(model="mlx-community/whisper-large-v3-mlx", language=None, mount=None,
     # Vóór listener_key: die maakt KEY_FILE, en dan lijkt een verse installatie een update.
     whatsnew.begin(transcribe.APP_VERSION, KEY_FILE.exists() or transcribe.CONFIG_PATH.exists())
     settings.update(
-        hf_token=os.environ.get("HF_TOKEN"), key=listener_key(), model=model,
+        key=listener_key(), model=model,
         language=language, mount=mount, idle_exit=idle_exit)
 
     transcribe.LISTENER = listen
@@ -3870,7 +3869,7 @@ def start(model="mlx-community/whisper-large-v3-mlx", language=None, mount=None,
         connection = client(instance)
         print("Iconik: " + ("niet ingelogd" if connection is None else
                             "ingelogd als gebruiker" if connection.uses_login else "persoonlijk token"))
-    if not transcribe.speaker_model_available(settings["hf_token"]):
+    if not transcribe.speaker_model_available():
         print("Let op: geen sprekermodel gevonden, sprekerherkenning staat uit.")
     threading.Thread(target=worker, daemon=True, name="werkrij").start()
     threading.Thread(target=watchdog, daemon=True, name="waker").start()

@@ -195,7 +195,7 @@ except ImportError:
     print("(venster overgeslagen: geen playwright)")
 else:
     app = fill()
-    serve.settings.update(key="k", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+    serve.settings.update(key="k", model="m", language=None, mount=None, idle_exit=False)
     serve.client = lambda *a, **k: None
     serve.bundle_path = lambda: app
     quits, is_busy = [], [True]

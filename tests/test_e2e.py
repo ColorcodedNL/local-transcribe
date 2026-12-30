@@ -194,7 +194,7 @@ APP_PORT = app.server_address[1]
 BASE = f"http://localhost:{APP_PORT}"
 transcribe.REDIRECT_URI = f"{BASE}/oauth/callback"
 transcribe.save_config({"host": FAKE, "client_id": sorted(CLIENT_IDS)[0], "app_language": "nl"})
-serve.settings.update(key="sleutel", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+serve.settings.update(key="sleutel", model="m", language=None, mount=None, idle_exit=False)
 threading.Thread(target=app.serve_forever, daemon=True).start()   # zonder werkrij: opdrachten blijven wachten
 
 

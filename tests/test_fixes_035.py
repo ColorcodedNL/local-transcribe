@@ -48,7 +48,7 @@ def check(name, cond, detail=""):
 
 # --- 1. De ontvanger: inloggen, Host en header
 transcribe.save_config({"client_id": "12345678-1234-1234-1234-123456789abc"})
-serve.settings.update(key="k", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+serve.settings.update(key="k", model="m", language=None, mount=None, idle_exit=False)
 server = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
 PORT = server.server_address[1]
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -236,7 +236,7 @@ def run_push(iconik, still_ours=None, probability=0.99, language="nl", detected=
     transcribe.memory_report = lambda stage: None
     # Een opdracht uit de rij (from_queue): de connector schrijft niets als het asset niet meer van deze Mac is.
     args = SimpleNamespace(asset_id="A", model="m", language=language, push=True, replace=True, no_speakers=True,
-                           speakers=None, no_voice_check=True, from_queue=still_ours is not None)
+                           no_voice_check=True, from_queue=still_ours is not None)
     prepared = {"asset": {"title": "t"}, "version_id": "V", "own": [iconik.transcripts[0]],
                 "samples": np.zeros(16000, np.float32), "microphones": None, "model_path": "m"}
     connector.client = lambda instance: iconik
@@ -244,7 +244,7 @@ def run_push(iconik, still_ours=None, probability=0.99, language="nl", detected=
     if still_ours is not None and not still_ours():
         connector_queue.lost.add("A")
     try:
-        transcribe.process_asset(args, None, prepared=prepared)
+        transcribe.process_asset(args, prepared=prepared)
         return deleted, None
     except transcribe.Problem as problem:
         return deleted, problem

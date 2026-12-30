@@ -220,8 +220,8 @@ const TEXT = {
     untested: "niet getest",
     login: "Opstarten bij inloggen", loginHelp: "Opent de app bij het inloggen. Staan opdrachten op afstand aan, dan blijft hij in de menubalk.",
     language: "Taal", models: "Modellen", speech: "Spraak", speakers: "Sprekers", version: "Versie",
-    spLocal: "pyannote community-1, meegeleverd met de app", spHub: "pyannote community-1, via Hugging Face", spOff: "geen model gevonden, sprekerherkenning staat uit",
-    credit: "Sprekerherkenning gebruikt pyannote speaker-diarization-community-1 van pyannoteAI, licentie CC-BY-4.0. Spraakherkenning gebruikt Whisper large-v3 van OpenAI via MLX.",
+    spLocal: "speakrs, met modellen van pyannote en WeSpeaker, meegeleverd met de app", spOff: "geen model gevonden, sprekerherkenning staat uit",
+    credit: "Sprekerherkenning gebruikt speakrs met omgezette modellen van pyannote (segmentation-3.0, MIT, © CNRS, en speaker-diarization-community-1, CC-BY-4.0) en WeSpeaker (CC-BY-4.0). Spraakherkenning gebruikt Whisper large-v3 van OpenAI via MLX.",
     recommended: "Aanbevolen grenzen", ownLimits: "Eigen grenzen", inUse: "In gebruik", adjusted: "Aangepast",
     adjust: "Aanpassen…", backToRecommended: "Terug naar aanbevolen",
     limits: (gb, cpu, gpu) => `Alleen op netstroom, minstens ${gb} GB geheugen vrij, processor onder ${cpu}% en GPU onder ${gpu}%.`,
@@ -361,8 +361,8 @@ const TEXT = {
     untested: "untested",
     login: "Open at login", loginHelp: "Opens the app when you log in. With remote jobs on, it stays in the menu bar.",
     language: "Language", models: "Models", speech: "Speech", speakers: "Speakers", version: "Version",
-    spLocal: "pyannote community-1, included with the app", spHub: "pyannote community-1, via Hugging Face", spOff: "no model found, speaker detection is off",
-    credit: "Speaker detection uses pyannote speaker-diarization-community-1 by pyannoteAI, licence CC-BY-4.0. Speech recognition uses Whisper large-v3 by OpenAI via MLX.",
+    spLocal: "speakrs, with models by pyannote and WeSpeaker, included with the app", spOff: "no model found, speaker detection is off",
+    credit: "Speaker detection uses speakrs with converted models by pyannote (segmentation-3.0, MIT, © CNRS, and speaker-diarization-community-1, CC-BY-4.0) and WeSpeaker (CC-BY-4.0). Speech recognition uses Whisper large-v3 by OpenAI via MLX.",
     recommended: "Recommended limits", ownLimits: "Own limits", inUse: "In use", adjusted: "Adjusted",
     adjust: "Adjust…", backToRecommended: "Back to recommended",
     limits: (gb, cpu, gpu) => `Only on mains power, at least ${gb} GB memory free, processor below ${cpu}% and GPU below ${gpu}%.`,
@@ -513,7 +513,7 @@ function drawTranscription() {
   return group(T.language, [settingRow(spec("transcription.language"))])
     + group(T.models, [
         row(esc(T.speech), "", `<code>${esc(x.model)}</code>`),
-        row(esc(T.speakers), "", `<span class="state">${esc({lokaal: T.spLocal, huggingface: T.spHub, uit: T.spOff}[x.speakers])}</span>`),
+        row(esc(T.speakers), "", `<span class="state">${esc({lokaal: T.spLocal, uit: T.spOff}[x.speakers])}</span>`),
         `<div class="row"><div class="help" style="margin:0">${esc(T.credit)} ${esc(T.version)} ${esc(x.version)}.</div></div>`])
     + group(section.title, autoRows, section.help)
     + group(T.refine, [row(esc(T.originals(x.originals.count, mb)), esc(T.originalsHelp),

@@ -144,7 +144,7 @@ for name in ("save_to_iconik", "preview_subtitles", "make_subtitles", "import_su
 R.save_draft = R.save_subtitles = lambda *a: "nu"
 for name in ("clear_originals", "remove_original", "discard_draft", "discard_subtitles"):
     setattr(R, name, lambda *a, **k: None)
-serve.settings.update(key="k", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+serve.settings.update(key="k", model="m", language=None, mount=None, idle_exit=False)
 server = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
 PORT = server.server_address[1]
 threading.Thread(target=server.serve_forever, daemon=True).start()

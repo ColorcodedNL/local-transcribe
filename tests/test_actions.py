@@ -160,7 +160,7 @@ from http.server import ThreadingHTTPServer  # noqa: E402
 got = []
 serve.queue_request = lambda requests: got.extend(requests)
 serve.client = lambda *a: fake
-serve.settings.update(key="k", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+serve.settings.update(key="k", model="m", language=None, mount=None, idle_exit=False)
 server = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 c = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)

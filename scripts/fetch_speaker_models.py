@@ -17,7 +17,9 @@ VOICE = ["wespeaker-multimask-tail.safetensors", "wespeaker-voxceleb-resnet34.mi
 
 
 def wanted():
-    return sorted(VOICE)
+    """Wat speakrs vraagt voor CoreML, en voor de processor als CoreML het niet doet, en wat voice_mlx leest."""
+    import speakrs
+    return sorted({*speakrs.required_model_files("CoreML"), *speakrs.required_model_files("CPU"), *VOICE})
 
 
 def digest(path):
@@ -38,6 +40,10 @@ def link_copies(folder, hashes):
 def main():
     import requests
 
+    import speakrs
+
+    if (speakrs.DEFAULT_MODEL_REPOSITORY, speakrs.DEFAULT_MODEL_REVISION) != (REPO, REVISION):
+        print(f"Let op: speakrs {speakrs.__version__} gaat uit van revisie {speakrs.DEFAULT_MODEL_REVISION}")
     lock = sys.argv[1:] == ["--lock"]
     folder = ROOT / "build" / "speaker-models"
     known = {}

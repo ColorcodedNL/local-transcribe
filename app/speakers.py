@@ -1,29 +1,31 @@
-"""Sprekers: per spoor (zenders), met pyannote, stemafdrukken per zin en het samenvoegen van groepen.
+"""Sprekers: per spoor (zenders), met speakrs, stemafdrukken per zin en het samenvoegen van groepen.
+
+speakrs draait dezelfde stappen als pyannote community-1, met modellen van pyannote en WeSpeaker omgezet voor CoreML,
+zonder torch.
+Gemeten op 30 december 2026: evenveel fouten als pyannote, ruim acht keer zo snel en met ongeveer de helft van het
+geheugen. De modellen zitten in de bundel; er wordt niets gedownload.
 """
 import os
 from pathlib import Path
 import numpy as np
 
-from base import SAMPLE_RATE, SUPPORT_DIR, Spans, check_stop, print  # noqa: F401
+from base import SAMPLE_RATE, Spans, _local, check_stop, print  # noqa: F401
 from audio import MIC_MIN_MARGIN_DB  # noqa: F401
 
 
-DIARIZATION_MODEL = "pyannote/speaker-diarization-community-1"
-# Lokale kopie van het sprekermodel (CC-BY-4.0, pyannote). Staat die er, dan is
-# er geen Hugging Face-account of token nodig.
 _BUNDLE_RES = Path(os.environ.get("LOCALTRANSCRIBE_RES") or Path(__file__).resolve().parent.parent)  # ook als de code uit een update komt
-_BUNDLED_SPEAKER_MODEL = _BUNDLE_RES / "models" / "speaker-diarization-community-1"
-LOCAL_SPEAKER_MODEL = (_BUNDLED_SPEAKER_MODEL if (_BUNDLED_SPEAKER_MODEL / "config.yaml").is_file()
-                       else SUPPORT_DIR / "models" / "speaker-diarization-community-1")
+# De modellen van speakrs en van de stemafdruk (voice_mlx.py); in een ontwikkelmap staan ze nog in build.
+_BUNDLED_SPEAKER_MODEL = _BUNDLE_RES / "models" / "speakers"
+LOCAL_SPEAKER_MODEL = (_BUNDLED_SPEAKER_MODEL if _BUNDLED_SPEAKER_MODEL.is_dir()
+                       else _BUNDLE_RES / "build" / "speaker-models")
+# Zoveel stukken van 10 s tegelijk door het eerste model. Met 1 is de piek 3,3 GB bij een opname van 45 minuten; met de
+# standaard van speakrs (64) kan dat volgens de makers 7,6 GB worden.
+SEGMENTATION_BATCH = 1
 
 
-# Het stemmodel voor de controle per zin (voice_mlx.py); in een ontwikkelmap staat het nog in build.
-_BUNDLED_VOICE_MODEL = _BUNDLE_RES / "models" / "speakers"
-VOICE_MODEL = _BUNDLED_VOICE_MODEL if _BUNDLED_VOICE_MODEL.is_dir() else _BUNDLE_RES / "build" / "speaker-models"
+def speaker_model_available():
+    return (LOCAL_SPEAKER_MODEL / "plda_mu.npy").is_file()
 
-
-def speaker_model_available(token=None):
-    return bool(token) or (LOCAL_SPEAKER_MODEL / "config.yaml").is_file()
 
 # Stemcontrole per zin (zie refine_speakers).
 VOICE_LONG_TURN = 3.0      # beurten vanaf deze lengte bepalen hoe een stem klinkt
@@ -62,35 +64,49 @@ def release_speaker_model():
     _pipeline = _voice = None
 
 
-def diarize(samples, token, num_speakers):
-    """Geeft een lijst (start, eind, spreker) in seconden."""
-    global _pipeline
-    import torch
-    from pyannote.audio import Pipeline
+def _load(mode):
+    import speakrs
+    options = {}
+    if mode == "CoreML":
+        options["runtime_config"] = speakrs.RuntimeConfig(coreml_segmentation_batch=SEGMENTATION_BATCH)
+    return speakrs.Pipeline.from_prepared(speakrs.prepare(mode, model_dir=LOCAL_SPEAKER_MODEL), **options)
 
-    if _pipeline is None:
-        if (LOCAL_SPEAKER_MODEL / "config.yaml").is_file():
-            print("Sprekermodel: lokale kopie")
-            _pipeline = Pipeline.from_pretrained(str(LOCAL_SPEAKER_MODEL))
-        else:
-            print("Sprekermodel: via Hugging Face")
-            _pipeline = Pipeline.from_pretrained(DIARIZATION_MODEL, token=token)
-    pipeline = _pipeline
-    audio = {"waveform": torch.from_numpy(samples).unsqueeze(0), "sample_rate": SAMPLE_RATE}
-    options = {"num_speakers": num_speakers} if num_speakers else {}
-    options["hook"] = lambda *a, **k: check_stop()   # pyannote roept dit bij elk blok aan
+
+class _Cancel:
+    """Wat de stopknop (base.Stop) aan het werk van speakrs kan doen: het stopt dan na de stap die nu loopt."""
+
+    def __init__(self, token):
+        self.kill = token.cancel
+
+
+def _run(pipeline, samples):
+    import speakrs
+    token, stop = speakrs.CancelToken(), getattr(_local, "stop", None)
+    if stop is not None:
+        stop.watch(_Cancel(token))
     try:
-        pipeline.to(torch.device("mps"))
-        output = pipeline(audio, **options)
-    except Exception as error:  # MPS ondersteunt niet elke bewerking
-        print(f"GPU lukte niet ({type(error).__name__}), opnieuw op CPU.")
-        pipeline.to(torch.device("cpu"))
-        output = pipeline(audio, **options)
+        return pipeline.diarize_samples(samples, cancel_token=token)
+    finally:
+        if stop is not None:
+            stop.watch(None)
 
-    diarization = getattr(output, "exclusive_speaker_diarization", None)
-    if diarization is None:
-        diarization = getattr(output, "speaker_diarization", output)
-    return [(turn.start, turn.end, speaker) for turn, speaker in diarization]
+
+def diarize(samples):
+    """Geeft een lijst (start, eind, spreker) in seconden; er is hooguit één spreker tegelijk."""
+    global _pipeline
+    check_stop()
+    samples = np.ascontiguousarray(samples, dtype=np.float32)
+    try:
+        if _pipeline is None:
+            _pipeline = _load("CoreML")
+        result = _run(_pipeline, samples)
+    except Exception as error:
+        check_stop()   # Stop komt uit speakrs als een gewone fout
+        print(f"Sprekers via CoreML lukte niet ({type(error).__name__}: {error}), opnieuw op de processor.")
+        _pipeline = None   # niet bewaren: een volgende opdracht probeert CoreML weer
+        result = _run(_load("CPU"), samples)
+    check_stop()
+    return [(turn.start, turn.end, turn.speaker) for turn in result.exclusive_segments]
 
 
 _turns = (None, 0, None)   # de laatst gebruikte beurten met hun index: een opdracht vraagt duizenden keren dezelfde
@@ -137,7 +153,7 @@ def make_voiceprint(samples):
     global _voice
     import voice_mlx
     if _voice is None:
-        _voice = voice_mlx.Voice(VOICE_MODEL)
+        _voice = voice_mlx.Voice(LOCAL_SPEAKER_MODEL)
     voice, calls = _voice, [0]
 
     def voiceprint(start, end):

@@ -27,7 +27,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-SHELL_VERSION = 11   # 0.15.0: FFmpeg 9.1 en pyobjc 13 zitten alleen in de bundel; een code-update zou zonder komen
+SHELL_VERSION = 12   # 0.16.0: speakrs en de sprekermodellen zitten alleen in de bundel, en torch en pyannote niet meer
+# (11: 0.15.0, FFmpeg 9.1 en pyobjc 13)
 # (9: 0.12.0, Sparkle en het nieuwe icoon)
 # (8: 0.11.0, FFmpeg met dav1d)
 # (7: 0.7.1, FFmpeg 9.0.3)

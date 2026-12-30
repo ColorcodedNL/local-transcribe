@@ -86,7 +86,7 @@ class FakeModel:
 translator.asker = lambda: FakeModel()
 app = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
 BASE = f"http://localhost:{app.server_address[1]}"
-serve.settings.update(key="sleutel", hf_token=None, model="m", language=None, mount=None, idle_exit=False)
+serve.settings.update(key="sleutel", model="m", language=None, mount=None, idle_exit=False)
 threading.Thread(target=app.serve_forever, daemon=True).start()
 version_file = lambda: json.loads(refine._version_path(A1, "nl").read_text())   # noqa: E731
 
